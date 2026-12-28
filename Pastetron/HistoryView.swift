@@ -72,12 +72,13 @@ struct HistoryView: View {
 
 private struct HistoryRow: View {
     let item: ClipboardItem
+    @State private var formattedText: AttributedString?
 
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 // A copy can be megabytes long, so only the visible start is laid out.
-                Text(item.text.prefix(300).trimmingCharacters(in: .whitespacesAndNewlines))
+                Text(formattedText ?? AttributedString(plainText))
                     .lineLimit(3)
                 Text(item.copiedAt, format: .relative(presentation: .named))
                     .font(.caption)
@@ -87,6 +88,12 @@ private struct HistoryRow: View {
             Image(systemName: symbol)
         }
         .padding(.vertical, 4)
+        // Reading HTML can run other work on the main thread, which is unsafe while a view is drawn.
+        .task { formattedText = FormattedPreview.make(rtf: item.rtf, html: item.html) }
+    }
+
+    private var plainText: String {
+        item.text.prefix(FormattedPreview.maximumLength).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var symbol: String {

@@ -24,6 +24,22 @@ struct CapturedContentTests {
         #expect(content?.html == Data("<b>hi</b>".utf8))
     }
 
+    @Test func convertsRTFDWhenThereIsNoRTF() throws {
+        let bold = NSAttributedString(string: "hi", attributes: [.font: NSFont.boldSystemFont(ofSize: 13)])
+        let rtfd = try #require(bold.rtfd(from: NSRange(location: 0, length: 2), documentAttributes: [:]))
+        let item = NSPasteboardItem()
+        item.setString("hi", forType: .string)
+        item.setData(rtfd, forType: .rtfd)
+        environment.pasteboard.clearContents()
+        environment.pasteboard.writeObjects([item])
+
+        let rtf = try #require(CapturedContent(pasteboard: environment.pasteboard)?.rtf)
+        let text = try #require(NSAttributedString(rtf: rtf, documentAttributes: nil))
+        let font = try #require(text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+        #expect(text.string == "hi")
+        #expect(font.fontDescriptor.symbolicTraits.contains(.bold))
+    }
+
     @Test(arguments: ["https://example.com/a?b=c", " http://example.com\n"])
     func recognizesTextThatIsALink(text: String) {
         #expect(capture([.string: text])?.urlString == text.trimmingCharacters(in: .whitespacesAndNewlines))

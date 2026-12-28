@@ -27,7 +27,7 @@ extension CapturedContent {
 
         self.text = text
         urlString = url ?? Self.webLink(in: text)
-        rtf = pasteboard.data(forType: .rtf)
+        rtf = pasteboard.data(forType: .rtf) ?? Self.rtf(fromRTFD: pasteboard.data(forType: .rtfd))
         html = pasteboard.data(forType: .html)
     }
 
@@ -39,6 +39,12 @@ extension CapturedContent {
         if let html { item.setData(html, forType: .html) }
         pasteboard.clearContents()
         pasteboard.writeObjects([item])
+    }
+
+    /// RTFD is rich text with attachments. This keeps the text and its formatting only.
+    private static func rtf(fromRTFD data: Data?) -> Data? {
+        guard let data, let text = NSAttributedString(rtfd: data, documentAttributes: nil) else { return nil }
+        return text.rtf(from: NSRange(location: 0, length: text.length))
     }
 
     /// The text as a web link, if the whole text is one.
