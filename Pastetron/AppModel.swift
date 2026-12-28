@@ -63,18 +63,41 @@ final class AppModel {
             return
         }
         windowActions.openWindow(id: id)
-        NSApp.activate()
+        bringForward { $0.identifier?.rawValue == id }
+    }
+
+    /// Plain `activate()` can be refused when a window is opened from the menu bar, which would leave
+    /// the window behind the current app's windows and without keyboard input. SwiftUI also creates the
+    /// window only after this turn of the run loop.
+    private func bringForward(_ isTarget: @escaping (NSWindow) -> Bool) {
+        NSApp.activate(ignoringOtherApps: true)
+        Task {
+            guard let window = NSApp.windows.first(where: isTarget) else { return }
+            window.orderFrontRegardless()
+            window.makeKey()
+        }
+    }
+
+    func closeHistoryWindow() {
+        windowActions?.dismissWindow(id: WindowID.history)
+        // Hiding the app gives focus back to the app the user was in, unless another window is open.
+        let isOtherWindowOpen = NSApp.windows.contains {
+            $0.isVisible && $0.styleMask.contains(.titled) && $0.identifier?.rawValue != WindowID.history
+        }
+        if !isOtherWindowOpen { NSApp.hide(nil) }
     }
 
     func showSettings() {
         windowActions?.openSettings()
-        NSApp.activate()
+        bringForward { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
     }
 
-    /// Closes the side panel if it is open, and shows history otherwise.
+    /// Closes history if it is open and in front, and shows it otherwise.
     func toggleHistory() {
         if sidePanel.panel.isVisible {
             sidePanel.close()
+        } else if NSApp.keyWindow?.identifier?.rawValue == WindowID.history {
+            closeHistoryWindow()
         } else {
             showHistory()
         }
