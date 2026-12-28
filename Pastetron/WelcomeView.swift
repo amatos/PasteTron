@@ -3,6 +3,7 @@ import SwiftUI
 /// The first-run explanation, shown before macOS asks for clipboard permission.
 struct WelcomeView: View {
     let monitor: ClipboardMonitor
+    let onFinish: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
@@ -16,10 +17,17 @@ struct WelcomeView: View {
                 "Your history stays on this Mac and is deleted after 24 hours. Copies that apps mark as sensitive are never recorded, and you can choose apps to ignore in Settings."
             )
 
+            Text(
+                "Pastetron has no Dock icon. To see your history, click \(Image(systemName: "clipboard")) in the menu bar, or open Pastetron again."
+            )
+
             if monitor.access == .setupNeeded {
                 Button("Continue") {
                     monitor.completeSetup()
-                    if monitor.access == .allowed { dismiss() }
+                    if monitor.access == .allowed {
+                        dismiss()
+                        onFinish()
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)

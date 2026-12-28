@@ -8,6 +8,9 @@ final class AppModel {
     let monitor: ClipboardMonitor
     let container: ModelContainer
     let sidePanel = SidePanelController()
+    /// Only views can open SwiftUI windows, so the menu bar icon provides these when it appears.
+    var openWindow: OpenWindowAction?
+    var dismissWindow: DismissWindowAction?
 
     init() {
         do {
@@ -37,18 +40,18 @@ final class AppModel {
     }
 
     /// Opens history in the interface the user chose.
-    func showHistory(openWindow: OpenWindowAction, dismissWindow: DismissWindowAction) {
+    func showHistory() {
         store.removeExpired()
         switch settings.interfaceMode {
         case .sidePanel:
-            dismissWindow(id: WindowID.history)
+            dismissWindow?(id: WindowID.history)
             sidePanel.show(
                 historyView(onChoose: sidePanel.close),
                 edge: settings.panelEdge
             )
         case .window:
             sidePanel.close()
-            openWindow(id: WindowID.history)
+            openWindow?(id: WindowID.history)
             NSApp.activate()
         }
     }

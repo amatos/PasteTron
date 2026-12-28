@@ -4,7 +4,6 @@ struct MenuContent: View {
     let model: AppModel
 
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -17,7 +16,7 @@ struct MenuContent: View {
         }
 
         Button("Show History") {
-            model.showHistory(openWindow: openWindow, dismissWindow: dismissWindow)
+            model.showHistory()
         }
 
         Button("Settings…") {
