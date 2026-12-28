@@ -1,0 +1,93 @@
+# Pastetron plan
+
+**Status:** final for v0.1.0 to v0.6.0. v0.1.0 is in progress.
+
+## Versions
+
+This plan targets **v0.6.0**, reached in stages. Additional targets will be added before the v1.0.0
+plan is finalized.
+
+| Version | Requirements | Adds |
+| --- | --- | --- |
+| v0.1.0 | 1, 2, 3, 4 (text, rich text, links), 5 (fixed 24 hours), 6, 7, 8, 9 | Capture, storage and history in a side panel or window |
+| v0.2.0 | 4 (images), 10 (single-item limit) | Remaining content types |
+| v0.3.0 | 5 (longer periods), 10 (total size), 11 | Deduplication and configurable limits |
+| v0.4.0 | 12 | Search |
+| v0.5.0 | 13, 14 | Paste into app and global shortcut |
+| v0.6.0 | 15 | iCloud sync |
+
+- v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
+  for ignored apps, the interface mode and launch at login.
+- Until v0.5.0 adds the global shortcut, the history opens from the menu bar item.
+- Handling duplicates that arrive through sync (part of requirement 11) comes with sync in v0.6.0.
+
+## Requirements
+
+1. **Side panel or window.** The user chooses in settings whether history opens in a side panel or a
+   standalone window. Both show the same history and open from the menu bar item.
+   - Side panel: slides in from a screen edge without taking focus from the current app. The edge
+     is selectable, left or right, and defaults to right.
+   - Standalone window: a normal window.
+2. **Ignored apps.** Users can select apps whose copies are never recorded. The list comes
+   pre-populated with the built-in macOS password tools, which are on by default and removable:
+   - Passwords (`com.apple.Passwords`)
+   - Passwords menu bar item (`com.apple.Passwords.MenuBarExtra`)
+   - Keychain Access (`com.apple.keychainaccess`)
+3. **Skip concealed and transient items.** Copies marked `org.nspasteboard.ConcealedType` or
+   `org.nspasteboard.TransientType` are never recorded, whichever app they come from.
+4. **Content types.** Text, rich text, links and images.
+5. **Age limit.** History is kept for 24 hours by default. Keeping it longer is opt-in, because
+   clipboard history is sensitive. Configurable in the settings window.
+   - After opting in, the user chooses 7, 14, 30, 90, 180 or 365 days, with 30 preselected.
+   - Turning longer history off deletes items older than 24 hours, after a confirmation.
+6. **Copy from history.** Choosing an item makes it the current clipboard item. The app does not
+   record its own copy as a new entry.
+7. **Clipboard permission.** On first run, the app explains why it needs to read the clipboard
+   before macOS asks. If access is denied, the app says so, records nothing, and tells the user how
+   to allow it in System Settings.
+8. **Remove an item.** Users can remove a single item from history, with the Delete key or the
+   item's context menu, in both the side panel and the window.
+9. **Launch at login.** An opt-in setting, off by default.
+10. **Size cap.** History has a maximum total size, configurable in the settings window. The oldest
+    items are removed first.
+    - Total: 250 MB, 500 MB, 1 GB, 2 GB or 5 GB, defaulting to 1 GB
+    - Single item: copies over 50 MB are not recorded (fixed, not a setting)
+11. **Deduplication of copied entries.** CloudKit does not support unique constraints, so the app
+    detects duplicates itself, including duplicates that arrive through sync.
+    - Only identical content is a duplicate. The same text with different formatting is a separate
+      entry.
+    - Copying a duplicate moves the existing entry to the top and restarts its age.
+12. **Search.** Users can search their history.
+13. **Paste into app.** Choosing an item pastes it into the app the user was in. Needs the
+    Accessibility permission; without it, the item is only copied.
+14. **Global shortcut.** A system-wide shortcut opens the history. User-configurable, defaulting to
+    Control-Command-V.
+15. **iCloud sync, opt-in.** Everything in history syncs between the user's Macs. Off by default,
+    because clipboard history is sensitive.
+    - All synced Macs share the same age and size limits. With separate limits, the Mac with the
+      shortest one would delete items from the others.
+    - When sync is turned off, each Mac keeps its local copy, and the app asks whether to delete the
+      copy in iCloud.
+
+### After v0.6.0
+
+- Files and colors as content types
+- Pinned items
+- Unlimited age, once real memory and storage use is known
+- Review the size cap values in requirement 10 against real use
+
+## Technical decisions
+
+- macOS 27, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
+- App sandbox stays on for now. The distribution channel is undecided.
+- Bundle ID `cc.matos.macOS.Pastetron`, signed with the project's team.
+- SwiftData with its CloudKit sync, in container `iCloud.cc.matos.macOS.Pastetron`.
+
+## Constraints
+
+- **Copies carry no reliable source app.** macOS does not report which app wrote to the clipboard.
+  The usual approach is to use the frontmost app when the change is noticed, which can be wrong for
+  menu bar items or fast app switches. Ignored apps therefore need requirement 3 as a second
+  safeguard.
+- **Clipboard access is permission-controlled.** macOS can ask the user before an app reads the
+  clipboard, and the user can deny it. Requirement 7 covers this.

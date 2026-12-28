@@ -1,0 +1,8 @@
+// Signing defaults for the maintainer's builds.
+// To use your own values, set them in Local.xcconfig, which Git ignores.
+
+CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM = Y89D5SQC6D
+APP_BUNDLE_IDENTIFIER = cc.matos.macOS.Pastetron
+
+#include? "Local.xcconfig"
