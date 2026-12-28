@@ -92,10 +92,12 @@ final class AppModel {
         bringForward { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
     }
 
-    /// Closes the side panel if it is open, and shows history otherwise.
+    /// Closes history if it is open and in front, and shows it otherwise.
     func toggleHistory() {
         if sidePanel.panel.isVisible {
             sidePanel.close()
+        } else if NSApp.keyWindow?.identifier?.rawValue == WindowID.history {
+            closeHistoryWindow()
         } else {
             showHistory()
         }
