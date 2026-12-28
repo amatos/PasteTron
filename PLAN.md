@@ -1,6 +1,6 @@
 # Pastetron plan
 
-**Status:** final for v0.1.0 to v0.6.0. v0.1.0 to v0.3.0 are complete.
+**Status:** final for v0.1.0 to v0.6.0. v0.1.0 to v0.4.0 are complete.
 
 ## Versions
 
@@ -65,7 +65,15 @@ plan is finalized.
     - Only identical content is a duplicate. The same text with different formatting is a separate
       entry.
     - Copying a duplicate moves the existing entry to the top and restarts its age.
-12. **Search.** Users can search their history.
+12. **Search.** Users can search their history. An item is found by its text, its link address, the
+    name of its source app or its content type, ignoring case and accents.
+    - The list has the focus when history opens. Typing a letter, digit or symbol continues in the
+      search field above it, and so does Command-F.
+    - In the search field, the up and down arrows move the selection and Return copies the selected
+      item. Delete edits the search text.
+    - Content types are found by their full name only, such as "image".
+    - Images are not found by the text they show
+      ([issue #19](https://github.com/amatos/Pastetron/issues/19)).
 13. **Paste into app.** Choosing an item pastes it into the app the user was in. Needs the
     Accessibility permission; without it, the item is only copied.
 14. **Global shortcut.** A system-wide shortcut opens the history. User-configurable, defaulting to
@@ -84,7 +92,8 @@ plan is finalized.
     - Images sit on a checkerboard and show their dimensions in pixels.
     - The selected item has an accent-colored border instead of a filled highlight.
     - While Command is held, the first 10 items show their numbers: 1 to 9, then 0. Command and a
-      number copies that item, as Return does. A number without Command does nothing.
+      number copies that item, as Return does. A number without Command starts a search. During a
+      search, the numbers belong to the first 10 results.
 
 ### After v0.6.0
 
