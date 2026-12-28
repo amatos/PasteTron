@@ -58,7 +58,7 @@ final class ClipboardMonitor {
             // If the clipboard changed while it was read, the next check handles the new copy.
             pasteboard.changeCount == changeCount
         else { return }
-        store.add(content)
+        store.add(content, from: possibleSources.first)
     }
 
     /// Finishes the first-run explanation. Reading the clipboard makes macOS ask for permission.

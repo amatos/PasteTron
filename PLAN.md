@@ -1,6 +1,6 @@
 # Pastetron plan
 
-**Status:** final for v0.1.0 to v0.6.0. v0.1.0 and v0.2.0 are complete.
+**Status:** final for v0.1.0 to v0.6.0. v0.1.0 to v0.3.0 are complete.
 
 ## Versions
 

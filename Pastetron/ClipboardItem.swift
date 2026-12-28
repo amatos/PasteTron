@@ -11,15 +11,21 @@ final class ClipboardItem {
     @Attribute(.externalStorage) var html: Data?
     @Attribute(.externalStorage) var imageData: Data?
     var imageType: String?
+    /// The size of the content in bytes.
+    var size: Int = 0
+    /// The bundle ID of the app that was in front when the copy was noticed.
+    var sourceApp: String?
     var copiedAt: Date = Date.distantPast
 
-    init(content: CapturedContent, copiedAt: Date) {
+    init(content: CapturedContent, sourceApp: String?, copiedAt: Date) {
         text = content.text
         urlString = content.urlString
         rtf = content.rtf
         html = content.html
         imageData = content.image?.data
         imageType = content.image?.type
+        size = content.size
+        self.sourceApp = sourceApp
         self.copiedAt = copiedAt
     }
 

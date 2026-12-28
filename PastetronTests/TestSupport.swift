@@ -31,8 +31,8 @@ final class TestEnvironment {
             for: ClipboardItem.self,
             configurations: ModelConfiguration(UUID().uuidString, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
-        store = HistoryStore(context: container.mainContext)
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
+        store = HistoryStore(context: container.mainContext, settings: settings)
         settings.hasCompletedOnboarding = onboarded
         _ = monitor
     }

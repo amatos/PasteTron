@@ -41,6 +41,24 @@ struct HistoryPanelTests {
         try await waitUntil { !controller.panel.isVisible }
     }
 
+    @Test func commandNumberCopiesTheMatchingItemAndCloses() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        // Without Command, a digit does nothing.
+        press("2", code: 19, in: controller.panel)
+        #expect(controller.panel.isVisible)
+        #expect(environment.pasteboard.string(forType: .string) == nil)
+
+        let event = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: .command,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: controller.panel.windowNumber,
+                context: nil, characters: "2", charactersIgnoringModifiers: "2", isARepeat: false, keyCode: 19))
+        #expect(controller.panel.performKeyEquivalent(with: event))
+        try await waitUntil { !controller.panel.isVisible }
+        #expect(environment.pasteboard.string(forType: .string) == "one")
+    }
+
     @Test func panelKeepsItsSizeWhenAccessIsDenied() async throws {
         let (_, controller) = try await showPanel(accessBehavior: .alwaysDeny)
         defer { controller.close() }

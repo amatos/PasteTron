@@ -9,15 +9,23 @@ struct HistoryView: View {
 
     @Query(sort: \ClipboardItem.copiedAt, order: .reverse) private var items: [ClipboardItem]
     @State private var selection: ClipboardItem.ID?
+    @State private var isCommandHeld = false
     @FocusState private var isListFocused: Bool
+
+    /// How many items have a Command-number shortcut: 1 to 9, then 0.
+    private static let shortcutCount = 10
 
     var body: some View {
         VStack(spacing: 0) {
             ClipboardAccessNotice(access: monitor.access)
 
             List(items, selection: $selection) { item in
-                HistoryRow(item: item, isSelected: item.id == selection, isListFocused: isListFocused)
-                    .background(SystemHighlightRemover())
+                HistoryRow(
+                    item: item, isSelected: item.id == selection, isListFocused: isListFocused,
+                    shortcutDigit: isCommandHeld ? shortcutDigit(of: item) : nil
+                )
+                .listRowSeparator(.hidden)
+                .background(SystemHighlightRemover())
             }
             .scrollContentBackground(.hidden)
             .focused($isListFocused)
@@ -38,11 +46,31 @@ struct HistoryView: View {
                 }
             }
         }
+        .background { numberShortcuts }
+        .onModifierKeysChanged(mask: .command) { _, keys in
+            isCommandHeld = keys.contains(.command)
+        }
         .onAppear {
             selection = items.first?.id
         }
         .task { await focusList() }
     }
+
+    private var numberShortcuts: some View {
+        ForEach(0..<Self.shortcutCount, id: \.self) { index in
+            Button("Copy item \(index + 1)") {
+                if items.indices.contains(index) { choose(items[index]) }
+            }
+            .keyboardShortcut(KeyEquivalent(Character("\(Self.digit(at: index))")), modifiers: .command)
+        }
+        .hidden()
+    }
+
+    private func shortcutDigit(of item: ClipboardItem) -> Int? {
+        items.prefix(Self.shortcutCount).firstIndex(of: item).map(Self.digit)
+    }
+
+    private static func digit(at index: Int) -> Int { (index + 1) % 10 }
 
     /// SwiftUI ignores focus requests until the list is on screen, and does not say when that is.
     private func focusList() async {
@@ -75,47 +103,69 @@ private struct HistoryRow: View {
     let item: ClipboardItem
     let isSelected: Bool
     let isListFocused: Bool
+    /// The digit that copies this item, while the Command key is held.
+    let shortcutDigit: Int?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Image(systemName: symbol)
-                .foregroundStyle(.tint)
-                .frame(width: 18)
-                .padding(.top, 5)
-            VStack(alignment: .leading, spacing: 2) {
-                if item.imageType != nil {
-                    ImagePreview(item: item)
-                } else {
-                    TextPreview(item: item)
-                }
-                Text(item.copiedAt, format: .relative(presentation: .named))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if item.imageType != nil {
+                ImagePreview(item: item)
+            } else {
+                TextPreview(item: item)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .foregroundStyle(isHighlighted ? Color.white : .primary)
-            .background(highlight, in: .rect(cornerRadius: 8))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.opacity(0.5))
+        .clipShape(.rect(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(borderColor, lineWidth: isSelected ? 3 : 1)
         }
     }
 
-    private var isHighlighted: Bool { isSelected && isListFocused }
-
-    private var highlight: Color {
-        guard isSelected else { return .clear }
-        return Color(
-            nsColor: isListFocused ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor)
+    private var header: some View {
+        let app = item.sourceApp.flatMap(SourceApp.find)
+        let background = app?.color ?? .neutral
+        return HStack(spacing: 6) {
+            Text(typeName).fontWeight(.semibold)
+            Text(item.copiedAt, format: .relative(presentation: .named))
+            Spacer(minLength: 0)
+            if let shortcutDigit {
+                Text(verbatim: "⌘\(shortcutDigit)")
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+            }
+            if let app {
+                Image(nsImage: app.icon)
+                    .resizable()
+                    .frame(width: 18, height: 18)
+                    .accessibilityLabel("From \(app.name)")
+            }
+        }
+        .font(.caption)
+        .lineLimit(1)
+        .foregroundStyle(background.textColor)
+        .padding(.horizontal, 8)
+        .frame(height: 24)
+        .background(background.color)
     }
 
-    private var symbol: String {
-        if item.imageType != nil { return "photo" }
-        if item.urlString != nil { return "link" }
-        return item.rtf != nil || item.html != nil ? "textformat" : "text.alignleft"
+    private var borderColor: Color {
+        guard isSelected else { return Color(nsColor: .separatorColor) }
+        return isListFocused ? .accentColor : .secondary
+    }
+
+    private var typeName: LocalizedStringKey {
+        if item.imageType != nil { return "Image" }
+        if item.urlString != nil { return "Link" }
+        return item.rtf != nil || item.html != nil ? "Rich Text" : "Text"
     }
 }
 
-/// Turns off the list's own highlight, which covers the whole row including the icon. SwiftUI has no
+/// Turns off the list's own highlight, which would fill the row behind its border. SwiftUI has no
 /// setting for this, so it is changed on the AppKit table behind the list.
 private struct SystemHighlightRemover: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { FinderView() }
@@ -152,26 +202,57 @@ private struct ImagePreview: View {
     let item: ClipboardItem
     @State private var thumbnail: Thumbnail?
 
-    private static let height: CGFloat = 80
-
     var body: some View {
-        Group {
-            if let thumbnail {
-                Image(decorative: thumbnail.image, scale: 2)
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(.rect(cornerRadius: 4))
-                    .frame(maxWidth: min(CGFloat(thumbnail.width), 240), maxHeight: Self.height, alignment: .topLeading)
-                    .accessibilityElement()
-                    .accessibilityLabel("Image, \(thumbnail.width) by \(thumbnail.height) pixels")
-            } else {
-                Text("Image")
+        VStack(spacing: 0) {
+            Group {
+                if let thumbnail {
+                    Image(decorative: thumbnail.image, scale: 2)
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(.rect(cornerRadius: 4))
+                        .frame(maxWidth: min(CGFloat(thumbnail.width), 240))
+                        .accessibilityElement()
+                        .accessibilityLabel("Image, \(thumbnail.width) by \(thumbnail.height) pixels")
+                } else {
+                    Color.clear
+                }
             }
+            // The heights are fixed so that rows don't jump when their thumbnail appears.
+            .frame(height: 80)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .background(Checkerboard())
+            Text(verbatim: thumbnail.map { "\($0.width) × \($0.height)" } ?? "")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(height: 18)
+                .accessibilityHidden(true)
         }
-        // The height is fixed so that rows don't jump when their thumbnail appears.
-        .frame(height: Self.height, alignment: .topLeading)
         .task {
             if let data = item.imageData { thumbnail = await Thumbnail.make(from: data) }
+        }
+    }
+}
+
+/// Makes the transparent areas of an image visible.
+private struct Checkerboard: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    private static let squareSize: CGFloat = 6
+
+    var body: some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: colorScheme == .dark ? 0.3 : 1)))
+            var squares = Path()
+            for row in 0..<Int((size.height / Self.squareSize).rounded(.up)) {
+                for column in stride(from: row % 2, to: Int((size.width / Self.squareSize).rounded(.up)), by: 2) {
+                    squares.addRect(
+                        CGRect(
+                            x: CGFloat(column) * Self.squareSize, y: CGFloat(row) * Self.squareSize,
+                            width: Self.squareSize, height: Self.squareSize))
+                }
+            }
+            context.fill(squares, with: .color(Color(white: colorScheme == .dark ? 0.2 : 0.85)))
         }
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Bindable var settings: AppSettings
+    let store: HistoryStore
 
     var body: some View {
         Form {
@@ -18,6 +19,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            HistoryLimitsSection(settings: settings, store: store)
             Section("General") {
                 LaunchAtLoginToggle()
             }
@@ -26,6 +28,87 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .frame(minHeight: 460)
+    }
+}
+
+private struct HistoryLimitsSection: View {
+    let settings: AppSettings
+    let store: HistoryStore
+
+    /// Limits that would delete items, waiting for the user to confirm them.
+    @State private var pending: PendingLimits?
+
+    private struct PendingLimits {
+        let limits: HistoryLimits
+        let itemCount: Int
+    }
+
+    private var limits: HistoryLimits { settings.historyLimits }
+
+    var body: some View {
+        Section {
+            Toggle("Keep history longer than 24 hours", isOn: keepsLongerHistory)
+            if limits.days != AppSettings.defaultHistoryDays {
+                Picker("Keep history for", selection: binding(\.days)) {
+                    ForEach(AppSettings.longerHistoryDays, id: \.self) { Text("\($0) days").tag($0) }
+                }
+            }
+            Picker("Maximum total size", selection: binding(\.size)) {
+                ForEach(AppSettings.historySizes, id: \.self) {
+                    Text(Int64($0), format: .byteCount(style: .file)).tag($0)
+                }
+            }
+        } header: {
+            Text("Limits")
+        } footer: {
+            Text("The oldest items are removed first. Copies over 50 MB are not recorded.")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+        }
+        .confirmationDialog(
+            "Delete older items?",
+            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+            presenting: pending
+        ) { pending in
+            Button("Delete", role: .destructive) { apply(pending.limits) }
+        } message: { pending in
+            Text("Items outside the new limit: \(pending.itemCount). They will be deleted from history.")
+        }
+    }
+
+    private var keepsLongerHistory: Binding<Bool> {
+        let days = binding(\.days)
+        return Binding(
+            get: { days.wrappedValue != AppSettings.defaultHistoryDays },
+            set: { days.wrappedValue = $0 ? 30 : AppSettings.defaultHistoryDays }
+        )
+    }
+
+    private func binding(_ limit: WritableKeyPath<HistoryLimits, Int>) -> Binding<Int> {
+        Binding(
+            get: { limits[keyPath: limit] },
+            set: { value in
+                var newLimits = limits
+                newLimits[keyPath: limit] = value
+                request(newLimits)
+            }
+        )
+    }
+
+    private func request(_ newLimits: HistoryLimits) {
+        // Clears out what the current limits already remove, so that it isn't counted.
+        store.enforceLimits()
+        let itemCount = store.items(outside: newLimits).count
+        if itemCount == 0 {
+            apply(newLimits)
+        } else {
+            pending = PendingLimits(limits: newLimits, itemCount: itemCount)
+        }
+    }
+
+    private func apply(_ newLimits: HistoryLimits) {
+        settings.historyLimits = newLimits
+        store.enforceLimits()
     }
 }
 

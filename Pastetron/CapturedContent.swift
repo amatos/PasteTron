@@ -55,7 +55,8 @@ extension CapturedContent {
         guard size <= Self.maximumSize else { return nil }
     }
 
-    private var size: Int {
+    /// The size in bytes.
+    nonisolated var size: Int {
         text.utf8.count + (rtf?.count ?? 0) + (html?.count ?? 0) + (image?.data.count ?? 0)
     }
 
