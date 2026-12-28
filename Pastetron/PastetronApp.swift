@@ -4,15 +4,13 @@ import SwiftUI
 struct PastetronApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openSettings) private var openSettings
+
     private var model: AppModel { appDelegate.model }
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuContent(model: model)
-        } label: {
-            MenuBarIcon(model: model)
-        }
-
         Window("Clipboard History", id: WindowID.history) {
             model.historyView()
                 .frame(minWidth: 320, minHeight: 300)
@@ -25,26 +23,36 @@ struct PastetronApp: App {
             WelcomeView(monitor: model.monitor, onFinish: model.showHistory)
         }
         .windowResizability(.contentSize)
-        .defaultLaunchBehavior(model.settings.hasCompletedOnboarding ? .suppressed : .presented)
+        .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
         Settings {
             SettingsView(settings: model.settings)
+        }
+        .onChange(of: true, initial: true) {
+            model.connect(
+                .init(openWindow: openWindow, dismissWindow: dismissWindow, openSettings: openSettings)
+            )
         }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
+    private var menuBarItem: MenuBarItem?
 
     /// Shows history when the user opens the app, but not when macOS starts it at login.
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Until setup is complete, the welcome window appears instead.
-        guard model.settings.hasCompletedOnboarding,
-            !Self.isLoginLaunch(NSAppleEventManager.shared().currentAppleEvent)
-        else { return }
-        model.showHistory()
+        menuBarItem = MenuBarItem(model: model)
+        if !model.settings.hasCompletedOnboarding {
+            model.showWelcome()
+        } else if !Self.isLoginLaunch(NSAppleEventManager.shared().currentAppleEvent) {
+            model.showHistory()
+        }
     }
+
+    /// Pastetron keeps recording from the menu bar when its windows are closed.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// macOS marks the "open application" event it sends to login items.
     static func isLoginLaunch(_ event: NSAppleEventDescriptor?) -> Bool {
@@ -56,19 +64,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         model.showHistory()
         return false
-    }
-}
-
-private struct MenuBarIcon: View {
-    let model: AppModel
-
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
-
-    var body: some View {
-        Label("Pastetron", systemImage: "clipboard")
-            .onAppear {
-                model.connect(openWindow: openWindow, dismissWindow: dismissWindow)
-            }
     }
 }

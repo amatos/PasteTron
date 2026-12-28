@@ -8,9 +8,15 @@ final class AppModel {
     let monitor: ClipboardMonitor
     let container: ModelContainer
     let sidePanel = SidePanelController()
-    private var openWindow: OpenWindowAction?
-    private var dismissWindow: DismissWindowAction?
-    private var opensWindowOnceConnected = false
+    private var windowActions: WindowActions?
+    private var windowToOpenOnceConnected: String?
+
+    /// SwiftUI's actions for opening its windows, which only SwiftUI can provide.
+    struct WindowActions {
+        let openWindow: OpenWindowAction
+        let dismissWindow: DismissWindowAction
+        let openSettings: OpenSettingsAction
+    }
 
     init() {
         do {
@@ -39,12 +45,37 @@ final class AppModel {
         }
     }
 
-    /// Only views can open SwiftUI windows, so the menu bar icon provides these when it appears.
-    func connect(openWindow: OpenWindowAction, dismissWindow: DismissWindowAction) {
-        self.openWindow = openWindow
-        self.dismissWindow = dismissWindow
-        if opensWindowOnceConnected {
-            opensWindowOnceConnected = false
+    func connect(_ actions: WindowActions) {
+        windowActions = actions
+        if let id = windowToOpenOnceConnected {
+            windowToOpenOnceConnected = nil
+            open(window: id)
+        }
+    }
+
+    func showWelcome() {
+        open(window: WindowID.welcome)
+    }
+
+    private func open(window id: String) {
+        guard let windowActions else {
+            windowToOpenOnceConnected = id
+            return
+        }
+        windowActions.openWindow(id: id)
+        NSApp.activate()
+    }
+
+    func showSettings() {
+        windowActions?.openSettings()
+        NSApp.activate()
+    }
+
+    /// Closes the side panel if it is open, and shows history otherwise.
+    func toggleHistory() {
+        if sidePanel.panel.isVisible {
+            sidePanel.close()
+        } else {
             showHistory()
         }
     }
@@ -54,19 +85,14 @@ final class AppModel {
         store.removeExpired()
         switch settings.interfaceMode {
         case .sidePanel:
-            dismissWindow?(id: WindowID.history)
+            windowActions?.dismissWindow(id: WindowID.history)
             sidePanel.show(
                 historyView(onChoose: sidePanel.close),
                 edge: settings.panelEdge
             )
         case .window:
             sidePanel.close()
-            guard let openWindow else {
-                opensWindowOnceConnected = true
-                return
-            }
-            openWindow(id: WindowID.history)
-            NSApp.activate()
+            open(window: WindowID.history)
         }
     }
 

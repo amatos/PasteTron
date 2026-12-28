@@ -28,6 +28,9 @@ plan is finalized.
    - Side panel: slides in from a screen edge without taking focus from the current app. The edge
      is selectable, left or right, and defaults to right.
    - Standalone window: a normal window.
+   - Clicking the menu bar icon shows the history. Clicking it again closes the side panel, or brings
+     the window to the front.
+   - Right-clicking or Control-clicking the icon opens a menu with Show History, Settings and Quit.
 2. **Ignored apps.** Users can select apps whose copies are never recorded. The list comes
    pre-populated with the built-in macOS password tools, which are on by default and removable:
    - Passwords (`com.apple.Passwords`)
