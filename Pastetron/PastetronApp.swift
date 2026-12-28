@@ -12,7 +12,13 @@ struct PastetronApp: App {
 
     var body: some Scene {
         Window("Clipboard History", id: WindowID.history) {
-            model.historyView()
+            model.historyView(onChoose: model.closeHistoryWindow)
+                .background {
+                    // A keyboard shortcut works wherever the focus is, unlike `onExitCommand`.
+                    Button("Close", action: model.closeHistoryWindow)
+                        .keyboardShortcut(.cancelAction)
+                        .hidden()
+                }
                 .frame(minWidth: 320, minHeight: 300)
         }
         .defaultSize(width: 420, height: 560)
