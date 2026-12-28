@@ -9,6 +9,8 @@ final class ClipboardItem {
     var urlString: String?
     @Attribute(.externalStorage) var rtf: Data?
     @Attribute(.externalStorage) var html: Data?
+    @Attribute(.externalStorage) var imageData: Data?
+    var imageType: String?
     var copiedAt: Date = Date.distantPast
 
     init(content: CapturedContent, copiedAt: Date) {
@@ -16,10 +18,14 @@ final class ClipboardItem {
         urlString = content.urlString
         rtf = content.rtf
         html = content.html
+        imageData = content.image?.data
+        imageType = content.image?.type
         self.copiedAt = copiedAt
     }
 
     var content: CapturedContent {
-        CapturedContent(text: text, urlString: urlString, rtf: rtf, html: html)
+        var image: CapturedImage?
+        if let imageData, let imageType { image = CapturedImage(data: imageData, type: imageType) }
+        return CapturedContent(text: text, urlString: urlString, rtf: rtf, html: html, image: image)
     }
 }

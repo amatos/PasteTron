@@ -1,6 +1,6 @@
 # Pastetron plan
 
-**Status:** final for v0.1.0 to v0.6.0. v0.1.0 is complete.
+**Status:** final for v0.1.0 to v0.6.0. v0.1.0 and v0.2.0 are complete.
 
 ## Versions
 
@@ -39,6 +39,8 @@ plan is finalized.
 3. **Skip concealed and transient items.** Copies marked `org.nspasteboard.ConcealedType` or
    `org.nspasteboard.TransientType` are never recorded, whichever app they come from.
 4. **Content types.** Text, rich text, links and images.
+   - A copy that contains both text and an image is recorded as text, unless the text is only the
+     image's address.
 5. **Age limit.** History is kept for 24 hours by default. Keeping it longer is opt-in, because
    clipboard history is sensitive. Configurable in the settings window.
    - After opting in, the user chooses 7, 14, 30, 90, 180 or 365 days, with 30 preselected.
