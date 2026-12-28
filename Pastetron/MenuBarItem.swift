@@ -5,10 +5,18 @@ import AppKit
 final class MenuBarItem: NSObject {
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let model: AppModel
+    private lazy var focusLoss = FocusLossTracker(
+        tracks: { [model] in model.isHistory($0) },
+        isIconPressed: { [statusItem] in
+            NSEvent.pressedMouseButtons & 1 != 0
+                && statusItem.button?.window?.frame.contains(NSEvent.mouseLocation) == true
+        }
+    )
 
     init(model: AppModel) {
         self.model = model
         super.init()
+        _ = focusLoss
         let button = statusItem.button
         button?.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "Pastetron")
         button?.toolTip = "Pastetron"
@@ -44,7 +52,7 @@ final class MenuBarItem: NSObject {
 
     @objc private func handleClick() {
         guard Self.opensMenu(for: NSApp.currentEvent) else {
-            model.toggleHistory()
+            focusLoss.handleClick(model.toggleHistory)
             return
         }
         // While a menu is assigned, every click opens it, so it is only assigned for this one.
