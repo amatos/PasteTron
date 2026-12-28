@@ -1,6 +1,6 @@
 # Pastetron plan
 
-**Status:** final for v0.1.0 to v0.6.0. v0.1.0 is in progress.
+**Status:** final for v0.1.0 to v0.6.0. v0.1.0 is complete.
 
 ## Versions
 
@@ -28,6 +28,9 @@ plan is finalized.
    - Side panel: slides in from a screen edge without taking focus from the current app. The edge
      is selectable, left or right, and defaults to right.
    - Standalone window: a normal window.
+   - Clicking the menu bar icon shows the history. Clicking it again closes the side panel, or brings
+     the window to the front.
+   - Right-clicking or Control-clicking the icon opens a menu with Show History, Settings and Quit.
 2. **Ignored apps.** Users can select apps whose copies are never recorded. The list comes
    pre-populated with the built-in macOS password tools, which are on by default and removable:
    - Passwords (`com.apple.Passwords`)
@@ -48,6 +51,8 @@ plan is finalized.
 8. **Remove an item.** Users can remove a single item from history, with the Delete key or the
    item's context menu, in both the side panel and the window.
 9. **Launch at login.** An opt-in setting, off by default.
+   - When macOS starts the app at login, it starts silently in the menu bar.
+   - When the user opens the app, it shows the history, whether or not it was already running.
 10. **Size cap.** History has a maximum total size, configurable in the settings window. The oldest
     items are removed first.
     - Total: 250 MB, 500 MB, 1 GB, 2 GB or 5 GB, defaulting to 1 GB

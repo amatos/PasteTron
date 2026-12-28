@@ -1,0 +1,46 @@
+import SwiftUI
+
+/// The first-run explanation, shown before macOS asks for clipboard permission.
+struct WelcomeView: View {
+    let monitor: ClipboardMonitor
+    let onFinish: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Welcome to Pastetron").font(.title.bold())
+            Text(
+                "Pastetron needs to read your clipboard to keep a history of what you copy. macOS may ask you to allow this."
+            )
+            Text(
+                "Your history stays on this Mac and is deleted after 24 hours. Copies that apps mark as sensitive are never recorded, and you can choose apps to ignore in Settings."
+            )
+
+            Text(
+                "Pastetron has no Dock icon. To see your history, click \(Image(systemName: "clipboard")) in the menu bar, or open Pastetron again."
+            )
+
+            if monitor.access == .setupNeeded {
+                Button("Continue") {
+                    monitor.completeSetup()
+                    if monitor.access == .allowed {
+                        dismiss()
+                        onFinish()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            } else if monitor.access == .allowed {
+                Label("Clipboard access is allowed.", systemImage: "checkmark.circle")
+            } else {
+                ClipboardAccessNotice(access: monitor.access)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(24)
+        .frame(width: 440)
+        .onAppear { NSApp.activate() }
+    }
+}
