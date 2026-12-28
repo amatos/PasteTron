@@ -87,7 +87,14 @@ private struct IgnoredAppsSection: View {
         } header: {
             Text("Ignored Apps")
         } footer: {
-            Text("Copies made while one of these apps is in front are not recorded.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Copies made while one of these apps is in front are not recorded.")
+                Text(
+                    "Copies that an app marks as concealed or transient are never recorded, even if the app is not in this list. Many password managers, such as 1Password, mark their copies this way."
+                )
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading)
         }
     }
 
