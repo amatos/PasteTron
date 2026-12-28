@@ -11,7 +11,7 @@ plan is finalized.
 | --- | --- | --- |
 | v0.1.0 | 1, 2, 3, 4 (text, rich text, links), 5 (fixed 24 hours), 6, 7, 8, 9 | Capture, storage and history in a side panel or window |
 | v0.2.0 | 4 (images), 10 (single-item limit) | Remaining content types |
-| v0.3.0 | 5 (longer periods), 10 (total size), 11 | Deduplication and configurable limits |
+| v0.3.0 | 5 (longer periods), 10 (total size), 11, 16 | Deduplication, configurable limits and new item layout |
 | v0.4.0 | 12 | Search |
 | v0.5.0 | 13, 14 | Paste into app and global shortcut |
 | v0.6.0 | 15 | iCloud sync |
@@ -76,6 +76,15 @@ plan is finalized.
       shortest one would delete items from the others.
     - When sync is turned off, each Mac keeps its local copy, and the app asks whether to delete the
       copy in iCloud.
+16. **Item layout and number shortcuts.** Each history item shows where it came from, and the most
+    recent items are quick to reach from the keyboard. Details are in
+    [issue #3](https://github.com/amatos/Pastetron/issues/3).
+    - Every item has a header with its content type, when it was copied and the source app's icon.
+      The header takes its color from that icon, or is neutral gray if the source is unknown.
+    - Images sit on a checkerboard and show their dimensions in pixels.
+    - The selected item has an accent-colored border instead of a filled highlight.
+    - While Command is held, the first 10 items show their numbers: 1 to 9, then 0. Command and a
+      number copies that item, as Return does. A number without Command does nothing.
 
 ### After v0.6.0
 
@@ -96,6 +105,6 @@ plan is finalized.
 - **Copies carry no reliable source app.** macOS does not report which app wrote to the clipboard.
   The usual approach is to use the frontmost app when the change is noticed, which can be wrong for
   menu bar items or fast app switches. Ignored apps therefore need requirement 3 as a second
-  safeguard.
+  safeguard. The source app shown on each item (requirement 16) has the same limitation.
 - **Clipboard access is permission-controlled.** macOS can ask the user before an app reads the
   clipboard, and the user can deny it. Requirement 7 covers this.
