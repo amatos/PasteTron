@@ -48,6 +48,8 @@ plan is finalized.
 8. **Remove an item.** Users can remove a single item from history, with the Delete key or the
    item's context menu, in both the side panel and the window.
 9. **Launch at login.** An opt-in setting, off by default.
+   - When macOS starts the app at login, it starts silently in the menu bar.
+   - When the user opens the app, it shows the history, whether or not it was already running.
 10. **Size cap.** History has a maximum total size, configurable in the settings window. The oldest
     items are removed first.
     - Total: 250 MB, 500 MB, 1 GB, 2 GB or 5 GB, defaulting to 1 GB

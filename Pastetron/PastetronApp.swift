@@ -37,6 +37,21 @@ struct PastetronApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
 
+    /// Shows history when the user opens the app, but not when macOS starts it at login.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Until setup is complete, the welcome window appears instead.
+        guard model.settings.hasCompletedOnboarding,
+            !Self.isLoginLaunch(NSAppleEventManager.shared().currentAppleEvent)
+        else { return }
+        model.showHistory()
+    }
+
+    /// macOS marks the "open application" event it sends to login items.
+    static func isLoginLaunch(_ event: NSAppleEventDescriptor?) -> Bool {
+        event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
     /// Opening the app again shows history, in case the menu bar icon is hidden or hard to find.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         model.showHistory()
@@ -53,8 +68,7 @@ private struct MenuBarIcon: View {
     var body: some View {
         Label("Pastetron", systemImage: "clipboard")
             .onAppear {
-                model.openWindow = openWindow
-                model.dismissWindow = dismissWindow
+                model.connect(openWindow: openWindow, dismissWindow: dismissWindow)
             }
     }
 }

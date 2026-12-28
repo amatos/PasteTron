@@ -8,9 +8,9 @@ final class AppModel {
     let monitor: ClipboardMonitor
     let container: ModelContainer
     let sidePanel = SidePanelController()
-    /// Only views can open SwiftUI windows, so the menu bar icon provides these when it appears.
-    var openWindow: OpenWindowAction?
-    var dismissWindow: DismissWindowAction?
+    private var openWindow: OpenWindowAction?
+    private var dismissWindow: DismissWindowAction?
+    private var opensWindowOnceConnected = false
 
     init() {
         do {
@@ -39,6 +39,16 @@ final class AppModel {
         }
     }
 
+    /// Only views can open SwiftUI windows, so the menu bar icon provides these when it appears.
+    func connect(openWindow: OpenWindowAction, dismissWindow: DismissWindowAction) {
+        self.openWindow = openWindow
+        self.dismissWindow = dismissWindow
+        if opensWindowOnceConnected {
+            opensWindowOnceConnected = false
+            showHistory()
+        }
+    }
+
     /// Opens history in the interface the user chose.
     func showHistory() {
         store.removeExpired()
@@ -51,7 +61,11 @@ final class AppModel {
             )
         case .window:
             sidePanel.close()
-            openWindow?(id: WindowID.history)
+            guard let openWindow else {
+                opensWindowOnceConnected = true
+                return
+            }
+            openWindow(id: WindowID.history)
             NSApp.activate()
         }
     }
