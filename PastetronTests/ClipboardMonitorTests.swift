@@ -13,6 +13,7 @@ struct ClipboardMonitorTests {
         environment.copy([.string: "two"])
         environment.monitor.check()
         #expect(try environment.items().map(\.text) == ["two", "one"])
+        #expect(try environment.items().map(\.sourceApp) == ["com.example.editor", "com.example.editor"])
     }
 
     @Test func doesNotRecordWhatWasCopiedBeforeLaunch() throws {

@@ -6,7 +6,7 @@ nonisolated struct Thumbnail: Sendable {
     static let maximumPixelSize = 480
 
     let image: CGImage
-    /// The size of the full image.
+    /// The size of the full image, as displayed.
     let width: Int
     let height: Int
 
@@ -24,6 +24,8 @@ nonisolated struct Thumbnail: Sendable {
             let height = properties[kCGImagePropertyPixelHeight] as? Int,
             let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { return nil }
-        return Thumbnail(image: image, width: width, height: height)
+        // Cameras store portrait photos sideways, with an orientation from 5 to 8.
+        let isSideways = (properties[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        return Thumbnail(image: image, width: isSideways ? height : width, height: isSideways ? width : height)
     }
 }

@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Creates the app's parts and keeps capture and expiry running.
+/// Creates the app's parts and keeps capture and the history limits running.
 final class AppModel {
     let settings: AppSettings
     let store: HistoryStore
@@ -28,7 +28,7 @@ final class AppModel {
             fatalError("Could not open the history database: \(error)")
         }
         settings = AppSettings()
-        store = HistoryStore(context: container.mainContext)
+        store = HistoryStore(context: container.mainContext, settings: settings)
         monitor = ClipboardMonitor(settings: settings, store: store)
 
         Task { [monitor] in
@@ -39,7 +39,7 @@ final class AppModel {
         }
         Task { [store] in
             while true {
-                store.removeExpired()
+                store.enforceLimits()
                 try? await Task.sleep(for: .seconds(60), tolerance: .seconds(10))
             }
         }
@@ -113,7 +113,7 @@ final class AppModel {
 
     /// Opens history in the interface the user chose.
     func showHistory() {
-        store.removeExpired()
+        store.enforceLimits()
         switch settings.interfaceMode {
         case .sidePanel:
             windowActions?.dismissWindow(id: WindowID.history)

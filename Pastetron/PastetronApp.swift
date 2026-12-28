@@ -33,7 +33,7 @@ struct PastetronApp: App {
         .restorationBehavior(.disabled)
 
         Settings {
-            SettingsView(settings: model.settings)
+            SettingsView(settings: model.settings, store: model.store)
         }
         .onChange(of: true, initial: true) {
             model.connect(

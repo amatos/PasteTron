@@ -18,6 +18,13 @@ final class AppSettings {
         "com.apple.keychainaccess",
     ]
 
+    /// How many days history is kept, unless the user opts in to keeping it longer.
+    static let defaultHistoryDays = 1
+    static let longerHistoryDays = [7, 14, 30, 90, 180, 365]
+    /// Total sizes in bytes.
+    static let historySizes = [250_000_000, 500_000_000, 1_000_000_000, 2_000_000_000, 5_000_000_000]
+    static let defaultHistorySize = 1_000_000_000
+
     var hasCompletedOnboarding: Bool {
         didSet { defaults.set(hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding) }
     }
@@ -26,6 +33,12 @@ final class AppSettings {
     }
     var panelEdge: PanelEdge {
         didSet { defaults.set(panelEdge.rawValue, forKey: Key.panelEdge) }
+    }
+    var historyLimits: HistoryLimits {
+        didSet {
+            defaults.set(historyLimits.days, forKey: Key.historyDays)
+            defaults.set(historyLimits.size, forKey: Key.historySize)
+        }
     }
     /// Bundle IDs of apps whose copies are never recorded.
     private(set) var ignoredApps: [String] {
@@ -38,6 +51,8 @@ final class AppSettings {
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
         static let interfaceMode = "interfaceMode"
         static let panelEdge = "panelEdge"
+        static let historyDays = "historyDays"
+        static let historySize = "historySize"
         static let ignoredApps = "ignoredApps"
     }
 
@@ -46,6 +61,12 @@ final class AppSettings {
         hasCompletedOnboarding = defaults.bool(forKey: Key.hasCompletedOnboarding)
         interfaceMode = defaults.string(forKey: Key.interfaceMode).flatMap(InterfaceMode.init) ?? .sidePanel
         panelEdge = defaults.string(forKey: Key.panelEdge).flatMap(PanelEdge.init) ?? .right
+        let days = defaults.integer(forKey: Key.historyDays)
+        let size = defaults.integer(forKey: Key.historySize)
+        historyLimits = HistoryLimits(
+            days: Self.longerHistoryDays.contains(days) ? days : Self.defaultHistoryDays,
+            size: Self.historySizes.contains(size) ? size : Self.defaultHistorySize
+        )
         ignoredApps = defaults.stringArray(forKey: Key.ignoredApps) ?? Self.defaultIgnoredApps
     }
 
