@@ -92,11 +92,19 @@ final class AppModel {
         bringForward { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
     }
 
-    /// Closes history if it is open and in front, and shows it otherwise.
-    func toggleHistory() {
+    func isHistory(_ window: NSWindow) -> Bool {
+        window === sidePanel.panel || window.identifier?.rawValue == WindowID.history
+    }
+
+    /// Closes history if it was open and in front when the menu bar icon was pressed, and shows it
+    /// otherwise. The press may already have taken focus from `windowLosingFocus`.
+    func toggleHistory(windowLosingFocus: NSWindow?) {
+        let frontWindow = windowLosingFocus ?? NSApp.keyWindow
         if sidePanel.panel.isVisible {
             sidePanel.close()
-        } else if NSApp.keyWindow?.identifier?.rawValue == WindowID.history {
+        } else if windowLosingFocus === sidePanel.panel {
+            // Losing focus has already closed the panel.
+        } else if let frontWindow, frontWindow.isVisible, isHistory(frontWindow) {
             closeHistoryWindow()
         } else {
             showHistory()
