@@ -2,9 +2,9 @@
 
 An open source clipboard manager for macOS. It lives in the menu bar and keeps a searchable history of what you copy.
 
-**Status:** early development. v0.1.0, the first version, is in progress: it records text, rich text and links, and shows them in a side panel or window. See [PLAN.md](PLAN.md) for the full requirements and version order.
+**Status:** early development. v0.1.0, the first version, records text, rich text and links, and shows them in a side panel or window. See [PLAN.md](PLAN.md) for the full requirements and version order.
 
-## Planned features
+## Features
 
 These arrive in stages, from v0.1.0 to v0.6.0. [PLAN.md](PLAN.md) lists what each version adds.
 

@@ -1,6 +1,6 @@
 # Pastetron plan
 
-**Status:** final for v0.1.0 to v0.6.0. v0.1.0 is in progress.
+**Status:** final for v0.1.0 to v0.6.0. v0.1.0 is complete.
 
 ## Versions
 
