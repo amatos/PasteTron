@@ -1,69 +1,153 @@
 import SwiftData
 import SwiftUI
 
-/// The history list, shared by the side panel and the window.
+/// The history list with its search field, shared by the side panel and the window.
 struct HistoryView: View {
     let monitor: ClipboardMonitor
     let store: HistoryStore
     let onChoose: () -> Void
 
     @Query(sort: \ClipboardItem.copiedAt, order: .reverse) private var items: [ClipboardItem]
-    @State private var selection: ClipboardItem.ID?
+    @State private var state = HistoryListState()
+
+    /// The items that match the search, or all of them if there is none.
+    private var matches: [ClipboardItem] { HistorySearch(state.searchText).matches(in: items) }
+
+    var body: some View {
+        // Searching a long history takes a moment. The list is a separate view so that this runs only
+        // when the search or the history changes, and not whenever the selection does.
+        HistoryList(
+            monitor: monitor, store: store, onChoose: onChoose, items: matches, currentItems: { matches },
+            state: state)
+    }
+}
+
+/// Keys can arrive faster than views update. This is an object, unlike other view state, so that each
+/// key sees what the previous one changed.
+@Observable
+private final class HistoryListState {
+    var searchText = "" {
+        // The selection belongs to the previous results.
+        didSet { if searchText != oldValue { selection = nil } }
+    }
+    var selection: ClipboardItem.ID?
+
+    /// The first item is selected unless the user chose another one that is still listed.
+    func selectedItem(in items: [ClipboardItem]) -> ClipboardItem? {
+        items.first { $0.id == selection } ?? items.first
+    }
+}
+
+private struct HistoryList: View {
+    let monitor: ClipboardMonitor
+    let store: HistoryStore
+    let onChoose: () -> Void
+    /// The items on screen.
+    let items: [ClipboardItem]
+    /// What `items` will be after the next update. Actions use this, so that they never act on items
+    /// from before the latest key.
+    let currentItems: () -> [ClipboardItem]
+    @Bindable var state: HistoryListState
+
     @State private var isCommandHeld = false
+    @State private var searchFocus = SearchFieldFocus()
     @FocusState private var isListFocused: Bool
 
     /// How many items have a Command-number shortcut: 1 to 9, then 0.
     private static let shortcutCount = 10
 
     var body: some View {
+        let selection = state.selectedItem(in: items)?.id
         VStack(spacing: 0) {
             ClipboardAccessNotice(access: monitor.access)
+            SearchField(
+                text: $state.searchText, focus: searchFocus, onMove: moveSelection,
+                onSubmit: { if let item = state.selectedItem(in: currentItems()) { choose(item) } }
+            )
+            .padding([.horizontal, .top], 10)
+            // Keeps scrolled items from touching the field.
+            .padding(.bottom, 6)
 
-            List(items, selection: $selection) { item in
-                HistoryRow(
-                    item: item, isSelected: item.id == selection, isListFocused: isListFocused,
-                    shortcutDigit: isCommandHeld ? shortcutDigit(of: item) : nil
-                )
-                .listRowSeparator(.hidden)
-                .background(SystemHighlightRemover())
-            }
-            .scrollContentBackground(.hidden)
-            .focused($isListFocused)
-            .contextMenu(forSelectionType: ClipboardItem.ID.self) { ids in
-                if let item = item(in: ids) {
-                    Button("Copy") { choose(item) }
-                    Button("Remove", role: .destructive) { remove(item) }
+            ScrollViewReader { scroller in
+                List(items, selection: Binding(get: { selection }, set: { state.selection = $0 })) { item in
+                    HistoryRow(
+                        item: item, isSelected: item.id == selection,
+                        shortcutDigit: isCommandHeld ? shortcutDigit(of: item) : nil
+                    )
+                    .listRowSeparator(.hidden)
+                    .background(SystemHighlightRemover())
                 }
-            } primaryAction: { ids in
-                if let item = item(in: ids) { choose(item) }
-            }
-            .onDeleteCommand {
-                if let selection, let item = item(in: [selection]) { remove(item) }
-            }
-            .overlay {
-                if items.isEmpty {
-                    ContentUnavailableView("No Clipboard Items", systemImage: "clipboard")
+                .scrollContentBackground(.hidden)
+                .focused($isListFocused)
+                .onKeyPress(characters: Self.searchCharacters, action: startSearch)
+                .contextMenu(forSelectionType: ClipboardItem.ID.self) { ids in
+                    if let item = item(in: ids) {
+                        Button("Copy") { choose(item) }
+                        Button("Remove", role: .destructive) { remove(item) }
+                    }
+                } primaryAction: { ids in
+                    if let item = item(in: ids) ?? state.selectedItem(in: currentItems()) { choose(item) }
+                }
+                .onDeleteCommand {
+                    if let item = state.selectedItem(in: currentItems()) { remove(item) }
+                }
+                .overlay {
+                    if items.isEmpty {
+                        if state.searchText.isEmpty {
+                            ContentUnavailableView("No Clipboard Items", systemImage: "clipboard")
+                        } else {
+                            ContentUnavailableView.search(text: state.searchText)
+                        }
+                    }
+                }
+                .onChange(of: selection) {
+                    // The list scrolls by itself only when it has the focus.
+                    if let selection { scroller.scrollTo(selection) }
                 }
             }
         }
-        .background { numberShortcuts }
+        .background { shortcuts }
         .onModifierKeysChanged(mask: .command) { _, keys in
             isCommandHeld = keys.contains(.command)
         }
         .onAppear {
-            selection = items.first?.id
+            // The standalone window may still have its state from when it was last open.
+            state.searchText = ""
+            searchFocus.wasRequested = false
+            state.selection = currentItems().first?.id
         }
         .task { await focusList() }
     }
 
-    private var numberShortcuts: some View {
-        ForEach(0..<Self.shortcutCount, id: \.self) { index in
-            Button("Copy item \(index + 1)") {
-                if items.indices.contains(index) { choose(items[index]) }
+    private var shortcuts: some View {
+        Group {
+            ForEach(0..<Self.shortcutCount, id: \.self) { index in
+                Button("Copy item \(index + 1)") {
+                    let items = currentItems()
+                    if items.indices.contains(index) { choose(items[index]) }
+                }
+                .keyboardShortcut(KeyEquivalent(Character("\(Self.digit(at: index))")), modifiers: .command)
             }
-            .keyboardShortcut(KeyEquivalent(Character("\(Self.digit(at: index))")), modifiers: .command)
+            Button("Search") { searchFocus.request() }
+                .keyboardShortcut("f")
         }
         .hidden()
+    }
+
+    /// What starts a search when it is typed in the list. The space bar is left to the list.
+    private static let searchCharacters = CharacterSet.alphanumerics.union(.punctuationCharacters).union(.symbols)
+
+    /// Continues in the search field with what was typed in the list.
+    private func startSearch(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control]) else { return .ignored }
+        searchFocus.request(typing: press.characters)
+        return .handled
+    }
+
+    private func moveSelection(by offset: Int) {
+        let items = currentItems()
+        guard let selected = state.selectedItem(in: items), let index = items.firstIndex(of: selected) else { return }
+        if items.indices.contains(index + offset) { state.selection = items[index + offset].id }
     }
 
     private func shortcutDigit(of item: ClipboardItem) -> Int? {
@@ -73,15 +157,16 @@ struct HistoryView: View {
     private static func digit(at index: Int) -> Int { (index + 1) % 10 }
 
     /// SwiftUI ignores focus requests until the list is on screen, and does not say when that is.
+    /// Until then the search field may have the focus.
     private func focusList() async {
-        for _ in 0..<20 where !isListFocused && !Task.isCancelled {
+        for _ in 0..<20 where !isListFocused && !searchFocus.wasRequested && !Task.isCancelled {
             isListFocused = true
             try? await Task.sleep(for: .milliseconds(50))
         }
     }
 
     private func item(in ids: Set<ClipboardItem.ID>) -> ClipboardItem? {
-        items.first { ids.contains($0.id) }
+        currentItems().first { ids.contains($0.id) }
     }
 
     private func choose(_ item: ClipboardItem) {
@@ -90,10 +175,11 @@ struct HistoryView: View {
     }
 
     private func remove(_ item: ClipboardItem) {
-        if selection == item.id, let index = items.firstIndex(of: item) {
+        let items = currentItems()
+        if state.selectedItem(in: items) == item, let index = items.firstIndex(of: item) {
             // Keep a selection, so Delete can be pressed again.
             let neighbor = index + 1 < items.count ? index + 1 : index - 1
-            selection = items.indices.contains(neighbor) ? items[neighbor].id : nil
+            state.selection = items.indices.contains(neighbor) ? items[neighbor].id : nil
         }
         store.remove(item)
     }
@@ -102,7 +188,6 @@ struct HistoryView: View {
 private struct HistoryRow: View {
     let item: ClipboardItem
     let isSelected: Bool
-    let isListFocused: Bool
     /// The digit that copies this item, while the Command key is held.
     let shortcutDigit: Int?
 
@@ -130,7 +215,7 @@ private struct HistoryRow: View {
         let app = item.sourceApp.flatMap(SourceApp.find)
         let background = app?.color ?? .neutral
         return HStack(spacing: 6) {
-            Text(typeName).fontWeight(.semibold)
+            Text(item.typeName).fontWeight(.semibold)
             Text(item.copiedAt, format: .relative(presentation: .named))
             Spacer(minLength: 0)
             if let shortcutDigit {
@@ -154,14 +239,7 @@ private struct HistoryRow: View {
     }
 
     private var borderColor: Color {
-        guard isSelected else { return Color(nsColor: .separatorColor) }
-        return isListFocused ? .accentColor : .secondary
-    }
-
-    private var typeName: LocalizedStringKey {
-        if item.imageType != nil { return "Image" }
-        if item.urlString != nil { return "Link" }
-        return item.rtf != nil || item.html != nil ? "Rich Text" : "Text"
+        isSelected ? .accentColor : Color(nsColor: .separatorColor)
     }
 }
 

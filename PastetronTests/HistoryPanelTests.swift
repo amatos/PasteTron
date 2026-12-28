@@ -44,19 +44,116 @@ struct HistoryPanelTests {
     @Test func commandNumberCopiesTheMatchingItemAndCloses() async throws {
         let (environment, controller) = try await showPanel()
         defer { controller.close() }
-        // Without Command, a digit does nothing.
-        press("2", code: 19, in: controller.panel)
-        #expect(controller.panel.isVisible)
-        #expect(environment.pasteboard.string(forType: .string) == nil)
-
-        let event = try #require(
-            NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: .command,
-                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: controller.panel.windowNumber,
-                context: nil, characters: "2", charactersIgnoringModifiers: "2", isARepeat: false, keyCode: 19))
-        #expect(controller.panel.performKeyEquivalent(with: event))
+        #expect(pressCommand("2", code: 19, in: controller.panel))
         try await waitUntil { !controller.panel.isVisible }
         #expect(environment.pasteboard.string(forType: .string) == "one")
+    }
+
+    @Test func typingInTheListSearches() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        press("o", code: 31, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "o" }
+        // This would replace the first letter if the field had selected it.
+        press("n", code: 45, in: controller.panel)
+        press("e", code: 14, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "one" }
+        try await waitForResults(1, in: controller.panel)
+        press(.carriageReturn, code: 36, in: controller.panel)
+        try await waitUntil { !controller.panel.isVisible }
+        #expect(environment.pasteboard.string(forType: .string) == "one")
+    }
+
+    @Test func typingAndPressingReturnFasterThanTheListUpdates() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        // Queued events arrive back to back, as when the app is busy while the user types.
+        for (key, code) in [("o", 31), ("n", 45), ("e", 14), (.carriageReturn, 36)] as [(Character, UInt16)] {
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                NSApp.postEvent(event(type, key, code: code, in: controller.panel), atStart: false)
+            }
+        }
+        try await waitUntil { !controller.panel.isVisible }
+        #expect(environment.pasteboard.string(forType: .string) == "one")
+    }
+
+    @Test func digitSearchesInsteadOfCopying() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        press("2", code: 19, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "2" }
+        #expect(controller.panel.isVisible)
+        #expect(environment.pasteboard.string(forType: .string) == nil)
+    }
+
+    @Test func commandNumberCopiesTheMatchingSearchResult() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        press("n", code: 45, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "n" }
+        try await waitForResults(1, in: controller.panel)
+        #expect(pressCommand("1", code: 18, in: controller.panel))
+        try await waitUntil { !controller.panel.isVisible }
+        #expect(environment.pasteboard.string(forType: .string) == "one")
+    }
+
+    @Test func shorteningTheSearchBringsItemsBack() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        press("n", code: 45, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "n" }
+        try await waitForResults(1, in: controller.panel)
+        press(.delete, code: 51, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "" }
+        try await waitForResults(2, in: controller.panel)
+        press(.carriageReturn, code: 36, in: controller.panel)
+        try await waitUntil { !controller.panel.isVisible }
+        #expect(environment.pasteboard.string(forType: .string) == "two")
+    }
+
+    @Test func arrowKeysMoveTheSelectionFromTheSearchField() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        press("o", code: 31, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "o" }
+        press("\u{F701}", code: 125, in: controller.panel)
+        press(.carriageReturn, code: 36, in: controller.panel)
+        try await waitUntil { !controller.panel.isVisible }
+        #expect(environment.pasteboard.string(forType: .string) == "one")
+    }
+
+    @Test func arrowKeysInTheSearchFieldScrollToTheSelection() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        for number in 1...40 { environment.store.add(CapturedContent(text: "one \(number)")) }
+        press("o", code: 31, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "o" }
+        try await waitForResults(42, in: controller.panel)
+        for _ in 1...41 { press("\u{F701}", code: 125, in: controller.panel) }
+        try await waitUntil {
+            guard let table = controller.panel.contentView?.firstTable else { return false }
+            return table.selectedRow == 41 && table.rows(in: table.visibleRect).contains(41)
+        }
+    }
+
+    @Test func commandFMovesToTheSearchFieldWhereDeleteKeepsTheItems() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        #expect(pressCommand("f", code: 3, in: controller.panel))
+        try await waitUntil { searchText(in: controller.panel) == "" }
+        press("o", code: 31, in: controller.panel)
+        press(.delete, code: 51, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "" }
+        #expect(try environment.items().count == 2)
+    }
+
+    @Test func escapeKeyClosesThePanelFromTheSearchField() async throws {
+        let (_, controller) = try await showPanel()
+        defer { controller.close() }
+        press("o", code: 31, in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "o" }
+        press(.escape, code: 53, in: controller.panel)
+        try await waitUntil { !controller.panel.isVisible }
     }
 
     @Test func panelKeepsItsSizeWhenAccessIsDenied() async throws {
@@ -64,6 +161,43 @@ struct HistoryPanelTests {
         defer { controller.close() }
         let area = try #require(controller.panel.screen).visibleFrame
         try await waitUntil { controller.panel.frame == SidePanelController.frame(in: area, edge: .right) }
+    }
+
+    @Test func reopeningTheWindowClearsTheSearchAndFocusesTheList() async throws {
+        let environment = try TestEnvironment()
+        environment.store.add(CapturedContent(text: "one"), at: .now.addingTimeInterval(-60))
+        environment.store.add(CapturedContent(text: "two"))
+        // A scene of its own keeps the test away from the user's history.
+        let id = "history-test"
+        let scene = NSHostingSceneRepresentation {
+            Window("Test", id: id) {
+                HistoryView(monitor: environment.monitor, store: environment.store, onChoose: {})
+                    .modelContainer(environment.container)
+            }
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+        }
+        NSApp.addSceneRepresentation(scene)
+        defer { scene.environment.dismissWindow(id: id) }
+        func openWindow() async throws -> NSWindow {
+            scene.environment.openWindow(id: id)
+            try await waitUntil { NSApp.windows.contains { $0.identifier?.rawValue == id && $0.isVisible } }
+            let window = try #require(NSApp.windows.first { $0.identifier?.rawValue == id && $0.isVisible })
+            window.makeKeyAndOrderFront(nil)
+            try await waitUntil { window.firstResponder is NSTableView }
+            return window
+        }
+
+        let window = try await openWindow()
+        press("n", code: 45, in: window)
+        try await waitUntil { searchText(in: window) == "n" }
+        try await waitForResults(1, in: window)
+        scene.environment.dismissWindow(id: id)
+        try await waitUntil { !window.isVisible }
+
+        let reopened = try await openWindow()
+        try await waitForResults(2, in: reopened)
+        #expect(reopened.contentView?.first(NSSearchField.self)?.stringValue == "")
     }
 
     private func showPanel(
@@ -84,13 +218,37 @@ struct HistoryPanelTests {
         return (environment, controller)
     }
 
+    /// The text of the search field, or nil if it does not have focus.
+    private func searchText(in window: NSWindow) -> String? {
+        (window.firstResponder as? NSTextView)?.string
+    }
+
+    /// Returns whether a shortcut handled the key.
+    private func pressCommand(_ key: Character, code: UInt16, in window: NSWindow) -> Bool {
+        window.performKeyEquivalent(with: event(.keyDown, key, code: code, modifiers: .command, in: window))
+    }
+
     private func press(_ key: Character, code: UInt16, in window: NSWindow) {
         for type in [NSEvent.EventType.keyDown, .keyUp] {
-            let event = NSEvent.keyEvent(
-                with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, characters: String(key),
-                charactersIgnoringModifiers: String(key), isARepeat: false, keyCode: code)
-            window.sendEvent(event!)
+            window.sendEvent(event(type, key, code: code, in: window))
+        }
+    }
+
+    private func event(
+        _ type: NSEvent.EventType, _ key: Character, code: UInt16, modifiers: NSEvent.ModifierFlags = [],
+        in window: NSWindow
+    ) -> NSEvent {
+        NSEvent.keyEvent(
+            with: type, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, characters: String(key),
+            charactersIgnoringModifiers: String(key), isARepeat: false, keyCode: code)!
+    }
+
+    /// The list updates after the search field does.
+    private func waitForResults(_ count: Int, in window: NSWindow) async throws {
+        try await waitUntil {
+            let table = window.contentView?.firstTable
+            return table?.numberOfRows == count && table?.selectedRow == 0
         }
     }
 
@@ -102,6 +260,14 @@ struct HistoryPanelTests {
             try await Task.sleep(for: .milliseconds(50))
         }
         Issue.record("Timed out", sourceLocation: sourceLocation)
+    }
+}
+
+extension NSView {
+    fileprivate var firstTable: NSTableView? { first(NSTableView.self) }
+
+    fileprivate func first<View: NSView>(_ type: View.Type) -> View? {
+        (self as? View) ?? subviews.lazy.compactMap { $0.first(type) }.first
     }
 }
 

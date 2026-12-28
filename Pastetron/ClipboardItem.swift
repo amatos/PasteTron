@@ -34,4 +34,10 @@ final class ClipboardItem {
         if let imageData, let imageType { image = CapturedImage(data: imageData, type: imageType) }
         return CapturedContent(text: text, urlString: urlString, rtf: rtf, html: html, image: image)
     }
+
+    var typeName: String {
+        if imageType != nil { return String(localized: "Image") }
+        if urlString != nil { return String(localized: "Link") }
+        return rtf != nil || html != nil ? String(localized: "Rich Text") : String(localized: "Text")
+    }
 }
