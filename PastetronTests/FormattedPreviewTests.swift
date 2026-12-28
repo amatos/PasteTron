@@ -40,10 +40,9 @@ struct FormattedPreviewTests {
     @Test func dropsFontsSizesAndColors() throws {
         let html = Data("<h1 style='color:white;font-size:80px'>Title</h1>".utf8)
         let preview = try #require(FormattedPreview.make(rtf: nil, html: html))
-        for run in preview.runs {
-            #expect(run.appKit.font == nil)
-            #expect(run.appKit.foregroundColor == nil)
-        }
+        let styled = NSAttributedString(preview)
+        let keys = styled.attributes(at: 0, effectiveRange: nil).keys
+        #expect(!keys.contains(.font) && !keys.contains(.foregroundColor))
     }
 
     @Test func shortensLongTextWithoutSplittingCharacters() throws {

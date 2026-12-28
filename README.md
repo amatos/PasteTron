@@ -2,7 +2,7 @@
 
 An open source clipboard manager for macOS. It lives in the menu bar and keeps a searchable history of what you copy.
 
-**Status:** early development. v0.1.0, the first version, records text, rich text and links, and shows them in a side panel or window. See [PLAN.md](PLAN.md) for the full requirements and version order.
+**Status:** early development. Pastetron records text, rich text, links and images, and shows them in a side panel or window. See [PLAN.md](PLAN.md) for the full requirements and version order.
 
 ## Features
 

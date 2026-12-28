@@ -16,7 +16,8 @@ struct HistoryView: View {
             ClipboardAccessNotice(access: monitor.access)
 
             List(items, selection: $selection) { item in
-                HistoryRow(item: item)
+                HistoryRow(item: item, isSelected: item.id == selection, isListFocused: isListFocused)
+                    .background(SystemHighlightRemover())
             }
             .scrollContentBackground(.hidden)
             .focused($isListFocused)
@@ -72,32 +73,105 @@ struct HistoryView: View {
 
 private struct HistoryRow: View {
     let item: ClipboardItem
-    @State private var formattedText: AttributedString?
+    let isSelected: Bool
+    let isListFocused: Bool
 
     var body: some View {
-        Label {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: symbol)
+                .foregroundStyle(.tint)
+                .frame(width: 18)
+                .padding(.top, 5)
             VStack(alignment: .leading, spacing: 2) {
-                // A copy can be megabytes long, so only the visible start is laid out.
-                Text(formattedText ?? AttributedString(plainText))
-                    .lineLimit(3)
+                if item.imageType != nil {
+                    ImagePreview(item: item)
+                } else {
+                    TextPreview(item: item)
+                }
                 Text(item.copiedAt, format: .relative(presentation: .named))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-        } icon: {
-            Image(systemName: symbol)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .foregroundStyle(isHighlighted ? Color.white : .primary)
+            .background(highlight, in: .rect(cornerRadius: 8))
         }
-        .padding(.vertical, 4)
-        // Reading HTML can run other work on the main thread, which is unsafe while a view is drawn.
-        .task { formattedText = FormattedPreview.make(rtf: item.rtf, html: item.html) }
     }
 
-    private var plainText: String {
-        item.text.prefix(FormattedPreview.maximumLength).trimmingCharacters(in: .whitespacesAndNewlines)
+    private var isHighlighted: Bool { isSelected && isListFocused }
+
+    private var highlight: Color {
+        guard isSelected else { return .clear }
+        return Color(
+            nsColor: isListFocused ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor)
     }
 
     private var symbol: String {
+        if item.imageType != nil { return "photo" }
         if item.urlString != nil { return "link" }
         return item.rtf != nil || item.html != nil ? "textformat" : "text.alignleft"
+    }
+}
+
+/// Turns off the list's own highlight, which covers the whole row including the icon. SwiftUI has no
+/// setting for this, so it is changed on the AppKit table behind the list.
+private struct SystemHighlightRemover: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { FinderView() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class FinderView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            var ancestor = superview
+            while let view = ancestor, !(view is NSTableView) { ancestor = view.superview }
+            (ancestor as? NSTableView)?.selectionHighlightStyle = .none
+        }
+    }
+}
+
+private struct TextPreview: View {
+    let item: ClipboardItem
+    @State private var formattedText: AttributedString?
+
+    var body: some View {
+        Text(formattedText ?? AttributedString(plainText))
+            .lineLimit(3)
+            // Reading HTML can run other work on the main thread, which is unsafe while a view is drawn.
+            .task { formattedText = FormattedPreview.make(rtf: item.rtf, html: item.html) }
+    }
+
+    /// A copy can be megabytes long, so only the visible start is laid out.
+    private var plainText: String {
+        item.text.prefix(FormattedPreview.maximumLength).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+private struct ImagePreview: View {
+    let item: ClipboardItem
+    @State private var thumbnail: Thumbnail?
+
+    private static let height: CGFloat = 80
+
+    var body: some View {
+        Group {
+            if let thumbnail {
+                Image(decorative: thumbnail.image, scale: 2)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(.rect(cornerRadius: 4))
+                    .frame(maxWidth: min(CGFloat(thumbnail.width), 240), maxHeight: Self.height, alignment: .topLeading)
+                    .accessibilityElement()
+                    .accessibilityLabel("Image, \(thumbnail.width) by \(thumbnail.height) pixels")
+            } else {
+                Text("Image")
+            }
+        }
+        // The height is fixed so that rows don't jump when their thumbnail appears.
+        .frame(height: Self.height, alignment: .topLeading)
+        .task {
+            if let data = item.imageData { thumbnail = await Thumbnail.make(from: data) }
+        }
     }
 }
