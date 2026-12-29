@@ -52,3 +52,13 @@ struct UpgradeTests {
         #expect(items.allSatisfy { $0.sourceApp == nil })
     }
 }
+
+struct CloudSchemaTests {
+    /// Once a version is released, iCloud does not allow changing this for a property.
+    @Test func everythingExceptTheRandomIDIsEncrypted() throws {
+        let entity = try #require(Schema([ClipboardItem.self]).entitiesByName["ClipboardItem"])
+        let readable = entity.attributes.filter { !$0.options.contains(.allowsCloudEncryption) }.map(\.name)
+        #expect(entity.attributes.count == 10)
+        #expect(readable == ["syncID"])
+    }
+}

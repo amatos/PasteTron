@@ -13,12 +13,12 @@ final class ClipboardItem {
     @Attribute(.externalStorage, .allowsCloudEncryption) var rtf: Data?
     @Attribute(.externalStorage, .allowsCloudEncryption) var html: Data?
     @Attribute(.externalStorage, .allowsCloudEncryption) var imageData: Data?
-    var imageType: String?
+    @Attribute(.allowsCloudEncryption) var imageType: String?
     /// The size of the content in bytes.
-    var size: Int = 0
+    @Attribute(.allowsCloudEncryption) var size: Int = 0
     /// The bundle ID of the app that was in front when the copy was noticed.
     @Attribute(.allowsCloudEncryption) var sourceApp: String?
-    var copiedAt: Date = Date.distantPast
+    @Attribute(.allowsCloudEncryption) var copiedAt: Date = Date.distantPast
 
     init(content: CapturedContent, sourceApp: String?, copiedAt: Date) {
         syncID = UUID().uuidString
