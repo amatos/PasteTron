@@ -1,3 +1,4 @@
+import KeyboardShortcuts
 import SwiftData
 import SwiftUI
 
@@ -30,6 +31,7 @@ final class AppModel {
         settings = AppSettings()
         store = HistoryStore(context: container.mainContext, settings: settings)
         monitor = ClipboardMonitor(settings: settings, store: store)
+        KeyboardShortcuts.onKeyDown(for: .showHistory) { [unowned self] in toggleHistory() }
 
         Task { [monitor] in
             while true {
@@ -96,9 +98,9 @@ final class AppModel {
         window === sidePanel.panel || window.identifier?.rawValue == WindowID.history
     }
 
-    /// Closes history if it was open and in front when the menu bar icon was pressed, and shows it
-    /// otherwise. The press may already have taken focus from `windowLosingFocus`.
-    func toggleHistory(windowLosingFocus: NSWindow?) {
+    /// Closes history if it was open and in front when the menu bar icon or the global shortcut was
+    /// pressed, and shows it otherwise. The press may already have taken focus from `windowLosingFocus`.
+    func toggleHistory(windowLosingFocus: NSWindow? = nil) {
         let frontWindow = windowLosingFocus ?? NSApp.keyWindow
         if sidePanel.panel.isVisible {
             sidePanel.close()

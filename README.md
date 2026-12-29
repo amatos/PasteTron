@@ -2,7 +2,7 @@
 
 An open source clipboard manager for macOS. It lives in the menu bar and keeps a searchable history of what you copy.
 
-**Status:** early development. Pastetron records text, rich text, links and images, and shows them in a searchable side panel or window. See [PLAN.md](PLAN.md) for the full requirements and version order.
+**Status:** early development. Pastetron records text, rich text, links and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [PLAN.md](PLAN.md) for the full requirements and version order.
 
 ## Features
 
@@ -11,7 +11,6 @@ These arrive in stages, from v0.1.0 to v0.6.0. [PLAN.md](PLAN.md) lists what eac
 - Local history of copied text, rich text, links and images, without duplicates
 - Search, and a global shortcut to open the history
 - A side panel or a standalone window, whichever you prefer
-- Pasting straight into the app you were using
 - Optional iCloud sync, which keeps the same history on all your Macs
 
 ### Privacy
@@ -46,10 +45,7 @@ No Apple Developer account needed:
 make build-local
 ```
 
-Two planned features will be limited in a locally signed build:
-
-- iCloud sync will not work, because it needs a developer team.
-- Pasting into other apps may need its Accessibility permission granted again after each rebuild.
+iCloud sync, which is planned, will not work in a locally signed build, because it needs a developer team.
 
 #### Signed with your own team
 
@@ -88,4 +84,6 @@ Pastetron is built around my own preferences for what a clipboard manager should
 
 Pastetron is available under the [MIT License](LICENSE).
 
-The license does not cover the Pastetron name or icon. If you distribute a modified version, give it your own name and icon.
+Pastetron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt).
+
+The Pastetron license does not cover the Pastetron name or icon. If you distribute a modified version, give it your own name and icon.

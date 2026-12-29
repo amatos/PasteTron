@@ -1,3 +1,4 @@
+import KeyboardShortcuts
 import SwiftUI
 
 /// The first-run explanation, shown before macOS asks for clipboard permission.
@@ -20,6 +21,9 @@ struct WelcomeView: View {
             Text(
                 "Pastetron has no Dock icon. To see your history, click \(Image(systemName: "clipboard")) in the menu bar, or open Pastetron again."
             )
+            if let shortcut = KeyboardShortcuts.getShortcut(for: .showHistory) {
+                Text("You can also press \(shortcut.description) in any app.")
+            }
 
             if monitor.access == .setupNeeded {
                 Button("Continue") {
