@@ -1,6 +1,6 @@
 # Pastetron plan
 
-**Status:** final for v0.1.0 to v0.6.0. v0.1.0 to v0.4.0 are complete.
+**Status:** final for v0.1.0 to v0.6.0. v0.1.0 to v0.5.0 are complete.
 
 ## Versions
 
@@ -13,7 +13,7 @@ plan is finalized.
 | v0.2.0 | 4 (images), 10 (single-item limit) | Remaining content types |
 | v0.3.0 | 5 (longer periods), 10 (total size), 11, 16 | Deduplication, configurable limits and new item layout |
 | v0.4.0 | 12 | Search |
-| v0.5.0 | 13, 14 | Paste into app and global shortcut |
+| v0.5.0 | 14 | Global shortcut |
 | v0.6.0 | 15 | iCloud sync |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
@@ -74,10 +74,11 @@ plan is finalized.
     - Content types are found by their full name only, such as "image".
     - Images are not found by the text they show
       ([issue #19](https://github.com/amatos/Pastetron/issues/19)).
-13. **Paste into app.** Choosing an item pastes it into the app the user was in. Needs the
-    Accessibility permission; without it, the item is only copied.
-14. **Global shortcut.** A system-wide shortcut opens the history. User-configurable, defaulting to
-    Control-Command-V.
+13. **Paste into app.** On hold, and not part of any version. Choosing an item would paste it into the
+    app the user was in. macOS allows this only with a permission that gives full control of the Mac
+    ([issue #21](https://github.com/amatos/Pastetron/issues/21)).
+14. **Global shortcut.** A system-wide shortcut opens the history, and closes it if it is in front.
+    User-configurable, defaulting to Control-Command-V.
 15. **iCloud sync, opt-in.** Everything in history syncs between the user's Macs. Off by default,
     because clipboard history is sensitive.
     - All synced Macs share the same age and size limits. With separate limits, the Mac with the
@@ -107,6 +108,8 @@ plan is finalized.
 - macOS 27, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
 - App sandbox stays on for now. The distribution channel is undecided.
 - Bundle ID `cc.matos.macOS.Pastetron`, signed with the project's team.
+- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
+  license ships with the app in `ThirdPartyLicenses.txt`.
 - SwiftData with its CloudKit sync, in container `iCloud.cc.matos.macOS.Pastetron`.
 
 ## Constraints

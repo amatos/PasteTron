@@ -1,3 +1,4 @@
+import KeyboardShortcuts
 import ServiceManagement
 import SwiftUI
 
@@ -21,6 +22,7 @@ struct SettingsView: View {
             }
             HistoryLimitsSection(settings: settings, store: store)
             Section("General") {
+                KeyboardShortcuts.Recorder("Show or hide history", name: .showHistory)
                 LaunchAtLoginToggle()
             }
             IgnoredAppsSection(settings: settings)
