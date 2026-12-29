@@ -110,7 +110,9 @@ plan is finalized.
       deleted while sync was off would also be deleted from the other Macs.
     - While history syncs, items outside the limits are deleted only after iCloud confirmed the limits.
       Without a connection, they stay until it is back.
-    - Sync is labeled as beta until it has been tested on two Macs.
+    - macOS does not announce every change from other Macs, so the app also asks iCloud every five minutes.
+      If history changed, it reconnects to fetch the changes, but not while history is open.
+    - Sync is labeled as beta until it has been tested on two physical Macs.
 16. **Item layout and number shortcuts.** Each history item shows where it came from, and the most
     recent items are quick to reach from the keyboard. Details are in
     [issue #3](https://github.com/amatos/Pastetron/issues/3).
@@ -139,7 +141,7 @@ plan is finalized.
   - **Breaking change in v0.6.0:** the ID was `cc.matos.macOS.Pastetron` before, so macOS treats
     v0.6.0 as a new app. History, settings and permissions start fresh, and the old app has to be
     deleted by hand. The release notes must say so.
-- The build number is a plain counter, raised by one in the commit that changes the version.
+- The build number is a plain counter, raised by one for every build of the app that is handed out or tried.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
   license ships with the app in `ThirdPartyLicenses.txt`.
 - SwiftData with its CloudKit sync, in container `iCloud.cc.matos.Pastetron`. Text, links

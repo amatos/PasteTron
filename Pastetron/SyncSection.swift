@@ -102,7 +102,7 @@ struct SyncSection: View {
             do {
                 try await work()
             } catch {
-                errorMessage = error.localizedDescription
+                errorMessage = CloudError.readable(error).localizedDescription
             }
         }
     }

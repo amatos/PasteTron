@@ -54,10 +54,8 @@ final class AppModel {
         }
         Task { [sync] in
             while true {
-                await sync.refresh()
-                // Until the first answer from iCloud, history is not syncing yet.
-                let interval = sync.isOn && !sync.isConnected ? 15 : 300
-                try? await Task.sleep(for: .seconds(interval), tolerance: .seconds(5))
+                await sync.refreshIfDue()
+                try? await Task.sleep(for: .seconds(15), tolerance: .seconds(5))
             }
         }
     }

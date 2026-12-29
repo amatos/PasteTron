@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import SwiftData
 import Testing
@@ -9,7 +10,10 @@ private final class FakeCloud: CloudStore {
     enum Failure: Error { case offline }
 
     var state: CloudState?
+    var isNetworkDown = false
     var isOffline = false
+    /// Goes up when a Mac changes history.
+    var version = 0
     /// How often an upload that was under way brings deleted history back.
     var lateUploads = 0
     private(set) var isHistoryStored = true
@@ -50,7 +54,14 @@ private final class FakeCloud: CloudStore {
         log.append("delete")
     }
 
+    func historyChanges(since token: Data?) async throws -> (token: Data, isChanged: Bool) {
+        try connect()
+        let current = Data("\(version)".utf8)
+        return (current, token != current)
+    }
+
     private func connect() throws {
+        if isNetworkDown { throw CKError(.networkFailure) }
         if isOffline { throw Failure.offline }
     }
 }
@@ -308,6 +319,63 @@ struct SyncControllerTests {
         #expect(await sync.refresh())
         #expect(sync.isConnected)
         #expect(sync.message == nil)
+    }
+
+    @Test func fetchesChangesThatWereNotAnnounced() async throws {
+        let environment = try SyncEnvironment()
+        environment.store.add(CapturedContent(text: "text"))
+        try await environment.sync.turnOn(limits: month)
+        let start = ContinuousClock.now
+        await environment.sync.refreshIfDue(now: start)
+        let container = environment.database.container
+
+        // Nothing changed.
+        await environment.sync.refreshIfDue(now: start + .seconds(301))
+        #expect(environment.database.container === container)
+
+        // Another Mac changed something, but the next check is not due yet.
+        environment.cloud.version += 1
+        await environment.sync.refreshIfDue(now: start + .seconds(400))
+        #expect(environment.database.container === container)
+
+        // Reconnecting would invalidate the items on screen.
+        environment.sync.isHistoryOpen = { true }
+        await environment.sync.refreshIfDue(now: start + .seconds(602))
+        #expect(environment.database.container === container)
+
+        environment.sync.isHistoryOpen = { false }
+        await environment.sync.refreshIfDue(now: start + .seconds(903))
+        // A new connection fails while the old one still exists, so it has to wait for the next call.
+        #expect(!environment.sync.isConnected)
+        #expect(environment.sync.isOn)
+        await environment.sync.refreshIfDue(now: start + .seconds(918))
+        let newContainer = environment.database.container
+        #expect(newContainer !== container)
+        #expect(environment.sync.isConnected)
+        #expect(try environment.texts() == ["text"])
+
+        // It reconnects only once for each change.
+        await environment.sync.refreshIfDue(now: start + .seconds(1219))
+        #expect(environment.database.container === newContainer)
+    }
+
+    @Test func explainsNetworkProblemsAndTriesAgainSoon() async throws {
+        let environment = try SyncEnvironment()
+        try await environment.sync.turnOn(limits: month)
+        let start = ContinuousClock.now
+        environment.cloud.isNetworkDown = true
+        await environment.sync.refreshIfDue(now: start)
+        #expect(environment.sync.message == "Can't reach iCloud. Pastetron will try again automatically.")
+
+        environment.cloud.isNetworkDown = false
+        await environment.sync.refreshIfDue(now: start + .seconds(15))
+        #expect(environment.sync.message == nil)
+    }
+
+    @Test func onlyNetworkProblemsAreReworded() {
+        #expect(CloudError.readable(CKError(.networkUnavailable)) is CloudError)
+        #expect(CloudError.readable(CKError(.quotaExceeded)) is CKError)
+        #expect(CloudError.noConnection.localizedDescription.contains("internet connection"))
     }
 
     @Test func oldItemsAreDeletedOnlyWithConfirmedLimits() async throws {

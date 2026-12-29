@@ -20,13 +20,29 @@ protocol CloudStore {
     func saveState(_ state: CloudState) async throws
     func hasHistory() async throws -> Bool
     func deleteHistory() async throws
+    /// Whether any Mac, including this one, changed the history in iCloud since `token` was returned.
+    func historyChanges(since token: Data?) async throws -> (token: Data, isChanged: Bool)
 }
 
 enum CloudError: LocalizedError {
     case noAccount
+    case noConnection
 
     var errorDescription: String? {
-        String(localized: "iCloud is not available. Check that you are signed in to iCloud in System Settings.")
+        switch self {
+        case .noAccount:
+            String(localized: "iCloud is not available. Check that you are signed in to iCloud in System Settings.")
+        case .noConnection:
+            String(localized: "Can't reach iCloud. Check your internet connection.")
+        }
+    }
+
+    /// CloudKit describes network problems only by an error number.
+    static func readable(_ error: any Error) -> any Error {
+        switch (error as? CKError)?.code {
+        case .networkFailure, .networkUnavailable: noConnection
+        default: error
+        }
     }
 }
 
@@ -101,6 +117,28 @@ struct CloudKitStore: CloudStore {
         } catch let error as CKError where Self.isMissing(error) {
             // Already deleted.
         }
+    }
+
+    func historyChanges(since token: Data?) async throws -> (token: Data, isChanged: Bool) {
+        var current = try token.flatMap {
+            try NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0)
+        }
+        var isChanged = false
+        var isMoreComing = true
+        while isMoreComing {
+            do {
+                let changes = try await database.databaseChanges(since: current)
+                if changes.modifications.contains(where: { $0.zoneID.zoneName == Self.historyZone.zoneName }) {
+                    isChanged = true
+                }
+                current = changes.changeToken
+                isMoreComing = changes.moreComing
+            } catch let error as CKError where error.code == .changeTokenExpired && current != nil {
+                current = nil
+            }
+        }
+        guard let current else { throw CKError(.internalError) }
+        return (try NSKeyedArchiver.archivedData(withRootObject: current, requiringSecureCoding: true), isChanged)
     }
 
     private func stateRecord() async throws -> CKRecord? {

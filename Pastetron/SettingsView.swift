@@ -134,7 +134,7 @@ private struct HistoryLimitsSection: View {
                 try await sync.changeLimits(to: newLimits)
                 store.enforceLimits()
             } catch {
-                errorMessage = error.localizedDescription
+                errorMessage = CloudError.readable(error).localizedDescription
             }
         }
     }

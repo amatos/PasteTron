@@ -14,6 +14,8 @@ final class HistoryDatabase {
 
     private(set) var container: ModelContainer
     private(set) var isSyncing = false
+    /// True while history is being sent or fetched.
+    var isTransferring: Bool { !transfers.isEmpty }
 
     /// What happens after the database was replaced or opened differently. Items read before are invalid.
     @ObservationIgnored var onReopen: (ModelContext) -> Void = { _ in }
@@ -22,6 +24,7 @@ final class HistoryDatabase {
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let cloudContainer: String?
+    @ObservationIgnored private var transfers: Set<UUID> = []
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
     @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "database")
 
@@ -41,12 +44,19 @@ final class HistoryDatabase {
             forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
         ) { [weak self] notification in
             let key = NSPersistentCloudKitContainer.eventNotificationUserInfoKey
-            guard let event = notification.userInfo?[key] as? NSPersistentCloudKitContainer.Event,
-                event.endDate != nil
+            guard let event = notification.userInfo?[key] as? NSPersistentCloudKitContainer.Event
             else { return }
+            let id = event.identifier
+            guard event.endDate != nil else {
+                MainActor.assumeIsolated { _ = self?.transfers.insert(id) }
+                return
+            }
             let result: SyncEvent =
                 if let error = event.error { .failed(error) } else if event.type == .import { .imported } else { .finished }
-            MainActor.assumeIsolated { self?.report(result) }
+            MainActor.assumeIsolated {
+                self?.transfers.remove(id)
+                self?.report(result)
+            }
         }
     }
 
@@ -58,6 +68,7 @@ final class HistoryDatabase {
         guard syncs != isSyncing else { return }
         container = try Self.container(at: url, cloudContainer: syncs ? cloudContainer : nil)
         isSyncing = syncs
+        transfers = []
         onReopen(container.mainContext)
     }
 

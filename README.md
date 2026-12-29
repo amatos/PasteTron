@@ -24,12 +24,13 @@ Clipboard history is sensitive, so the defaults are cautious:
 
 ### iCloud sync
 
-Sync is in beta, and has not been tested on two separate Macs yet. Turn it on in Settings on each Mac.
+Sync is in beta. It has been tested between a Mac and a virtual Mac, but not yet between two physical Macs. Turn it on in Settings on each Mac.
 
 - **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item removes it from all your synced Macs.
 - **The limits are shared.** All synced Macs keep history for the same time and up to the same total size. If a Mac joins with different limits, you choose which ones to use. Items over the limits are deleted only while iCloud can be reached.
 - **Other settings stay separate.** This includes the ignored apps list, so check it on each Mac.
 - **Universal Clipboard can get around ignored apps.** Something you copy from an ignored app on one Mac can reach another Mac through Universal Clipboard. That Mac doesn't know which app it came from, so it could record it and sync it to all your Macs. To prevent this, turn off "Record copies from other devices" in Settings. Pastetron suggests this when you turn sync on. Copies from your iPhone and iPad are then not recorded either.
+- **Changes can take a few minutes.** They usually arrive within a minute or two. If macOS doesn't tell Pastetron about a change, Pastetron finds it within about five minutes, but not while history is open.
 - **Turning sync off keeps your history.** Each Mac keeps its own copy. You can also delete the copy in iCloud, which turns sync off on all your Macs.
 
 ## Requirements

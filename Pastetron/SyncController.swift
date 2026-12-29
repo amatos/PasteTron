@@ -25,6 +25,9 @@ final class SyncController {
     @ObservationIgnored private let cloud: (any CloudStore)?
     /// Counts the changes made on this Mac, to notice when an answer from iCloud is out of date.
     @ObservationIgnored private var changeCount = 0
+    /// How far this Mac knows the changes to the history in iCloud.
+    @ObservationIgnored private var historyToken: Data?
+    @ObservationIgnored private var lastRefresh: ContinuousClock.Instant?
     @ObservationIgnored private let deletionCheckInterval: Duration
     @ObservationIgnored private var deletionTask: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "sync")
@@ -57,6 +60,7 @@ final class SyncController {
         try await change {
             try await cloud.checkAccount()
             let state = CloudState(historyID: try await cloud.loadState()?.historyID ?? UUID(), limits: limits)
+            let token = try await cloud.historyChanges(since: nil).token
             // The limits come first. Otherwise other Macs could delete what this one uploads.
             try await cloud.saveState(state)
             closeHistory()
@@ -66,6 +70,7 @@ final class SyncController {
             settings.isCloudDeletionPending = false
             settings.isSyncOn = true
             updateStore()
+            historyToken = token
             try database.setSyncing(true)
         }
     }
@@ -136,6 +141,36 @@ final class SyncController {
         settings.historyLimits = limits
     }
 
+    /// Meant to be called every few seconds. Asks iCloud every five minutes, or right away if the last
+    /// attempt failed or history is not syncing yet.
+    func refreshIfDue(now: ContinuousClock.Instant = .now) async {
+        guard isOn else { return }
+        if isConnected, message == nil, let lastRefresh, now - lastRefresh < .seconds(300) { return }
+        lastRefresh = now
+        if await refresh() { await fetchMissedChanges() }
+    }
+
+    /// macOS normally announces changes from other Macs, but not every announcement arrives.
+    private func fetchMissedChanges() async {
+        guard isConnected, let cloud, !isBusy else { return }
+        let changeCount = changeCount
+        do {
+            let changes = try await cloud.historyChanges(since: historyToken)
+            guard isConnected, !isBusy, changeCount == self.changeCount else { return }
+            if changes.isChanged {
+                // The token stays the same, so the next check finds these changes again.
+                guard !isHistoryOpen(), !database.isTransferring else { return }
+                // SwiftData fetches changes when it connects. The next call of `refreshIfDue` does that,
+                // because connecting fails until the old connection is completely gone.
+                logger.notice("Disconnecting, to fetch changes from iCloud with a new connection")
+                try database.setSyncing(false)
+            }
+            historyToken = changes.token
+        } catch {
+            report(error)
+        }
+    }
+
     /// Adopts what other Macs changed, and connects if that has not happened yet. Returns whether the
     /// limits on this Mac are up to date.
     @discardableResult
@@ -144,6 +179,8 @@ final class SyncController {
         let changeCount = changeCount
         do {
             let state = try await cloud.loadState()
+            // Connecting fetches everything up to at least this point.
+            let token = isConnected ? nil : try await cloud.historyChanges(since: nil).token
             guard isOn, !isBusy, changeCount == self.changeCount else { return false }
             guard let state, state.historyID == settings.syncedHistoryID, let limits = state.limits else {
                 try stop()
@@ -154,7 +191,11 @@ final class SyncController {
                 return false
             }
             if settings.historyLimits != limits { settings.historyLimits = limits }
-            if !database.isSyncing, !isHistoryOpen() { try database.setSyncing(true) }
+            if !database.isSyncing, !isHistoryOpen(), let token {
+                historyToken = token
+                logger.notice("Connecting to iCloud")
+                try database.setSyncing(true)
+            }
             message = nil
             return true
         } catch {
@@ -204,6 +245,11 @@ final class SyncController {
 
     private func report(_ error: any Error) {
         logger.error("Sync failed: \(error)")
-        message = error.localizedDescription
+        message =
+            if case CloudError.noConnection = CloudError.readable(error) {
+                String(localized: "Can't reach iCloud. Pastetron will try again automatically.")
+            } else {
+                error.localizedDescription
+            }
     }
 }
