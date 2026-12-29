@@ -15,8 +15,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      # Lets a merge close the issues that the pull request links with "Closes".
-      issues: write
       pull-requests: write
     steps:
       - run: gh pr merge --auto --merge "$PR_URL"
