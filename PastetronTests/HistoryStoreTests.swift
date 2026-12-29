@@ -90,18 +90,57 @@ struct HistoryStoreTests {
         #expect(try environment.items().count == contents.count)
     }
 
+    @Test(arguments: [0, 1])
+    func allMacsKeepTheSameDuplicate(latest: Int) throws {
+        let environment = try TestEnvironment()
+        let context = environment.container.mainContext
+        let now = Date.now
+        for (index, id) in ["A", "B"].enumerated() {
+            let item = ClipboardItem(
+                content: CapturedContent(text: "same"), sourceApp: "app \(id)",
+                copiedAt: index == latest ? now : now.addingTimeInterval(-60))
+            item.syncID = id
+            context.insert(item)
+        }
+        environment.store.add(CapturedContent(text: "SAME"), at: now.addingTimeInterval(-90))
+        environment.store.mergeDuplicates()
+        let items = try environment.items()
+        #expect(items.map(\.text) == ["same", "SAME"])
+        #expect(items.first?.syncID == "A")
+        #expect(items.first?.copiedAt == now)
+        #expect(items.first?.sourceApp == ["app A", "app B"][latest])
+    }
+
+    @Test func duplicatesDoNotPushOutOtherItemsWhileSyncing() async throws {
+        let environment = try TestEnvironment()
+        environment.settings.historyLimits.size = 10
+        environment.store.confirmLimits = { true }
+        let context = environment.container.mainContext
+        for seconds in 0..<2 {
+            context.insert(
+                ClipboardItem(
+                    content: CapturedContent(text: "55555"), sourceApp: nil,
+                    copiedAt: .now.addingTimeInterval(-Double(seconds))))
+        }
+        environment.store.add(CapturedContent(text: "old"), at: .now.addingTimeInterval(-60))
+        for _ in 0..<200 where try environment.items().count > 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(try environment.items().map(\.text) == ["55555", "old"])
+    }
+
     @Test func measuresAndMergesItemsFromEarlierVersions() throws {
         let environment = try TestEnvironment()
         let context = environment.container.mainContext
         for _ in 0..<2 {
             let item = ClipboardItem(content: CapturedContent(text: "four"), sourceApp: nil, copiedAt: .now)
             item.size = 0
+            item.syncID = nil
             context.insert(item)
         }
         try context.save()
 
         let store = HistoryStore(context: context, settings: environment.settings)
         #expect(try environment.items().map(\.size) == [4, 4])
+        #expect(Set(try environment.items().compactMap(\.syncID)).count == 2)
         store.add(CapturedContent(text: "four"))
         #expect(try environment.items().count == 1)
     }

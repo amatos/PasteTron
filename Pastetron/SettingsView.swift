@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var settings: AppSettings
     let store: HistoryStore
+    let sync: SyncController
 
     var body: some View {
         Form {
@@ -20,10 +21,13 @@ struct SettingsView: View {
                     }
                 }
             }
-            HistoryLimitsSection(settings: settings, store: store)
+            HistoryLimitsSection(settings: settings, store: store, sync: sync)
+            SyncSection(settings: settings, store: store, sync: sync)
             Section("General") {
                 KeyboardShortcuts.Recorder("Show or hide history", name: .showHistory)
                 LaunchAtLoginToggle()
+                Toggle("Record copies from other devices", isOn: $settings.recordsOtherDevices)
+                    .help("Universal Clipboard brings copies from your iPhone, iPad and other Macs.")
             }
             IgnoredAppsSection(settings: settings)
         }
@@ -36,7 +40,9 @@ struct SettingsView: View {
 private struct HistoryLimitsSection: View {
     let settings: AppSettings
     let store: HistoryStore
+    let sync: SyncController
 
+    @State private var errorMessage: String?
     /// Limits that would delete items, waiting for the user to confirm them.
     @State private var pending: PendingLimits?
 
@@ -60,10 +66,17 @@ private struct HistoryLimitsSection: View {
                     Text(Int64($0), format: .byteCount(style: .file)).tag($0)
                 }
             }
+            if let errorMessage {
+                Text(errorMessage).foregroundStyle(.red)
+            }
         } header: {
             Text("Limits")
         } footer: {
-            Text("The oldest items are removed first. Copies over 50 MB are not recorded.")
+            Text(
+                sync.isOn
+                    ? "The oldest items are removed first. Copies over 50 MB are not recorded. These limits apply to all your synced devices."
+                    : "The oldest items are removed first. Copies over 50 MB are not recorded."
+            )
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
         }
@@ -74,7 +87,13 @@ private struct HistoryLimitsSection: View {
         ) { pending in
             Button("Delete", role: .destructive) { apply(pending.limits) }
         } message: { pending in
-            Text("Items outside the new limit: \(pending.itemCount). They will be deleted from history.")
+            if sync.isOn {
+                Text(
+                    "Items outside the new limit: \(pending.itemCount). They will be deleted from history on all your synced devices."
+                )
+            } else {
+                Text("Items outside the new limit: \(pending.itemCount). They will be deleted from history.")
+            }
         }
     }
 
@@ -109,8 +128,15 @@ private struct HistoryLimitsSection: View {
     }
 
     private func apply(_ newLimits: HistoryLimits) {
-        settings.historyLimits = newLimits
-        store.enforceLimits()
+        errorMessage = nil
+        Task {
+            do {
+                try await sync.changeLimits(to: newLimits)
+                store.enforceLimits()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 }
 

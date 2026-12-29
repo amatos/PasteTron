@@ -106,6 +106,10 @@ plan is finalized.
       other Mac, so the dialog for turning sync on warns about this and suggests turning the setting
       off. The README explains it too. It needs checking by hand
       ([issue #31](https://github.com/amatos/Pastetron/issues/31)).
+    - Turning sync on copies the local history to a new database file. Otherwise, items that were
+      deleted while sync was off would also be deleted from the other Macs.
+    - While history syncs, items outside the limits are deleted only after iCloud confirmed the limits.
+      Without a connection, they stay until it is back.
     - Sync is labeled as beta until it has been tested on two Macs.
 16. **Item layout and number shortcuts.** Each history item shows where it came from, and the most
     recent items are quick to reach from the keyboard. Details are in

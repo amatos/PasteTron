@@ -7,7 +7,8 @@ final class AppModel {
     let settings: AppSettings
     let store: HistoryStore
     let monitor: ClipboardMonitor
-    let container: ModelContainer
+    let database: HistoryDatabase
+    let sync: SyncController
     let sidePanel = SidePanelController()
     private var windowActions: WindowActions?
     private var windowToOpenOnceConnected: String?
@@ -20,17 +21,23 @@ final class AppModel {
     }
 
     init() {
+        settings = AppSettings()
+        let cloudContainer = CloudKitStore.containerIdentifier
         do {
-            container = try ModelContainer(
-                for: ClipboardItem.self,
-                configurations: ModelConfiguration(cloudKitDatabase: .none)
-            )
+            database = try HistoryDatabase(settings: settings, cloudContainer: cloudContainer)
         } catch {
             fatalError("Could not open the history database: \(error)")
         }
-        settings = AppSettings()
-        store = HistoryStore(context: container.mainContext, settings: settings)
+        store = HistoryStore(context: database.container.mainContext, settings: settings)
+        sync = SyncController(
+            settings: settings, store: store, database: database,
+            cloud: cloudContainer.map(CloudKitStore.init))
         monitor = ClipboardMonitor(settings: settings, store: store)
+        sync.isHistoryOpen = { [unowned self] in isHistoryOpen }
+        sync.closeHistory = { [unowned self] in
+            sidePanel.close()
+            windowActions?.dismissWindow(id: WindowID.history)
+        }
         KeyboardShortcuts.onKeyDown(for: .showHistory) { [unowned self] in toggleHistory() }
 
         Task { [monitor] in
@@ -43,6 +50,14 @@ final class AppModel {
             while true {
                 store.enforceLimits()
                 try? await Task.sleep(for: .seconds(60), tolerance: .seconds(10))
+            }
+        }
+        Task { [sync] in
+            while true {
+                await sync.refresh()
+                // Until the first answer from iCloud, history is not syncing yet.
+                let interval = sync.isOn && !sync.isConnected ? 15 : 300
+                try? await Task.sleep(for: .seconds(interval), tolerance: .seconds(5))
             }
         }
     }
@@ -98,6 +113,10 @@ final class AppModel {
         bringForward { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" }
     }
 
+    private var isHistoryOpen: Bool {
+        NSApp.windows.contains { $0.isVisible && isHistory($0) }
+    }
+
     func isHistory(_ window: NSWindow) -> Bool {
         window === sidePanel.panel || window.identifier?.rawValue == WindowID.history
     }
@@ -137,7 +156,9 @@ final class AppModel {
 
     func historyView(onChoose: @escaping () -> Void = {}) -> some View {
         HistoryView(monitor: monitor, store: store, onChoose: onChoose)
-            .modelContainer(container)
+            .modelContainer(database.container)
+            // The items on screen belong to the database that was open before.
+            .id(ObjectIdentifier(database.container))
     }
 }
 

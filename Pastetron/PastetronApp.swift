@@ -45,7 +45,7 @@ struct PastetronApp: App {
         }
 
         Settings {
-            SettingsView(settings: model.settings, store: model.store)
+            SettingsView(settings: model.settings, store: model.store, sync: model.sync)
         }
         .onChange(of: true, initial: true) {
             model.connect(
@@ -76,6 +76,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func isLoginLaunch(_ event: NSAppleEventDescriptor?) -> Bool {
         event?.eventID == kAEOpenApplication
             && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
+    /// CloudKit sends a notification when another Mac changed something. History updates by itself, but
+    /// the shared limits do not.
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        Task { await model.sync.refresh() }
     }
 
     /// Opening the app again shows history, in case the menu bar icon is hidden or hard to find.
