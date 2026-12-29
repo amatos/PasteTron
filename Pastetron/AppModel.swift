@@ -125,7 +125,9 @@ final class AppModel {
             windowActions?.dismissWindow(id: WindowID.history)
             sidePanel.show(
                 historyView(onChoose: sidePanel.close),
-                edge: settings.panelEdge
+                edge: settings.panelEdge,
+                onShowAbout: showAbout,
+                onShowSettings: showSettings
             )
         case .window:
             sidePanel.close()

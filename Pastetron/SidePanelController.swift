@@ -24,12 +24,16 @@ final class SidePanelController: NSObject, NSWindowDelegate {
         panel.delegate = self
     }
 
-    func show(_ content: some View, edge: PanelEdge) {
+    func show(
+        _ content: some View, edge: PanelEdge, onShowAbout: @escaping () -> Void,
+        onShowSettings: @escaping () -> Void
+    ) {
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? .main else { return }
         let frame = Self.frame(in: screen.visibleFrame, edge: edge)
 
-        let hostingView = NSHostingView(rootView: content.background(.regularMaterial))
+        let hostingView = NSHostingView(
+            rootView: SidePanelView(edge: edge, onShowAbout: onShowAbout, onShowSettings: onShowSettings) { content })
         // The screen decides the panel's size, not its content.
         hostingView.sizingOptions = []
         panel.contentView = hostingView

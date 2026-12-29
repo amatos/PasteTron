@@ -26,7 +26,9 @@ plan is finalized.
 1. **Side panel or window.** The user chooses in settings whether history opens in a side panel or a
    standalone window. Both show the same history and open from the menu bar item.
    - Side panel: slides in from a screen edge without taking focus from the current app. The edge
-     is selectable, left or right, and defaults to right.
+     is selectable, left or right, and defaults to right. The corners facing away from that edge are
+     rounded. A header shows the app's name, which opens the About window when clicked. A footer shows
+     the version and a settings button.
    - Standalone window: a normal window. It opens in front of other apps' windows, and closes with Esc
      or when an item is chosen, which returns the user to the app they were in.
    - Clicking the menu bar icon shows the history. Clicking it again closes it. If the window is open
