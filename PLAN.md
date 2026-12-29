@@ -86,8 +86,27 @@ plan is finalized.
     because clipboard history is sensitive.
     - All synced Macs share the same age and size limits. With separate limits, the Mac with the
       shortest one would delete items from the others.
-    - When sync is turned off, each Mac keeps its local copy, and the app asks whether to delete the
-      copy in iCloud.
+    - When a Mac turns sync on and iCloud already has different limits, the app shows both values of
+      each limit. The user chooses between them, with the larger one preselected. A chosen local value
+      replaces the one in iCloud. The dialog explains what changes on this Mac and on the user's other
+      devices, including any items that would be deleted.
+    - After that, the latest change to a limit applies to all synced Macs.
+    - A Mac deletes and uploads nothing until it knows whether iCloud already has limits.
+    - The interface mode, the screen edge and the ignored apps list stay separate on each Mac. Whether
+      the ignored apps list should sync is undecided
+      ([issue #27](https://github.com/amatos/Pastetron/issues/27)).
+    - When sync is turned off, the app asks whether to delete the copy in iCloud. A button in the
+      settings window does the same at any time
+      ([issue #28](https://github.com/amatos/Pastetron/issues/28)).
+    - Deleting the copy in iCloud turns sync off on every Mac, and each Mac keeps its local copy. A Mac
+      that was offline at the time must not upload its history again
+      ([issue #26](https://github.com/amatos/Pastetron/issues/26)).
+    - A setting controls whether Universal Clipboard copies, made on another device, are recorded. It
+      is on by default, as in earlier versions. Such a copy can come from an app that is ignored on the
+      other Mac, so the dialog for turning sync on warns about this and suggests turning the setting
+      off. The README explains it too. It needs checking by hand
+      ([issue #31](https://github.com/amatos/Pastetron/issues/31)).
+    - Sync is labeled as beta until it has been tested on two Macs.
 16. **Item layout and number shortcuts.** Each history item shows where it came from, and the most
     recent items are quick to reach from the keyboard. Details are in
     [issue #3](https://github.com/amatos/Pastetron/issues/3).
@@ -103,6 +122,8 @@ plan is finalized.
 
 - Files and colors as content types
 - Pinned items
+- An iOS app to browse, search and copy synced history
+  ([issue #29](https://github.com/amatos/Pastetron/issues/29))
 - Unlimited age, once real memory and storage use is known
 - Review the size cap values in requirement 10 against real use
 
@@ -110,11 +131,17 @@ plan is finalized.
 
 - macOS 27, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
 - App sandbox stays on for now. The distribution channel is undecided.
-- Bundle ID `cc.matos.macOS.Pastetron`, signed with the project's team.
+- Bundle ID `cc.matos.Pastetron`, signed with the project's team.
+  - **Breaking change in v0.6.0:** the ID was `cc.matos.macOS.Pastetron` before, so macOS treats
+    v0.6.0 as a new app. History, settings and permissions start fresh, and the old app has to be
+    deleted by hand. The release notes must say so.
 - The build number is a plain counter, raised by one in the commit that changes the version.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
   license ships with the app in `ThirdPartyLicenses.txt`.
-- SwiftData with its CloudKit sync, in container `iCloud.cc.matos.macOS.Pastetron`.
+- SwiftData with its CloudKit sync, in container `iCloud.cc.matos.Pastetron`. Text, links
+  and source apps are stored in encrypted fields.
+- Development uses the development iCloud environment, with test data under a separate bundle ID. The
+  schema is deployed to production just before the release.
 
 ## Constraints
 
