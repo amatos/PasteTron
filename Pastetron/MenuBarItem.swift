@@ -39,6 +39,7 @@ final class MenuBarItem: NSObject {
         }
         menu.addItem(item("Show History", #selector(showHistory)))
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
+        menu.addItem(item("About Pastetron", #selector(showAbout)))
         menu.addItem(.separator())
         menu.addItem(item("Quit Pastetron", #selector(quit), key: "q"))
         return menu
@@ -64,5 +65,6 @@ final class MenuBarItem: NSObject {
     @objc private func showWelcome() { model.showWelcome() }
     @objc private func showHistory() { model.showHistory() }
     @objc private func showSettings() { model.showSettings() }
+    @objc private func showAbout() { model.showAbout() }
     @objc private func quit() { NSApp.terminate(nil) }
 }

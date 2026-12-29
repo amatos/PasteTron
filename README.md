@@ -87,3 +87,7 @@ Pastetron is available under the [MIT License](LICENSE).
 Pastetron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt).
 
 The Pastetron license does not cover the Pastetron name or icon. If you distribute a modified version, give it your own name and icon.
+
+## Trademarks
+
+1Password and all other product names and trademarks mentioned are the property of their respective owners. They are mentioned for identification only. Pastetron is not affiliated with, endorsed by or sponsored by their owners.

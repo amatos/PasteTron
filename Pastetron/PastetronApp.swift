@@ -32,6 +32,18 @@ struct PastetronApp: App {
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
+        Window("About Pastetron", id: WindowID.about) {
+            AboutView()
+        }
+        .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Pastetron", action: model.showAbout)
+            }
+        }
+
         Settings {
             SettingsView(settings: model.settings, store: model.store)
         }

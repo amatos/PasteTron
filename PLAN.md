@@ -31,7 +31,8 @@ plan is finalized.
      or when an item is chosen, which returns the user to the app they were in.
    - Clicking the menu bar icon shows the history. Clicking it again closes it. If the window is open
      behind another app, clicking brings it to the front instead.
-   - Right-clicking or Control-clicking the icon opens a menu with Show History, Settings and Quit.
+   - Right-clicking or Control-clicking the icon opens a menu with Show History, Settings, About
+     and Quit.
 2. **Ignored apps.** Users can select apps whose copies are never recorded. The list comes
    pre-populated with the built-in macOS password tools, which are on by default and removable:
    - Passwords (`com.apple.Passwords`)
@@ -108,6 +109,7 @@ plan is finalized.
 - macOS 27, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
 - App sandbox stays on for now. The distribution channel is undecided.
 - Bundle ID `cc.matos.macOS.Pastetron`, signed with the project's team.
+- The build number is a plain counter, raised by one in the commit that changes the version.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
   license ships with the app in `ThirdPartyLicenses.txt`.
 - SwiftData with its CloudKit sync, in container `iCloud.cc.matos.macOS.Pastetron`.

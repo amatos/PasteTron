@@ -59,6 +59,10 @@ final class AppModel {
         open(window: WindowID.welcome)
     }
 
+    func showAbout() {
+        open(window: WindowID.about)
+    }
+
     private func open(window id: String) {
         guard let windowActions else {
             windowToOpenOnceConnected = id
@@ -136,6 +140,7 @@ final class AppModel {
 }
 
 enum WindowID {
+    static let about = "about"
     static let history = "history"
     static let welcome = "welcome"
 }
