@@ -61,7 +61,7 @@ plan is finalized.
    - When the user opens the app, it shows the history, whether or not it was already running.
 10. **Size cap.** History has a maximum total size, configurable in the settings window. The oldest
     items are removed first.
-    - Total: 250 MB, 500 MB, 1 GB, 2 GB or 5 GB, defaulting to 1 GB
+    - Total: 250 MB, 500 MB, 1 GB, 2 GB or 5 GB, defaulting to 250 MB
     - Single item: copies over 50 MB are not recorded (fixed, not a setting)
 11. **Deduplication of copied entries.** CloudKit does not support unique constraints, so the app
     detects duplicates itself, including duplicates that arrive through sync.

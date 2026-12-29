@@ -23,7 +23,7 @@ final class AppSettings {
     static let longerHistoryDays = [7, 14, 30, 90, 180, 365]
     /// Total sizes in bytes.
     static let historySizes = [250_000_000, 500_000_000, 1_000_000_000, 2_000_000_000, 5_000_000_000]
-    static let defaultHistorySize = 1_000_000_000
+    static let defaultHistorySize = 250_000_000
 
     var hasCompletedOnboarding: Bool {
         didSet { defaults.set(hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding) }
