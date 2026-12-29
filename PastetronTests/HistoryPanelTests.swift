@@ -13,6 +13,39 @@ struct HistoryPanelTests {
         #expect(SidePanelController.frame(in: area, edge: .right) == CGRect(x: 760, y: 50, width: 340, height: 700))
     }
 
+    @Test func onlyTheCornersAwayFromTheScreenEdgeAreRounded() {
+        let area = CGRect(x: 0, y: 0, width: 340, height: 700)
+        let leftCorners = [CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 699)]
+        let rightCorners = [CGPoint(x: 339, y: 1), CGPoint(x: 339, y: 699)]
+        let onLeftEdge = PanelEdge.left.panelShape.path(in: area)
+        let onRightEdge = PanelEdge.right.panelShape.path(in: area)
+        for corner in leftCorners {
+            #expect(onLeftEdge.contains(corner))
+            #expect(!onRightEdge.contains(corner))
+        }
+        for corner in rightCorners {
+            #expect(!onLeftEdge.contains(corner))
+            #expect(onRightEdge.contains(corner))
+        }
+    }
+
+    @Test func titleOpensTheAboutWindow() async throws {
+        var aboutOpened = 0
+        let (_, controller) = try await showPanel(onShowAbout: { aboutOpened += 1 })
+        defer { controller.close() }
+        click(CGPoint(x: SidePanelController.width / 2, y: controller.panel.frame.height - 20), in: controller.panel)
+        try await waitUntil { aboutOpened == 1 }
+    }
+
+    @Test func gearButtonOpensSettings() async throws {
+        var settingsOpened = 0
+        let (_, controller) = try await showPanel(onShowSettings: { settingsOpened += 1 })
+        defer { controller.close() }
+        // The footer is 36 points high, with the button at its right end.
+        click(CGPoint(x: SidePanelController.width - 22, y: 18), in: controller.panel)
+        try await waitUntil { settingsOpened == 1 }
+    }
+
     @Test func panelDoesNotActivateTheApp() {
         let panel = SidePanelController().panel
         #expect(panel.styleMask.contains(.nonactivatingPanel))
@@ -201,7 +234,9 @@ struct HistoryPanelTests {
     }
 
     private func showPanel(
-        accessBehavior: NSPasteboard.AccessBehavior = .alwaysAllow
+        accessBehavior: NSPasteboard.AccessBehavior = .alwaysAllow,
+        onShowAbout: @escaping () -> Void = {},
+        onShowSettings: @escaping () -> Void = {}
     ) async throws -> (TestEnvironment, SidePanelController) {
         let environment = try TestEnvironment()
         environment.accessBehavior = accessBehavior
@@ -212,7 +247,9 @@ struct HistoryPanelTests {
         controller.show(
             HistoryView(monitor: environment.monitor, store: environment.store, onChoose: controller.close)
                 .modelContainer(environment.container),
-            edge: .right
+            edge: .right,
+            onShowAbout: onShowAbout,
+            onShowSettings: onShowSettings
         )
         try await waitUntil { controller.panel.firstResponder is NSTableView }
         return (environment, controller)
@@ -226,6 +263,15 @@ struct HistoryPanelTests {
     /// Returns whether a shortcut handled the key.
     private func pressCommand(_ key: Character, code: UInt16, in window: NSWindow) -> Bool {
         window.performKeyEquivalent(with: event(.keyDown, key, code: code, modifiers: .command, in: window))
+    }
+
+    private func click(_ point: CGPoint, in window: NSWindow) {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            window.sendEvent(
+                NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+        }
     }
 
     private func press(_ key: Character, code: UInt16, in window: NSWindow) {
