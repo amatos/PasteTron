@@ -144,8 +144,8 @@ plan is finalized.
 - The build number is a plain counter, raised by one for every build of the app that is handed out or tried.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
   license ships with the app in `ThirdPartyLicenses.txt`.
-- SwiftData with its CloudKit sync, in container `iCloud.cc.matos.Pastetron`. Text, links
-  and source apps are stored in encrypted fields.
+- SwiftData with its CloudKit sync, in container `iCloud.cc.matos.Pastetron`. Everything
+  about an item is stored in encrypted fields, except for its random sync ID.
 - Development uses the development iCloud environment, with test data under a separate bundle ID. The
   schema is deployed to production just before the release.
 

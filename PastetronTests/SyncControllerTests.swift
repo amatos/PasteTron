@@ -343,19 +343,23 @@ struct SyncControllerTests {
         await environment.sync.refreshIfDue(now: start + .seconds(602))
         #expect(environment.database.container === container)
 
+        await environment.sync.refreshIfDue(now: start + .seconds(617))
+        #expect(environment.database.container === container)
+
+        // The changes that had to wait are fetched soon after history closes.
         environment.sync.isHistoryOpen = { false }
-        await environment.sync.refreshIfDue(now: start + .seconds(903))
+        await environment.sync.refreshIfDue(now: start + .seconds(632))
         // A new connection fails while the old one still exists, so it has to wait for the next call.
         #expect(!environment.sync.isConnected)
         #expect(environment.sync.isOn)
-        await environment.sync.refreshIfDue(now: start + .seconds(918))
+        await environment.sync.refreshIfDue(now: start + .seconds(647))
         let newContainer = environment.database.container
         #expect(newContainer !== container)
         #expect(environment.sync.isConnected)
         #expect(try environment.texts() == ["text"])
 
         // It reconnects only once for each change.
-        await environment.sync.refreshIfDue(now: start + .seconds(1219))
+        await environment.sync.refreshIfDue(now: start + .seconds(948))
         #expect(environment.database.container === newContainer)
     }
 
