@@ -3,6 +3,7 @@
 
 CODE_SIGN_IDENTITY = Apple Development
 DEVELOPMENT_TEAM = Y89D5SQC6D
-APP_BUNDLE_IDENTIFIER = cc.matos.macOS.Pastetron
+APP_BUNDLE_IDENTIFIER = cc.matos.Pastetron
+ICLOUD_CONTAINER_IDENTIFIER = iCloud.cc.matos.Pastetron
 
 #include? "Local.xcconfig"

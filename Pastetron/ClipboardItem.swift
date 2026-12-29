@@ -2,22 +2,26 @@ import Foundation
 import SwiftData
 
 /// One history entry. CloudKit needs every property to be optional or have a default value, and does
-/// not support unique constraints.
+/// not support unique constraints. Once a version is released, properties can be added, but not removed,
+/// renamed or changed between encrypted and not encrypted.
 @Model
 final class ClipboardItem {
-    var text: String = ""
-    var urlString: String?
-    @Attribute(.externalStorage) var rtf: Data?
-    @Attribute(.externalStorage) var html: Data?
-    @Attribute(.externalStorage) var imageData: Data?
+    /// The same on all synced Macs, unlike the ID that SwiftData adds.
+    var syncID: String?
+    @Attribute(.allowsCloudEncryption) var text: String = ""
+    @Attribute(.allowsCloudEncryption) var urlString: String?
+    @Attribute(.externalStorage, .allowsCloudEncryption) var rtf: Data?
+    @Attribute(.externalStorage, .allowsCloudEncryption) var html: Data?
+    @Attribute(.externalStorage, .allowsCloudEncryption) var imageData: Data?
     var imageType: String?
     /// The size of the content in bytes.
     var size: Int = 0
     /// The bundle ID of the app that was in front when the copy was noticed.
-    var sourceApp: String?
+    @Attribute(.allowsCloudEncryption) var sourceApp: String?
     var copiedAt: Date = Date.distantPast
 
     init(content: CapturedContent, sourceApp: String?, copiedAt: Date) {
+        syncID = UUID().uuidString
         text = content.text
         urlString = content.urlString
         rtf = content.rtf

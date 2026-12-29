@@ -25,6 +25,17 @@ struct ClipboardMonitorTests {
         #expect(try environment.items().isEmpty)
     }
 
+    @Test(arguments: [true, false])
+    func recordsOtherDevicesOnlyIfAllowed(isAllowed: Bool) throws {
+        let environment = try TestEnvironment()
+        environment.settings.recordsOtherDevices = isAllowed
+        environment.copy([.string: "from iPhone", ClipboardMonitor.otherDeviceType: ""])
+        environment.monitor.check()
+        environment.copy([.string: "from this Mac"])
+        environment.monitor.check()
+        #expect(try environment.items().map(\.text) == (isAllowed ? ["from this Mac", "from iPhone"] : ["from this Mac"]))
+    }
+
     @Test func skipsIgnoredApps() throws {
         let environment = try TestEnvironment()
         environment.frontmostApp = "com.apple.Passwords"

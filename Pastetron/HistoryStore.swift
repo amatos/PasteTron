@@ -11,24 +11,27 @@ struct HistoryLimits: Equatable {
 
 /// Adds and removes history entries, and keeps history within its limits.
 final class HistoryStore {
-    private let context: ModelContext
+    /// Changes when the database is reopened.
+    var context: ModelContext {
+        didSet { completeOldItems() }
+    }
+    /// Set while history syncs. Checks that the limits are the ones all Macs share.
+    var confirmLimits: (() async -> Bool)?
+    private var isConfirmingLimits = false
     private let settings: AppSettings
     private let logger = Logger(subsystem: "Pastetron", category: "history")
 
     init(context: ModelContext, settings: AppSettings) {
         self.context = context
         self.settings = settings
-        addMissingSizes()
+        completeOldItems()
     }
 
     /// Adds an entry. If history already has identical content, that entry moves to the top instead.
     func add(_ content: CapturedContent, from sourceApp: String? = nil, at date: Date = .now) {
-        let duplicates = duplicates(of: content)
-        if let item = duplicates.first {
+        if let item = merge(duplicates(of: content)) {
             item.copiedAt = date
             item.sourceApp = sourceApp
-            // Versions before v0.3.0 could record the same content more than once.
-            duplicates.dropFirst().forEach(context.delete)
         } else {
             context.insert(ClipboardItem(content: content, sourceApp: sourceApp, copiedAt: date))
         }
@@ -41,9 +44,65 @@ final class HistoryStore {
         save()
     }
 
-    /// Removes everything outside the limits the user chose.
+    /// Removes everything outside the limits the user chose. While history syncs, this happens once
+    /// iCloud has confirmed the limits, and not at all without a connection.
     func enforceLimits(now: Date = .now) {
-        let items = items(outside: settings.historyLimits, now: now)
+        let outside = items(outside: settings.historyLimits, now: now)
+        guard !outside.isEmpty else { return }
+        guard let confirmLimits else {
+            delete(outside)
+            return
+        }
+        guard !isConfirmingLimits else { return }
+        isConfirmingLimits = true
+        let ids = Set(outside.map(\.persistentModelID))
+        Task {
+            defer { isConfirmingLimits = false }
+            guard await confirmLimits() else { return }
+            // Duplicates count twice toward the total size.
+            mergeDuplicates()
+            // Items that arrived in the meantime may come with newer limits, so they wait for next time.
+            delete(items(outside: settings.historyLimits, now: now).filter { ids.contains($0.persistentModelID) })
+        }
+    }
+
+    /// Two Macs can record the same content before they hear from each other.
+    func mergeDuplicates() {
+        var descriptor = FetchDescriptor<ClipboardItem>()
+        // Images are only read if another item has the same size.
+        descriptor.propertiesToFetch = [\.size, \.text]
+        let sameSizeAndText = Dictionary(grouping: fetch(descriptor)) { "\($0.size) \($0.text)" }
+        var hasMerged = false
+        for var candidates in sameSizeAndText.values {
+            while candidates.count > 1 {
+                let content = candidates[0].content
+                let duplicates = candidates.filter { $0.content == content }
+                candidates.removeAll(where: duplicates.contains)
+                if duplicates.count > 1 {
+                    merge(duplicates)
+                    hasMerged = true
+                }
+            }
+        }
+        if hasMerged { save() }
+    }
+
+    /// Keeps one of several identical items, with the latest date. All Macs must choose the same one,
+    /// even if one of them has just copied it again. Otherwise each could delete the other's choice.
+    @discardableResult
+    private func merge(_ duplicates: [ClipboardItem]) -> ClipboardItem? {
+        guard let kept = duplicates.min(by: { ($0.syncID ?? "") < ($1.syncID ?? "") }),
+            let latest = duplicates.max(by: { $0.copiedAt < $1.copiedAt })
+        else { return nil }
+        if latest != kept {
+            kept.copiedAt = latest.copiedAt
+            kept.sourceApp = latest.sourceApp
+        }
+        duplicates.filter { $0 != kept }.forEach(context.delete)
+        return kept
+    }
+
+    private func delete(_ items: [ClipboardItem]) {
         guard !items.isEmpty else { return }
         items.forEach(context.delete)
         save()
@@ -70,17 +129,19 @@ final class HistoryStore {
         let size = content.size
         // Images have no text to compare, so the size avoids reading every image in history.
         let candidates = FetchDescriptor<ClipboardItem>(
-            predicate: #Predicate { $0.size == size && $0.text == text },
-            sortBy: [SortDescriptor(\.copiedAt, order: .reverse)]
+            predicate: #Predicate { $0.size == size && $0.text == text }
         )
         return fetch(candidates).filter { $0.content == content }
     }
 
-    /// Items recorded before v0.3.0 have no stored size.
-    private func addMissingSizes() {
-        let items = fetch(FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.size == 0 }))
+    /// Items recorded before v0.3.0 have no stored size, and before v0.6.0 no sync ID.
+    private func completeOldItems() {
+        let items = fetch(FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.size == 0 || $0.syncID == nil }))
         guard !items.isEmpty else { return }
-        for item in items { item.size = item.content.size }
+        for item in items {
+            if item.size == 0 { item.size = item.content.size }
+            if item.syncID == nil { item.syncID = UUID().uuidString }
+        }
         save()
     }
 

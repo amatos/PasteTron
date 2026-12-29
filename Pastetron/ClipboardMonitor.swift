@@ -14,6 +14,9 @@ final class ClipboardMonitor {
         case denied
     }
 
+    /// Marks what Universal Clipboard brings from another device. Apple does not document this type.
+    static let otherDeviceType = NSPasteboard.PasteboardType("com.apple.is-remote-clipboard")
+
     private(set) var access = Access.setupNeeded
 
     @ObservationIgnored private let pasteboard: NSPasteboard
@@ -54,6 +57,7 @@ final class ClipboardMonitor {
 
         guard access == .allowed,
             !possibleSources.contains(where: settings.ignoredApps.contains),
+            settings.recordsOtherDevices || pasteboard.types?.contains(Self.otherDeviceType) != true,
             let content = CapturedContent(pasteboard: pasteboard),
             // If the clipboard changed while it was read, the next check handles the new copy.
             pasteboard.changeCount == changeCount

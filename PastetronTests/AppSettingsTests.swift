@@ -14,7 +14,10 @@ struct AppSettingsTests {
         #expect(settings.interfaceMode == .sidePanel)
         #expect(settings.panelEdge == .right)
         #expect(settings.ignoredApps == AppSettings.defaultIgnoredApps)
-        #expect(settings.historyLimits == HistoryLimits(days: 1, size: 1_000_000_000))
+        #expect(settings.historyLimits == HistoryLimits(days: 1, size: 250_000_000))
+        #expect(settings.recordsOtherDevices)
+        #expect(!settings.isSyncOn)
+        #expect(settings.syncedHistoryID == nil)
     }
 
     @Test func remembersChanges() {
@@ -23,7 +26,12 @@ struct AppSettingsTests {
         settings.hasCompletedOnboarding = true
         settings.interfaceMode = .window
         settings.panelEdge = .left
-        settings.historyLimits = HistoryLimits(days: 90, size: 250_000_000)
+        settings.historyLimits = HistoryLimits(days: 90, size: 500_000_000)
+        settings.recordsOtherDevices = false
+        settings.isSyncOn = true
+        let historyID = UUID()
+        settings.syncedHistoryID = historyID
+        settings.historyFile = "other.store"
         settings.ignoreApp("com.example.app")
         settings.ignoreApp("com.example.app")
         AppSettings.defaultIgnoredApps.forEach(settings.stopIgnoringApp)
@@ -35,7 +43,11 @@ struct AppSettingsTests {
         let reloaded = AppSettings(defaults: defaults)
         #expect(reloaded.interfaceMode == .window)
         #expect(reloaded.panelEdge == .left)
-        #expect(reloaded.historyLimits == HistoryLimits(days: 90, size: 250_000_000))
+        #expect(reloaded.historyLimits == HistoryLimits(days: 90, size: 500_000_000))
+        #expect(!reloaded.recordsOtherDevices)
+        #expect(reloaded.isSyncOn)
+        #expect(reloaded.syncedHistoryID == historyID)
+        #expect(reloaded.historyFile == "other.store")
         #expect(reloaded.ignoredApps == ["com.example.app"])
     }
 }
