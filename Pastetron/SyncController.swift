@@ -28,6 +28,9 @@ final class SyncController {
     /// How far this Mac knows the changes to the history in iCloud.
     @ObservationIgnored private var historyToken: Data?
     @ObservationIgnored private var lastRefresh: ContinuousClock.Instant?
+    /// True if iCloud has changes that could not be fetched yet.
+    @ObservationIgnored private var isFetchPending = false
+    private var canReconnect: Bool { !isHistoryOpen() && !database.isTransferring }
     @ObservationIgnored private let deletionCheckInterval: Duration
     @ObservationIgnored private var deletionTask: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "sync")
@@ -142,10 +145,14 @@ final class SyncController {
     }
 
     /// Meant to be called every few seconds. Asks iCloud every five minutes, or right away if the last
-    /// attempt failed or history is not syncing yet.
+    /// attempt failed, history is not syncing yet, or changes that had to wait can now be fetched.
     func refreshIfDue(now: ContinuousClock.Instant = .now) async {
         guard isOn else { return }
-        if isConnected, message == nil, let lastRefresh, now - lastRefresh < .seconds(300) { return }
+        if isConnected, message == nil, !(isFetchPending && canReconnect),
+            let lastRefresh, now - lastRefresh < .seconds(300)
+        {
+            return
+        }
         lastRefresh = now
         if await refresh() { await fetchMissedChanges() }
     }
@@ -157,9 +164,14 @@ final class SyncController {
         do {
             let changes = try await cloud.historyChanges(since: historyToken)
             guard isConnected, !isBusy, changeCount == self.changeCount else { return }
-            if changes.isChanged {
+            isFetchPending = changes.isChanged && !canReconnect
+            if isFetchPending {
                 // The token stays the same, so the next check finds these changes again.
-                guard !isHistoryOpen(), !database.isTransferring else { return }
+                let reason = isHistoryOpen() ? "history is open" : "a transfer is under way"
+                logger.notice("Changes in iCloud have to wait, because \(reason, privacy: .public)")
+                return
+            }
+            if changes.isChanged {
                 // SwiftData fetches changes when it connects. The next call of `refreshIfDue` does that,
                 // because connecting fails until the old connection is completely gone.
                 logger.notice("Disconnecting, to fetch changes from iCloud with a new connection")
