@@ -78,6 +78,17 @@ make build
 
 Git ignores `Local.xcconfig`, and Xcode uses its values too.
 
+### Release build
+
+Only for the maintainer. This build installs on any Mac and uses the production iCloud environment.
+
+1. Store the credentials for notarization in the keychain, once: `xcrun notarytool store-credentials Pastetron`. Never put them in the repository.
+2. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release without it can't sync.
+3. Raise the build number.
+4. Run `make release`. If Xcode says that a provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
+
+The notarized app is in `build/Pastetron.zip`. `make package` does the same without notarizing.
+
 ### Other commands
 
 - `make test` runs the tests, signed locally.
