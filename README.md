@@ -6,7 +6,7 @@ An open source clipboard manager for macOS. It lives in the menu bar and keeps a
 
 ## Features
 
-These arrive in stages, from v0.1.0 to v0.6.1. [PLAN.md](PLAN.md) lists what each version adds.
+These arrive in stages, from v0.1.0 to v0.6.2. [PLAN.md](PLAN.md) lists what each version adds.
 
 - Local history of copied text, rich text, links and images, without duplicates
 - Search, and a global shortcut to open the history
@@ -33,7 +33,7 @@ Sync is in beta, and has not been tested between two physical Macs yet. Turn it 
 - **Changes arrive when you look.** Pastetron asks iCloud for changes when you open history and every 15 seconds while it is open, and every five minutes otherwise. Large images take longer.
 - **Turning sync off keeps your history.** Each Mac keeps its own copy. You can also delete the copy in iCloud, which turns sync off on all your Macs.
 - **Deleting Pastetron's data in System Settings deletes it everywhere.** Each synced Mac then turns sync off and deletes its own history too. The same happens if you reset the encrypted data in your iCloud account. To keep the history on your Macs, use "Delete Data from iCloud" in Pastetron instead.
-- **Losing access to iCloud turns sync off.** This happens if you sign out, change your iCloud account, or turn iCloud off for Pastetron in System Settings. This Mac keeps its history, and you can turn sync on again later.
+- **Losing access to iCloud turns sync off.** This happens if you sign out, change your iCloud account, or turn iCloud off for Pastetron in System Settings. This Mac keeps its history, and you can turn sync on again later. Pastetron shows the steps to get access back, with a button that opens System Settings.
 
 ## Requirements
 

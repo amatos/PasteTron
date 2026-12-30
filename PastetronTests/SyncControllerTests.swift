@@ -114,7 +114,7 @@ struct SyncControllerTests {
         #expect(mac.cloud.zones.isEmpty)
         await other.check()
         #expect(!other.sync.isOn)
-        #expect(other.sync.message?.contains("kept its history") == true)
+        #expect(other.sync.message?.text.contains("kept its history") == true)
         #expect(mac.cloud.zones.isEmpty)
         #expect(try mac.texts() == ["text"])
         #expect(try other.texts() == ["later", "text"])
@@ -173,7 +173,7 @@ struct SyncControllerTests {
         mac.cloud.deletionReason = .byUser
         await mac.check()
         #expect(!mac.sync.isOn)
-        #expect(mac.sync.message?.contains("System Settings") == true)
+        #expect(mac.sync.message?.text.contains("System Settings") == true)
         #expect(try mac.texts().isEmpty)
         #expect(mac.cloud.zones.isEmpty)
 
@@ -201,9 +201,45 @@ struct SyncControllerTests {
             mac.cloud.accountEvent = event
             await mac.check()
             #expect(!mac.sync.isOn)
-            #expect(mac.sync.message?.contains(reason) == true)
+            #expect(mac.sync.message?.text.contains(reason) == true)
             #expect(try mac.texts() == ["text"])
         }
+    }
+
+    @Test func onlyLosingAccessShowsStepsWhenSyncStops() async throws {
+        for (event, hasSteps) in [
+            (SyncEvent.accessLost, true), (.accountChanged, false), (.historyDeleted(.byPastetron), false),
+            (.historyDeleted(.byUser), false),
+        ] {
+            let mac = try FakeMac()
+            try await mac.sync.turnOn(limits: month)
+            mac.cloud.accountEvent = event
+            await mac.check()
+            let message = try #require(mac.sync.message)
+            #expect(message.steps.isEmpty == !hasSteps)
+        }
+        #expect(SyncMessage.accessLost.text.contains("Sync was turned off"))
+        #expect(SyncMessage.accessLost.text.contains("kept its history"))
+        #expect(SyncMessage.accessLost.steps.last?.contains("turn on sync") == true)
+    }
+
+    @Test func withoutICloudAccessNothingChangesUntilItIsBack() async throws {
+        let mac = try FakeMac()
+        try await mac.sync.turnOn(limits: month)
+        let state = mac.cloud.state
+        mac.cloud.hasAccount = false
+        await #expect(throws: CloudError.noAccount) { try await mac.sync.deleteFromCloud() }
+        #expect(mac.cloud.state == state)
+        #expect(!mac.settings.isCloudDeletionPending)
+
+        mac.sync.turnOff()
+        await #expect(throws: CloudError.noAccount) { try await mac.sync.cloudLimits() }
+        await #expect(throws: CloudError.noAccount) { try await mac.sync.turnOn(limits: month) }
+        #expect(!mac.sync.isOn)
+
+        mac.cloud.hasAccount = true
+        try await mac.sync.turnOn(limits: month)
+        #expect(mac.sync.isOn)
     }
 
     @Test func syncContinuesAfterARestart() async throws {
@@ -275,7 +311,7 @@ struct SyncControllerTests {
         let start = ContinuousClock.now + .seconds(301)
         mac.cloud.isNetworkDown = true
         await mac.sync.checkIfDue(now: start)
-        #expect(mac.sync.message == "Can't reach iCloud. Pastetron will try again automatically.")
+        #expect(mac.sync.message?.text == "Can't reach iCloud. Pastetron will try again automatically.")
 
         mac.cloud.isNetworkDown = false
         await mac.sync.checkIfDue(now: start + .seconds(15))
