@@ -35,6 +35,12 @@ final class FakeHistoryCloud: HistoryCloud {
     private(set) var callCount = 0
     private(set) var downloads = 0
     private(set) var sent: [CKRecord] = []
+    /// What was changed besides the items, in order.
+    private(set) var steps: [String] = []
+    var stateError: CKError?
+    var breaksAfterState = false
+    /// Why iCloud refuses entries, by name.
+    var refused: [String: CKError] = [:]
     /// Runs while a download is under way.
     var duringDownload: () async -> Void = {}
     /// Runs once, just before changes arrive.
@@ -89,6 +95,25 @@ final class FakeHistoryCloud: HistoryCloud {
         return state
     }
 
+    func saveState(_ state: CloudState) async throws {
+        try connect()
+        if let error = stateError {
+            // The connection can also break after iCloud accepted the change.
+            if losesAnswers { self.state = state }
+            stateError = nil
+            throw error
+        }
+        self.state = state
+        steps.append("save")
+        if breaksAfterState { isOffline = true }
+    }
+
+    func deleteUnusedHistories() async throws {
+        try connect()
+        steps.append("delete")
+        if state?.limits == nil { log = [] }
+    }
+
     func changes(in zone: CKRecordZone.ID, since token: Data?) async throws -> HistoryChanges {
         try connect()
         requests.append(token)
@@ -130,10 +155,12 @@ final class FakeHistoryCloud: HistoryCloud {
         for record in records {
             let id = record.recordID
             let known = known[id.recordName]
-            if let position = log.lastIndex(where: { $0.id == id }), position != known {
+            if let error = refused[id.recordName] {
+                results.saved[id] = .failure(error)
+            } else if let position = log.lastIndex(where: { $0.id == id }), position != known {
                 results.saved[id] = .failure(CKError(.serverRecordChanged))
             } else {
-                add(.saved(record))
+                add(.saved(try stored(record)))
                 sent.append(record)
                 results.saved[id] = .success(record)
                 if losesAnswers { throw CKError(.networkFailure) }
@@ -144,6 +171,18 @@ final class FakeHistoryCloud: HistoryCloud {
             results.removed[id] = .success(())
         }
         return results
+    }
+
+    /// The device deletes its files after the upload.
+    private func stored(_ record: CKRecord) throws -> CKRecord {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for key in record.allKeys() {
+            guard let file = record[key] as? CKAsset, let url = file.fileURL else { continue }
+            let copy = folder.appending(path: UUID().uuidString)
+            try FileManager.default.copyItem(at: url, to: copy)
+            record[key] = CKAsset(fileURL: copy)
+        }
+        return record
     }
 
     private func latest(_ name: String) -> Change? { log.last { $0.id.recordName == name } }

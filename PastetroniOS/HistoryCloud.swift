@@ -24,6 +24,9 @@ protocol HistoryCloud {
     func account() async throws -> String?
     /// Returns nil only if iCloud answered that there is nothing.
     func loadState() async throws -> CloudState?
+    func saveState(_ state: CloudState) async throws
+    /// Deletes every history, except for one that is still in use according to the state.
+    func deleteUnusedHistories() async throws
     /// Leaves out content that can be large. Without a token, all items count as changed.
     func changes(in zone: CKRecordZone.ID, since token: Data?) async throws -> HistoryChanges
     /// Downloads an item with all of its content. The progress goes from 0 to 1.
@@ -58,6 +61,8 @@ struct CloudKitHistory: HistoryCloud {
     }
 
     func loadState() async throws -> CloudState? { try await store.loadState() }
+    func saveState(_ state: CloudState) async throws { try await store.saveState(state) }
+    func deleteUnusedHistories() async throws { try await store.deleteUnusedHistories() }
 
     func changes(in zone: CKRecordZone.ID, since token: Data?) async throws -> HistoryChanges {
         let token = try token.flatMap { try NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0) }

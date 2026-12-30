@@ -4,13 +4,36 @@ import SwiftUI
 struct HistoryView: View {
     let mirror: HistoryMirror
 
+    @State private var isAdding = false
+    @State private var isShowingSettings = false
+
     var body: some View {
         NavigationStack {
             HistoryList(mirror: mirror)
                 .navigationTitle("PasteTron")
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Add entry to history", systemImage: "plus") { isAdding = true }
+                            .disabled(!mirror.hasHistory)
+                    }
+                }
         }
         .modelContainer(mirror.container)
+        .sheet(isPresented: $isAdding) { AddEntryView(mirror: mirror) }
+        .sheet(isPresented: $isShowingSettings) { SettingsView(mirror: mirror) }
+        .alert(
+            "Entries Were Lost",
+            isPresented: Binding(get: { mirror.lostEntryCount > 0 }, set: { if !$0 { mirror.forgetLostEntries() } })
+        ) {
+        } message: {
+            Text(
+                "The history was deleted from iCloud, or PasteTron can't use it any more. Entries that were still waiting to be sent: \(mirror.lostEntryCount)"
+            )
+        }
     }
 }
 

@@ -11,6 +11,11 @@ final class MirrorProgress {
     var changeToken: Data?
     var days: Int?
     var size: Int?
+    /// The history ID that this device wrote to iCloud to delete the history there, until everything is
+    /// deleted. If iCloud has another one, it never accepted the deletion, or something newer replaced it.
+    var deletionID: UUID?
+    /// How many entries were erased before they were sent, until the user has seen it.
+    var lostEntryCount: Int = 0
 
     init() {}
 
