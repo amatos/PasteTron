@@ -56,6 +56,7 @@ final class SearchFieldFocus {
     fileprivate weak var field: NSSearchField?
     /// Whether the user went to the field, so that opening history no longer focuses the list.
     var wasRequested = false
+    var window: NSWindow? { field?.window }
 
     func request() {
         wasRequested = true
