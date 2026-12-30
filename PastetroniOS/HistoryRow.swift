@@ -13,10 +13,13 @@ struct HistoryRow: View {
             if item.imageType != nil {
                 ImagePreview(item: item)
             } else {
-                Text(plainText)
-                    .lineLimit(3)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                HStack(spacing: 8) {
+                    if let code = item.colorCode { ColorSwatch(code: code) }
+                    Text(plainText)
+                        .lineLimit(3)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
             if item.needsUpload {
                 Label("Waiting to be sent", systemImage: "icloud.and.arrow.up")

@@ -26,9 +26,12 @@ struct LargePreview: View {
                 .task { await loadImage() }
                 .accessibilityLabel("Image")
         } else {
-            Text(item.text.prefix(Self.maximumLength))
-                .padding()
-                .frame(idealWidth: 600, alignment: .leading)
+            HStack {
+                if let code = item.colorCode { ColorSwatch(code: code) }
+                Text(item.text.prefix(Self.maximumLength))
+            }
+            .padding()
+            .frame(idealWidth: 600, alignment: .leading)
         }
     }
 

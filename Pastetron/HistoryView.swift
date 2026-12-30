@@ -269,10 +269,13 @@ private struct TextPreview: View {
     @State private var formattedText: AttributedString?
 
     var body: some View {
-        Text(formattedText ?? AttributedString(plainText))
-            .lineLimit(3)
-            // Reading HTML can run other work on the main thread, which is unsafe while a view is drawn.
-            .task { formattedText = FormattedPreview.make(rtf: item.rtf, html: item.html) }
+        HStack(spacing: 6) {
+            if let code = item.colorCode { ColorSwatch(code: code) }
+            Text(formattedText ?? AttributedString(plainText))
+                .lineLimit(3)
+        }
+        // Reading HTML can run other work on the main thread, which is unsafe while a view is drawn.
+        .task { formattedText = FormattedPreview.make(rtf: item.rtf, html: item.html) }
     }
 
     /// A copy can be megabytes long, so only the visible start is laid out.

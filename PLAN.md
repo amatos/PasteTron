@@ -21,7 +21,7 @@ plan is finalized.
 | v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
 | v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access, and the name styled as PasteTron |
 | v0.6.5 | - | Support for macOS 26 |
-| v0.7.0 | 15, 17 | The iOS app, and app names, image previews and sizes in iCloud for it ([issue #46](https://github.com/amatos/Pastetron/issues/46)) |
+| v0.7.0 | 4 (colors), 15, 17 | Colors, the iOS app, and app names, image previews and sizes in iCloud for it ([issue #46](https://github.com/amatos/Pastetron/issues/46)) |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
   for ignored apps, the interface mode and launch at login.
@@ -49,11 +49,18 @@ plan is finalized.
    - Keychain Access (`com.apple.keychainaccess`)
 3. **Skip concealed and transient items.** Copies marked `org.nspasteboard.ConcealedType` or
    `org.nspasteboard.TransientType` are never recorded, whichever app they come from.
-4. **Content types.** Text, rich text, links and images.
+4. **Content types.** Text, rich text, links, images and colors.
    - A copy that contains both text and an image is recorded as text, unless the text is only the
      image's address.
    - Copied files are not recorded or synced, neither their content nor a reference to them. The app is a
      clipboard history, not a tool for general synchronization.
+   - A color is text that contains only a color code ([issue #58](https://github.com/amatos/Pastetron/issues/58)).
+     The item shows a swatch next to the text, which stays as it is. Color objects, which hold no text, are not
+     recorded for now.
+   - These codes count: hex with 6 or 8 digits, hex with 3 digits if at least one is a letter, `rgb(…)`, `rgba(…)`,
+     `hsl(…)`, `hsla(…)` and `oklch(…)`. With 8 digits, the opacity comes last, as in CSS. The rule for 3 digits
+     will be reviewed after real use ([issue #71](https://github.com/amatos/Pastetron/issues/71)).
+   - Colors sync as text, without a new iCloud field. Each device works out the swatch itself.
 5. **Age limit.** History is kept for 24 hours by default. Keeping it longer is opt-in, because
    clipboard history is sensitive. Configurable in the settings window.
    - After opting in, the user chooses 7, 14, 30, 90, 180 or 365 days, with 30 preselected.
@@ -162,13 +169,6 @@ plan is finalized.
 
 ### After v0.7.0
 
-- Colors as a content type ([issue #58](https://github.com/amatos/Pastetron/issues/58))
-  - A color is text that contains only a color code. The item shows a swatch next to the text, which stays as it
-    is. Color objects, which hold no text, are not recorded for now.
-  - These codes count: hex with 6 or 8 digits, hex with 3 digits if at least one is a letter, `rgb(…)`, `rgba(…)`,
-    `hsl(…)`, `hsla(…)` and `oklch(…)`. With 8 digits, the opacity comes last, as in CSS. The rule for 3 digits
-    will be reviewed after real use ([issue #71](https://github.com/amatos/Pastetron/issues/71)).
-  - Colors sync as text, without a new iCloud field. Each device works out the swatch itself.
 - Pinned items
 - Unlimited age, once real memory and storage use is known
 - Review the size cap values in requirement 10 against real use

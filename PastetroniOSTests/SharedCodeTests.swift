@@ -34,6 +34,13 @@ struct SharedCodeTests {
         #expect(HistoryRecord.details(of: record).size == 4)
     }
 
+    /// Colors sync as text.
+    @Test func recognizesColors() {
+        let item = ClipboardItem(content: CapturedContent(text: "#FF8800"), sourceApp: nil, copiedAt: .now)
+        #expect(item.typeName == "Color")
+        #expect(item.colorCode?.color.hex == 0xFF8800)
+    }
+
     /// iOS knows only the names that were synced.
     @Test func searchWorksWithoutInstalledApps() {
         let item = ClipboardItem(content: CapturedContent(text: "Crème"), sourceApp: "com.example.app", copiedAt: .now)

@@ -13,11 +13,12 @@ struct HistorySearchTests {
         item(CapturedContent(text: "a"), from: "com.example.missing", name: "Störed App"),
         // The name on this Mac counts if the app is installed.
         item(CapturedContent(text: "b"), from: "com.apple.finder", name: "Stored"),
+        item(CapturedContent(text: "#F80")),
     ]
 
     @Test(arguments: [
-        ("", [0, 1, 2, 3, 4, 5]),
-        ("  \n", [0, 1, 2, 3, 4, 5]),
+        ("", [0, 1, 2, 3, 4, 5, 6]),
+        ("  \n", [0, 1, 2, 3, 4, 5, 6]),
         ("creme BRULEE", [0]),
         (" brûlée ", [0]),
         ("example.com", [1]),
@@ -29,6 +30,8 @@ struct HistorySearchTests {
         ("rich text", [2]),
         ("text", [0, 4, 5]),
         ("tex", []),
+        ("color", [6]),
+        ("#f8", [6]),
         ("missing", []),
         ("stored", [4]),
     ])
