@@ -126,15 +126,7 @@ final class HistoryStore {
         var newestFirst = FetchDescriptor<ClipboardItem>(sortBy: [SortDescriptor(\.copiedAt, order: .reverse)])
         // Without this, every check would read all the images in history.
         newestFirst.propertiesToFetch = [\.copiedAt, \.size]
-        let items = fetch(newestFirst)
-
-        let cutoff = now.addingTimeInterval(-Double(limits.days) * 24 * 60 * 60)
-        var totalSize = 0
-        let firstOutside = items.firstIndex { item in
-            totalSize += item.size
-            return item.copiedAt < cutoff || totalSize > limits.size
-        }
-        return firstOutside.map { Array(items[$0...]) } ?? []
+        return limits.itemsOutside(fetch(newestFirst), now: now)
     }
 
     private func duplicates(of content: CapturedContent) -> [ClipboardItem] {
