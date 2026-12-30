@@ -79,7 +79,7 @@ extension CapturedContent {
 
 extension NSItemProvider {
     /// Whether this is a file that the user copied, for example in the Files app.
-    fileprivate var isFile: Bool {
+    var isFile: Bool {
         hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
             || !registeredTypeIdentifiers(fileOptions: .openInPlace).isEmpty
     }

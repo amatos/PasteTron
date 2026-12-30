@@ -9,7 +9,6 @@ struct AddEntryView: View {
     @State private var image: UIImage?
     @State private var isWorking = false
     @State private var errorMessage: String?
-    @FocusState private var isEditing: Bool
 
     var body: some View {
         NavigationStack {
@@ -19,19 +18,36 @@ struct AddEntryView: View {
                         preview(of: pasted)
                         Button("Clear", role: .destructive) { draft.pasted = nil }
                     } else {
-                        TextEditor(text: $draft.text)
+                        EntryTextEditor(text: $draft.text, onPaste: paste)
                             .frame(minHeight: 160)
-                            .focused($isEditing)
-                            .accessibilityLabel("Text of the entry")
+                            .overlay(alignment: .topLeading) {
+                                if draft.text.isEmpty {
+                                    Text("Write or paste something")
+                                        .foregroundStyle(.tertiary)
+                                        .padding(.vertical, 8)
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                     }
                 }
                 Section {
-                    // iOS draws this button itself, so it doesn't ask for permission each time.
-                    PasteButton(supportedContentTypes: CapturedContent.pastedTypes) { paste($0) }
-                    if isWorking { ProgressView() }
-                    if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
-                } footer: {
-                    Text("The entry appears on all your devices.")
+                    VStack(spacing: 12) {
+                        // iOS draws this button itself, so it doesn't ask for permission each time.
+                        PasteButton(supportedContentTypes: CapturedContent.pastedTypes) { paste($0) }
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.large)
+                        if isWorking { ProgressView() }
+                        if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                        Text("Paste text, links or images that you copied. The entry appears on all your devices.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    // Without the white row, the button doesn't look like a part of the form.
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 }
             }
             .disabled(isWorking)
@@ -43,7 +59,6 @@ struct AddEntryView: View {
                     Button("Add", action: add).disabled(draft.content == nil || isWorking || !mirror.hasHistory)
                 }
             }
-            .onAppear { isEditing = true }
             .task { await loadImage() }
         }
     }
