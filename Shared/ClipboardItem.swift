@@ -1,11 +1,20 @@
 import Foundation
 import SwiftData
 
+/// The app a copy came from.
+struct ItemSource: Equatable {
+    /// The bundle ID.
+    var app: String
+    /// As shown on the device that recorded the copy. Versions before v0.7.0 don't store these.
+    var name: String?
+    var color: Int?
+}
+
 /// One history entry. New properties need a default value, so that existing history can still be opened.
 /// `HistoryRecord` decides what is stored in iCloud.
 @Model
 final class ClipboardItem {
-    /// The same on all synced Macs, and the name of the record in iCloud.
+    /// The same on all synced devices, and the name of the record in iCloud.
     var syncID: String?
     var text: String = ""
     var urlString: String?
@@ -17,6 +26,13 @@ final class ClipboardItem {
     var size: Int = 0
     /// The bundle ID of the app that was in front when the copy was noticed.
     var sourceApp: String?
+    /// The app's name and header color on the device that recorded the copy. The color is `0xRRGGBB`.
+    var sourceAppName: String?
+    var sourceAppColor: Int?
+    /// A small HEIC version of the image, and the size of the full one in pixels, as displayed.
+    @Attribute(.externalStorage) var preview: Data?
+    var imageWidth: Int?
+    var imageHeight: Int?
     var copiedAt: Date = Date.distantPast
     /// Whether iCloud does not have the latest change yet. It is saved together with the change, so that
     /// nothing is forgotten if Pastetron quits before the upload.
@@ -43,6 +59,16 @@ final class ClipboardItem {
         var image: CapturedImage?
         if let imageData, let imageType { image = CapturedImage(data: imageData, type: imageType) }
         return CapturedContent(text: text, urlString: urlString, rtf: rtf, html: html, image: image)
+    }
+
+    /// The parts always change together.
+    var source: ItemSource? {
+        get { sourceApp.map { ItemSource(app: $0, name: sourceAppName, color: sourceAppColor) } }
+        set {
+            sourceApp = newValue?.app
+            sourceAppName = newValue?.name
+            sourceAppColor = newValue?.color
+        }
     }
 
     var typeName: String {

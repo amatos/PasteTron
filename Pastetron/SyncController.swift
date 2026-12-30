@@ -26,7 +26,7 @@ final class SyncController {
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let store: HistoryStore
-    @ObservationIgnored private let cloud: (any CloudStore)?
+    @ObservationIgnored private let cloud: (any SyncingCloudStore)?
     /// Both are nil while sync is off.
     @ObservationIgnored private var history: SyncedHistory?
     @ObservationIgnored private var engine: (any SyncEngine)?
@@ -38,7 +38,7 @@ final class SyncController {
     @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "sync")
 
     init(
-        settings: AppSettings, store: HistoryStore, cloud: (any CloudStore)?,
+        settings: AppSettings, store: HistoryStore, cloud: (any SyncingCloudStore)?,
         deletionRetryInterval: Duration = .seconds(15)
     ) {
         self.settings = settings

@@ -9,8 +9,22 @@ enum HistoryRecord {
     static let type = "HistoryItem"
 
     enum Change: Equatable {
-        case copied(Date, sourceApp: String?)
+        case copied(Date, source: ItemSource?)
         case deleted(Date)
+    }
+
+    /// What describes the content without having to download it. Versions before v0.7.0 don't store it.
+    struct Details: Equatable {
+        /// The size of the whole content in bytes.
+        var size: Int?
+        var preview: Data?
+        var imageWidth: Int?
+        var imageHeight: Int?
+    }
+
+    /// Each history has its own zone. Once it is deleted, a Mac that missed this can't upload to it.
+    static func zoneID(of historyID: UUID) -> CKRecordZone.ID {
+        CKRecordZone.ID(zoneName: "History-\(historyID.uuidString)")
     }
 
     /// Longer values are stored as files, because everything else in a record must fit in 1 MB.
@@ -21,13 +35,23 @@ enum HistoryRecord {
         static let copiedAt = "copiedAt"
         static let deletedAt = "deletedAt"
         static let sourceApp = "sourceApp"
+        static let sourceAppName = "sourceAppName"
+        static let sourceAppColor = "sourceAppColor"
         static let imageType = "imageType"
+        static let size = "size"
+        static let preview = "preview"
+        static let imageWidth = "imageWidth"
+        static let imageHeight = "imageHeight"
         static let text = "text"
         static let url = "url"
         static let rtf = "rtf"
         static let html = "html"
         static let image = "image"
         static let content = [text, url, rtf, html, image]
+        /// Everything a deleted item must not keep, apart from its files.
+        static let cleared =
+            [copiedAt, sourceApp, sourceAppName, sourceAppColor, imageType, size, preview, imageWidth, imageHeight]
+            + content
 
         /// CloudKit encrypts files without being asked to.
         static func file(_ field: String) -> String { "\(field)File" }
@@ -38,11 +62,17 @@ enum HistoryRecord {
         let record = record(from: item.cloudRecord, id: id)
         let values = record.encryptedValues
         values[Field.copiedAt] = item.copiedAt.timeIntervalSinceReferenceDate
-        values[Field.sourceApp] = item.sourceApp
+        values[Field.sourceApp] = item.source?.app
+        values[Field.sourceAppName] = item.source?.name
+        values[Field.sourceAppColor] = item.source?.color
         values[Field.deletedAt] = nil as Double?
         guard !item.isContentInCloud else { return record }
         let content = item.content
         values[Field.imageType] = content.image?.type
+        values[Field.size] = item.size
+        values[Field.preview] = item.preview
+        values[Field.imageWidth] = item.imageWidth
+        values[Field.imageHeight] = item.imageHeight
         let contents = [
             Field.text: Data(content.text.utf8), Field.url: content.urlString.map { Data($0.utf8) },
             Field.rtf: content.rtf, Field.html: content.html, Field.image: content.image?.data,
@@ -61,9 +91,7 @@ enum HistoryRecord {
         let record = record(from: deletion.cloudRecord, id: id)
         let values = record.encryptedValues
         values[Field.deletedAt] = deletion.date.timeIntervalSinceReferenceDate
-        for field in [Field.copiedAt, Field.sourceApp, Field.imageType] + Field.content {
-            values[field] = nil as Data?
-        }
+        for field in Field.cleared { values[field] = nil as Data? }
         for field in Field.content { record[Field.file(field)] = nil }
         return record
     }
@@ -75,8 +103,18 @@ enum HistoryRecord {
             return .deleted(Date(timeIntervalSinceReferenceDate: seconds))
         }
         guard let seconds = values[Field.copiedAt] as? Double else { return nil }
-        return .copied(
-            Date(timeIntervalSinceReferenceDate: seconds), sourceApp: values[Field.sourceApp] as? String)
+        let source = (values[Field.sourceApp] as? String).map {
+            ItemSource(
+                app: $0, name: values[Field.sourceAppName] as? String, color: values[Field.sourceAppColor] as? Int)
+        }
+        return .copied(Date(timeIntervalSinceReferenceDate: seconds), source: source)
+    }
+
+    static func details(of record: CKRecord) -> Details {
+        let values = record.encryptedValues
+        return Details(
+            size: values[Field.size] as? Int, preview: values[Field.preview] as? Data,
+            imageWidth: values[Field.imageWidth] as? Int, imageHeight: values[Field.imageHeight] as? Int)
     }
 
     /// Returns nil if the record has no content or its files were not downloaded.

@@ -29,7 +29,7 @@ struct HistorySearchTests {
         ("missing", []),
     ])
     func findsItems(query: String, expected: [Int]) {
-        let matches = HistorySearch(query).matches(in: items)
+        let matches = HistorySearch(query, installedAppName: { SourceApp.find($0)?.name }).matches(in: items)
         #expect(matches.map(\.id) == expected.map { items[$0].id })
     }
 

@@ -2,22 +2,6 @@ import CloudKit
 import SwiftData
 import os
 
-/// An item that was deleted on this Mac while history syncs.
-@Model
-final class ItemDeletion {
-    var syncID: String = ""
-    /// Copies made after this date are not affected.
-    var date: Date = Date.distantPast
-    var needsUpload: Bool = true
-    var cloudRecord: Data?
-
-    init(syncID: String, date: Date, cloudRecord: Data?) {
-        self.syncID = syncID
-        self.date = date
-        self.cloudRecord = cloudRecord
-    }
-}
-
 /// How far this Mac has synced. It is stored next to history, so that both always match, and exists only
 /// while history syncs.
 @Model
@@ -42,13 +26,8 @@ final class SyncedHistory {
     private static let deletionLifetime: TimeInterval = 30 * 24 * 60 * 60
 
     init(historyID: UUID, store: HistoryStore) {
-        zoneID = Self.zoneID(of: historyID)
+        zoneID = HistoryRecord.zoneID(of: historyID)
         self.store = store
-    }
-
-    /// Each history has its own zone. Once it is deleted, a Mac that missed this can't upload to it.
-    static func zoneID(of historyID: UUID) -> CKRecordZone.ID {
-        CKRecordZone.ID(zoneName: "History-\(historyID.uuidString)")
     }
 
     // MARK: Starting and stopping
@@ -178,14 +157,14 @@ final class SyncedHistory {
         let item = item(id)
         let deletion = deletion(id)
         switch change {
-        case .copied(let date, let sourceApp):
+        case .copied(let date, let source):
             if let item {
                 item.cloudRecord = metadata
                 item.isContentInCloud = true
                 item.needsUpload = item.copiedAt > date
                 if !item.needsUpload {
                     item.copiedAt = date
-                    item.sourceApp = sourceApp
+                    item.source = source
                 }
             } else if let deletion, deletion.date >= date {
                 deletion.cloudRecord = metadata
@@ -197,7 +176,12 @@ final class SyncedHistory {
                     logger.notice("Received an item from iCloud without its content")
                     return
                 }
-                let item = ClipboardItem(content: content, sourceApp: sourceApp, copiedAt: date)
+                let item = ClipboardItem(content: content, sourceApp: source?.app, copiedAt: date)
+                item.source = source
+                let details = HistoryRecord.details(of: record)
+                item.preview = details.preview
+                item.imageWidth = details.imageWidth
+                item.imageHeight = details.imageHeight
                 item.syncID = id
                 item.cloudRecord = metadata
                 item.isContentInCloud = true

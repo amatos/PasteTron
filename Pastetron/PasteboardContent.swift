@@ -1,21 +1,7 @@
 import AppKit
 import ImageIO
 
-/// Clipboard content, read from or written to a pasteboard. It is either text or an image.
-struct CapturedContent: Equatable {
-    var text = ""
-    var urlString: String?
-    var rtf: Data?
-    var html: Data?
-    var image: CapturedImage?
-}
-
-struct CapturedImage: Equatable {
-    var data: Data
-    /// The uniform type identifier of the image format, such as `public.png`.
-    var type: String
-}
-
+/// Reads content from a pasteboard and writes it to one.
 extension CapturedContent {
     /// Markers from nspasteboard.org that apps such as password managers put on sensitive copies.
     private static let skippedTypes: Set<NSPasteboard.PasteboardType> = [
@@ -28,9 +14,6 @@ extension CapturedContent {
     private static let imageTypes: [NSPasteboard.PasteboardType] = [
         .init("com.compuserve.gif"), .init("public.jpeg"), .init("public.heic"), .png, .tiff,
     ]
-
-    /// Larger copies are not recorded.
-    static let maximumSize = 50_000_000
 
     /// Returns nil if the pasteboard holds nothing that should be recorded.
     init?(pasteboard: NSPasteboard) {
@@ -53,11 +36,6 @@ extension CapturedContent {
             html = pasteboard.data(forType: .html)
         }
         guard size <= Self.maximumSize else { return nil }
-    }
-
-    /// The size in bytes.
-    nonisolated var size: Int {
-        text.utf8.count + (rtf?.count ?? 0) + (html?.count ?? 0) + (image?.data.count ?? 0)
     }
 
     func write(to pasteboard: NSPasteboard) {
@@ -96,17 +74,5 @@ extension CapturedContent {
     private static func rtf(fromRTFD data: Data?) -> Data? {
         guard let data, let text = NSAttributedString(rtfd: data, documentAttributes: nil) else { return nil }
         return text.rtf(from: NSRange(location: 0, length: text.length))
-    }
-
-    /// The text as a web link, if the whole text is one.
-    private static func webLink(in text: String) -> String? {
-        guard text.utf8.count <= 8192 else { return nil }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.contains(where: \.isWhitespace),
-            let url = URL(string: trimmed),
-            ["http", "https"].contains(url.scheme?.lowercased()),
-            url.host() != nil
-        else { return nil }
-        return trimmed
     }
 }

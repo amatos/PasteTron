@@ -8,7 +8,7 @@ import Testing
 /// Stands in for iCloud. Several Macs can sync with it, and like CloudKit it refuses changes to records
 /// that a Mac doesn't know the latest version of.
 @MainActor
-final class FakeCloud: CloudStore {
+final class FakeCloud: SyncingCloudStore {
     enum Failure: Error { case offline }
 
     struct Zone {
@@ -39,7 +39,7 @@ final class FakeCloud: CloudStore {
 
     init(state: CloudState? = nil) {
         self.state = state
-        if let state { zones[SyncedHistory.zoneID(of: state.historyID)] = Zone() }
+        if let state { zones[HistoryRecord.zoneID(of: state.historyID)] = Zone() }
     }
 
     isolated deinit { try? FileManager.default.removeItem(at: folder) }
@@ -66,14 +66,14 @@ final class FakeCloud: CloudStore {
 
     func createHistory(_ id: UUID) async throws {
         try connect()
-        let zone = SyncedHistory.zoneID(of: id)
+        let zone = HistoryRecord.zoneID(of: id)
         if zones[zone] == nil { zones[zone] = Zone() }
     }
 
     func deleteUnusedHistories() async throws {
         try connect()
         guard canDelete else { throw Failure.offline }
-        let used = state?.limits == nil ? nil : state.map { SyncedHistory.zoneID(of: $0.historyID) }
+        let used = state?.limits == nil ? nil : state.map { HistoryRecord.zoneID(of: $0.historyID) }
         zones = zones.filter { $0.key == used }
         log.append("delete")
     }

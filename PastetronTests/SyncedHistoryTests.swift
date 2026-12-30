@@ -266,7 +266,7 @@ struct SyncedHistoryTests {
     @Test func recordsOfOtherHistoriesAreIgnored() throws {
         let history = SyncedHistory(historyID: UUID(), store: one.store)
         try history.start()
-        let id = CKRecord.ID(recordName: "id", zoneID: SyncedHistory.zoneID(of: UUID()))
+        let id = CKRecord.ID(recordName: "id", zoneID: HistoryRecord.zoneID(of: UUID()))
         let item = ClipboardItem(content: CapturedContent(text: "a"), sourceApp: nil, copiedAt: .now)
         history.apply([try HistoryRecord.record(for: item, id: id, folder: URL.temporaryDirectory)])
         #expect(try one.texts().isEmpty)

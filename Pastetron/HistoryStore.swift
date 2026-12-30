@@ -2,13 +2,6 @@ import Foundation
 import SwiftData
 import os
 
-/// How much history is kept.
-struct HistoryLimits: Equatable {
-    var days: Int
-    /// The total size in bytes.
-    var size: Int
-}
-
 /// Adds and removes history entries, and keeps history within its limits.
 final class HistoryStore {
     let container: ModelContainer

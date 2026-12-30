@@ -94,15 +94,18 @@ The Makefile sets the build number to the date and time in UTC, such as `2026123
 
 ### Other commands
 
-- `make test` runs the tests, signed locally.
+- `make test` runs the tests of the Mac app, signed locally.
+- `make build-ios` and `make test-ios` build and test the iOS app, which is only a placeholder so far, in the simulator. The tests use an iPhone 17 with iOS 27.0. To use another one, add for example `IOS_SIMULATOR='platform=iOS Simulator,name=iPhone Air'`.
 - `make clean` deletes the `build` folder.
 
 ## Project layout
 
-- `Pastetron/`: the app (SwiftUI, Swift 6)
-- `PastetronTests/`: unit tests (Swift Testing)
+- `Pastetron/`: the Mac app (SwiftUI, Swift 6)
+- `PastetroniOS/`: the iOS app
+- `Shared/`: code that belongs to both apps
+- `PastetronTests/` and `PastetroniOSTests/`: unit tests (Swift Testing). The Mac tests also cover `Shared/`.
 
-Both folders are synchronized with the Xcode project, so files added on disk join the matching target automatically.
+All folders are synchronized with the Xcode project, so files added on disk join the matching target automatically.
 
 ## Contributing
 

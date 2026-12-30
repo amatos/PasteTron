@@ -45,6 +45,12 @@ struct SourceAppTests {
         #expect(!RGBColor.neutral.prefersDarkText)
     }
 
+    @Test func colorsAreStoredAsHexNumbers() {
+        #expect(RGBColor(red: 1, green: 0.5, blue: 0).hex == 0xFF8000)
+        #expect(RGBColor(hex: 0x336699) == RGBColor(red: 0.2, green: 0.4, blue: 0.6))
+        #expect(RGBColor(hex: 0x123456).hex == 0x123456)
+    }
+
     @Test func findsInstalledAppsOnly() {
         #expect(SourceApp.find("com.apple.finder")?.name == "Finder")
         #expect(SourceApp.find("com.example.missing") == nil)

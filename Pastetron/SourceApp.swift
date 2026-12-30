@@ -26,28 +26,6 @@ struct SourceApp {
     }
 }
 
-/// An sRGB color with components from 0 to 1.
-struct RGBColor: Equatable {
-    static let neutral = RGBColor(red: 0.45, green: 0.45, blue: 0.45)
-
-    var red: Double
-    var green: Double
-    var blue: Double
-
-    var color: Color { Color(.sRGB, red: red, green: green, blue: blue) }
-
-    /// Black or white, whichever has the higher WCAG contrast on this color.
-    var textColor: Color { prefersDarkText ? .black : .white }
-
-    var prefersDarkText: Bool {
-        func linear(_ value: Double) -> Double {
-            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
-        return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05)
-    }
-}
-
 extension RGBColor {
     /// The most common vivid color of an image, or its average color if it is mostly gray.
     init?(primaryColorOf image: CGImage) {
