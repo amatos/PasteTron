@@ -1,5 +1,4 @@
 import CloudKit
-import Security
 
 /// What all synced Macs agree on. It is stored apart from history, so that it survives when history is
 /// deleted from iCloud.
@@ -13,7 +12,7 @@ struct CloudState: Equatable {
 
 /// Pastetron's data in iCloud.
 protocol CloudStore {
-    /// Throws if this Mac can't use iCloud.
+    /// Throws if this device can't use iCloud.
     func checkAccount() async throws
     /// Returns nil only if iCloud answered that there is nothing. Not being able to ask is an error.
     func loadState() async throws -> CloudState?
@@ -22,8 +21,6 @@ protocol CloudStore {
     func createHistory(_ id: UUID) async throws
     /// Deletes every history, except for one that is still in use according to the state.
     func deleteUnusedHistories() async throws
-    /// Syncs until the engine is stopped or released.
-    func startSync(of history: SyncedHistory, onEvent: @escaping (SyncEvent) -> Void) -> any SyncEngine
 }
 
 enum CloudError: LocalizedError {
@@ -52,14 +49,6 @@ enum CloudError: LocalizedError {
 }
 
 struct CloudKitStore: CloudStore {
-    /// The container that this build may use, or nil if it was signed without iCloud access. Using
-    /// CloudKit without access would crash the app.
-    static let containerIdentifier: String? = {
-        guard let task = SecTaskCreateFromSelf(nil) else { return nil }
-        let key = "com.apple.developer.icloud-container-identifiers" as CFString
-        return (SecTaskCopyValueForEntitlement(task, key, nil) as? [String])?.first
-    }()
-
     private static let stateZone = CKRecordZone.ID(zoneName: "Settings")
     private static let stateID = CKRecord.ID(recordName: "syncState", zoneID: stateZone)
 
@@ -70,7 +59,7 @@ struct CloudKitStore: CloudStore {
     }
 
     private let container: CKContainer
-    private var database: CKDatabase { container.privateCloudDatabase }
+    var database: CKDatabase { container.privateCloudDatabase }
 
     init(containerIdentifier: String) {
         container = CKContainer(identifier: containerIdentifier)
@@ -106,7 +95,7 @@ struct CloudKitStore: CloudStore {
     }
 
     func createHistory(_ id: UUID) async throws {
-        _ = try await database.save(CKRecordZone(zoneID: SyncedHistory.zoneID(of: id)))
+        _ = try await database.save(CKRecordZone(zoneID: HistoryRecord.zoneID(of: id)))
     }
 
     func deleteUnusedHistories() async throws {
@@ -114,7 +103,7 @@ struct CloudKitStore: CloudStore {
         // its zone, so a zone in this list that is in use is also in the state.
         let zones = try await database.allRecordZones().map(\.zoneID)
         let state = try await loadState()
-        let used = state?.limits == nil ? nil : state.map { SyncedHistory.zoneID(of: $0.historyID) }
+        let used = state?.limits == nil ? nil : state.map { HistoryRecord.zoneID(of: $0.historyID) }
         let kept = [CKRecordZone.default().zoneID, Self.stateZone, used].compactMap { $0?.zoneName }
         for zone in zones where !kept.contains(zone.zoneName) {
             do {
@@ -123,10 +112,6 @@ struct CloudKitStore: CloudStore {
                 // Already deleted.
             }
         }
-    }
-
-    func startSync(of history: SyncedHistory, onEvent: @escaping (SyncEvent) -> Void) -> any SyncEngine {
-        CloudSyncEngine(database: database, history: history, onEvent: onEvent)
     }
 
     private func stateRecord() async throws -> CKRecord? {

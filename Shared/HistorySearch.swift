@@ -4,7 +4,11 @@ import Foundation
 struct HistorySearch {
     private let query: String
 
-    init(_ text: String) {
+    /// The name of an app that is installed on this device, for a bundle ID.
+    private let installedAppName: (String) -> String?
+
+    init(_ text: String, installedAppName: @escaping (String) -> String? = { _ in nil }) {
+        self.installedAppName = installedAppName
         query = text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -12,7 +16,7 @@ struct HistorySearch {
     func matches(in items: [ClipboardItem]) -> [ClipboardItem] {
         guard !query.isEmpty else { return items }
         // Looking up an app is slow if it is not installed, so each one is looked up only once.
-        let apps = Set(items.compactMap(\.sourceApp)).filter { SourceApp.find($0).map { contains($0.name) } ?? false }
+        let apps = Set(items.compactMap(\.sourceApp)).filter { installedAppName($0).map(contains) ?? false }
         return items.filter { item in
             item.sourceApp.map(apps.contains) ?? false
                 || isTypeName(item.typeName)

@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 struct HistoryRecordTests {
-    private let id = CKRecord.ID(recordName: "id", zoneID: SyncedHistory.zoneID(of: UUID()))
+    private let id = CKRecord.ID(recordName: "id", zoneID: HistoryRecord.zoneID(of: UUID()))
     private let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
 
     private func record(_ content: CapturedContent, date: Date = .now) throws -> CKRecord {
@@ -29,7 +29,39 @@ struct HistoryRecordTests {
         let date = Date(timeIntervalSinceReferenceDate: 800_000_000.123456)
         let record = try record(content, date: date)
         #expect(HistoryRecord.content(of: record) == content)
-        #expect(HistoryRecord.change(in: record) == .copied(date, sourceApp: "com.example.app"))
+        #expect(HistoryRecord.change(in: record) == .copied(date, source: ItemSource(app: "com.example.app")))
+    }
+
+    private func detailedItem(_ content: CapturedContent) -> ClipboardItem {
+        let item = ClipboardItem(content: content, sourceApp: nil, copiedAt: .now)
+        item.source = ItemSource(app: "com.example.app", name: "Example", color: 0xFF8000)
+        item.preview = Data("preview".utf8)
+        item.imageWidth = 40
+        item.imageHeight = 20
+        return item
+    }
+
+    @Test func detailsAreEncryptedAndSurviveTheTrip() throws {
+        let item = detailedItem(CapturedContent(image: CapturedImage(data: Data("image".utf8), type: "public.png")))
+        let record = try HistoryRecord.record(for: item, id: id, folder: folder)
+        #expect(HistoryRecord.change(in: record) == .copied(item.copiedAt, source: item.source))
+        #expect(
+            HistoryRecord.details(of: record)
+                == HistoryRecord.Details(size: 5, preview: Data("preview".utf8), imageWidth: 40, imageHeight: 20))
+        let names = ["sourceAppName", "sourceAppColor", "preview", "size", "imageWidth", "imageHeight"]
+        #expect(Set(record.encryptedValues.allKeys()).isSuperset(of: names))
+    }
+
+    @Test func recordsFromEarlierVersionsHaveNoDetails() {
+        let record = CKRecord(recordType: HistoryRecord.type, recordID: id)
+        record.encryptedValues["copiedAt"] = 1.0
+        record.encryptedValues["sourceApp"] = "com.example.app"
+        record.encryptedValues["text"] = Data("text".utf8)
+        #expect(
+            HistoryRecord.change(in: record)
+                == .copied(Date(timeIntervalSinceReferenceDate: 1), source: ItemSource(app: "com.example.app")))
+        #expect(HistoryRecord.details(of: record) == HistoryRecord.Details())
+        #expect(HistoryRecord.content(of: record) == CapturedContent(text: "text"))
     }
 
     /// Everything but the files must fit in 1 MB, and CloudKit encrypts only files by itself.
@@ -59,14 +91,15 @@ struct HistoryRecordTests {
         item.cloudRecord = HistoryRecord.metadata(of: first)
         item.isContentInCloud = true
         let second = try HistoryRecord.record(for: item, id: id, folder: folder)
-        #expect(Set(second.changedKeys()) == ["copiedAt", "sourceApp", "deletedAt"])
+        #expect(Set(second.changedKeys()) == ["copiedAt", "sourceApp", "sourceAppName", "sourceAppColor", "deletedAt"])
     }
 
     @Test func aDeletionClearsTheContentInICloud() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let image = CapturedImage(data: Data(repeating: 1, count: 1_000_000), type: "public.png")
-        let uploaded = try record(
+        let item = detailedItem(
             CapturedContent(text: "a", urlString: "b", rtf: Data("c".utf8), html: Data("d".utf8), image: image))
+        let uploaded = try HistoryRecord.record(for: item, id: id, folder: folder)
         let date = Date.now
         let record = HistoryRecord.record(
             for: ItemDeletion(syncID: "id", date: date, cloudRecord: HistoryRecord.metadata(of: uploaded)), id: id)
@@ -74,6 +107,7 @@ struct HistoryRecordTests {
         #expect(Set(record.changedKeys()).isSuperset(of: uploaded.allKeys()))
         #expect(HistoryRecord.change(in: record) == .deleted(date))
         #expect(HistoryRecord.content(of: record) == nil)
+        #expect(HistoryRecord.details(of: record) == HistoryRecord.Details())
     }
 
     @Test func unknownRecordsAndMissingFilesAreNotRead() throws {
