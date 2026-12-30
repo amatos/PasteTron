@@ -36,6 +36,16 @@ Sync is in beta, and has not been tested between two physical Mac computers yet.
 - **Deleting PasteTron's data in System Settings deletes it everywhere.** Each synced device then turns sync off and deletes its own history too. The same happens if you reset the encrypted data in your iCloud account. To keep the history on your Mac computers, use "Delete Data from iCloud" in PasteTron instead.
 - **Losing access to iCloud turns sync off.** This happens if you sign out, change your iCloud account, or turn iCloud off for PasteTron in System Settings. This Mac keeps its history, and you can turn sync on again later. PasteTron shows the steps to get access back, with a button that opens System Settings.
 
+### iOS app
+
+The iOS app is [in development](https://github.com/amatos/Pastetron/issues/29) and not released yet. It shows the history that your Macs sync through iCloud, on an iPhone or iPad with iOS 27 or later. At least one Mac must have sync turned on.
+
+- **It doesn't record what you copy on the device**, because iOS doesn't let apps watch the clipboard in the background. You can add entries by hand, by writing or pasting them.
+- **Tap an item to copy it.** Large images and formatting are downloaded when you need them. What you copy stays on the device and doesn't reach your other devices through Universal Clipboard.
+- **Removing an item removes it from all your devices.** Without a connection, removed items and added entries wait on the device until you open the app with a connection.
+- **The copy on the device is protected.** It can't be read while the device is locked, and is left out of device backups. The app needs a device passcode for this. It can also lock itself with Face ID, Touch ID or the passcode as soon as you leave it.
+- **The copy is erased** if the history is deleted from iCloud, or if you sign out, change your iCloud account or turn iCloud off for PasteTron.
+
 ## Requirements
 
 - macOS 26 or later

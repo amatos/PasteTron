@@ -3,8 +3,9 @@ import SwiftUI
 
 struct HistoryView: View {
     let mirror: HistoryMirror
+    let lock: AppLock
+    let draft: EntryDraft
 
-    @State private var isAdding = false
     @State private var isShowingSettings = false
 
     var body: some View {
@@ -17,14 +18,17 @@ struct HistoryView: View {
                         Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Add entry to history", systemImage: "plus") { isAdding = true }
+                        Button("Add entry to history", systemImage: "plus") { draft.isOpen = true }
                             .disabled(!mirror.hasHistory)
                     }
                 }
         }
         .modelContainer(mirror.container)
-        .sheet(isPresented: $isAdding) { AddEntryView(mirror: mirror) }
-        .sheet(isPresented: $isShowingSettings) { SettingsView(mirror: mirror) }
+        .sheet(
+            // Locking the app closes the pane too, but the draft must stay.
+            isPresented: Binding(get: { draft.isOpen }, set: { if !lock.isLocked { draft.isOpen = $0 } })
+        ) { AddEntryView(mirror: mirror, draft: draft) }
+        .sheet(isPresented: $isShowingSettings) { SettingsView(mirror: mirror, lock: lock) }
         .alert(
             "Entries Were Lost",
             isPresented: Binding(get: { mirror.lostEntryCount > 0 }, set: { if !$0 { mirror.forgetLostEntries() } })
@@ -155,7 +159,7 @@ struct EmptyHistoryView: View {
         case .upToDate:
             ContentUnavailableView(
                 "No Clipboard Items", systemImage: "clipboard",
-                description: Text("What you copy on your Macs appears here."))
+                description: Text("What you copy on your Mac computers appears here."))
         case .noAccount:
             ContentUnavailableView(
                 "No Access to iCloud", systemImage: "icloud.slash",
@@ -165,7 +169,7 @@ struct EmptyHistoryView: View {
             ContentUnavailableView(
                 "Sync Is Off", systemImage: "arrow.triangle.2.circlepath",
                 description: Text(
-                    "None of your Macs syncs its history. Turn on iCloud sync in the settings of PasteTron on a Mac that uses the same iCloud account."))
+                    "None of your Mac computers syncs its history. Turn on iCloud sync in the settings of PasteTron on a Mac that uses the same iCloud account."))
         case .noConnection:
             ContentUnavailableView(
                 "No Connection", systemImage: "wifi.slash",

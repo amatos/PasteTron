@@ -21,7 +21,7 @@ plan is finalized.
 | v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
 | v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access, and the name styled as PasteTron |
 | v0.6.5 | - | Support for macOS 26 |
-| v0.7.0 | 15 | App names, image previews and sizes in iCloud, for the iOS app ([issue #46](https://github.com/amatos/Pastetron/issues/46)) |
+| v0.7.0 | 15, 17 | The iOS app, and app names, image previews and sizes in iCloud for it ([issue #46](https://github.com/amatos/Pastetron/issues/46)) |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
   for ignored apps, the interface mode and launch at login.
@@ -148,6 +148,18 @@ plan is finalized.
       number copies that item, as Return does. A number without Command starts a search. During a
       search, the numbers belong to the first 10 results.
 
+17. **iOS app.** Shows the synced history on an iPhone or iPad. The decisions are in
+    [issue #46](https://github.com/amatos/Pastetron/issues/46), and the full requirements in
+    [issue #29](https://github.com/amatos/Pastetron/issues/29).
+    - The device mirrors iCloud. It never merges duplicates or changes the limits, and changes iCloud only when
+      the user removes an item, adds an entry or deletes all data.
+    - Items outside the limits are deleted from the device, but not from iCloud. If the limits are raised, the
+      device downloads its copy again.
+    - Images and formatting stored in files are downloaded when they are needed.
+    - Removed items and added entries are queued on the device. Deleting all data is never queued.
+    - Pasted files are refused, as on the Mac, except for images.
+    - The history is hidden whenever the app is not in front. The app lock is optional.
+
 ### After v0.7.0
 
 - Colors as a content type ([issue #58](https://github.com/amatos/Pastetron/issues/58))
@@ -181,6 +193,10 @@ plan is finalized.
     deleted by hand. There are no other users yet, so the release notes don't mention it.
 - The build number is the date and time of the build in UTC, as `YYYYMMDD.HHmmss`. The Makefile sets it. It
   must only go up, also across versions.
+- The iOS app doesn't use `CKSyncEngine`, which can't leave out fields and would download every full image. It
+  fetches changes with `CKDatabase.recordZoneChanges`, and stores the change token together with the items.
+- The history on iOS uses `FileProtectionType.complete`. Its files are unreadable while the device is locked, so
+  there is no sync in the background.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
   license ships with the app in `ThirdPartyLicenses.txt`.
 - SwiftData stores history on each Mac. `CKSyncEngine` syncs it through the container

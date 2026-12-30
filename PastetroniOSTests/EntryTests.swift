@@ -279,10 +279,53 @@ struct EntryTests {
         await #expect(throws: EntryError.file) { try await CapturedContent(pasting: [file]) }
     }
 
+    /// "Paste" in the menu and the suggestions of the keyboard.
+    @Test func theTextFieldHandsOverWhatItCannotInsert() throws {
+        let view = EntryTextView()
+        view.pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: view.pasteboard.name) }
+        var pasteCount = 0
+        view.onPaste = { _ in pasteCount += 1 }
+        let png = try #require(Self.picture().pngData())
+
+        // Browsers add the address of a copied image.
+        let image = provider([.png: png, .url: Data("https://example.com/a.png".utf8)])
+        view.pasteboard.setItemProviders([image], localOnly: true, expirationDate: nil)
+        #expect(view.canPerformAction(#selector(UITextView.paste(_:)), withSender: nil))
+        #expect(view.canPaste([image]))
+        view.paste(nil)
+        view.paste(itemProviders: [image])
+        view.paste(itemProviders: [provider([.fileURL: Data("file:///private/secret.zip".utf8)])])
+        #expect(pasteCount == 3)
+        #expect(view.text.isEmpty)
+
+        // Spreadsheet cells come with a picture of their text.
+        let cells = provider([.utf8PlainText: Data("text".utf8), .png: png])
+        view.pasteboard.setItemProviders([cells], localOnly: true, expirationDate: nil)
+        view.paste(nil)
+        view.paste(itemProviders: [cells])
+        #expect(pasteCount == 3)
+    }
+
     @Test func writtenTextCanBeALink() {
         #expect(CapturedContent(writtenText: " \n") == nil)
         #expect(CapturedContent(writtenText: "text") == CapturedContent(text: "text"))
         #expect(CapturedContent(writtenText: "https://example.com")?.urlString == "https://example.com")
+    }
+
+    @Test func theDraftStaysUntilItIsClosed() {
+        let draft = EntryDraft()
+        draft.isOpen = true
+        #expect(draft.content == nil)
+        draft.paste(CapturedContent(text: "https://example.com", urlString: "https://example.com"))
+        #expect(draft.text == "https://example.com")
+        #expect(draft.pasted == nil)
+        let rich = CapturedContent(text: "rich", rtf: Data("rtf".utf8))
+        draft.paste(rich)
+        #expect(draft.content == rich)
+        draft.isOpen = false
+        #expect(draft.content == nil)
+        #expect(draft.text.isEmpty)
     }
 
     // MARK: Deleting from iCloud

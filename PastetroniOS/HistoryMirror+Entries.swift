@@ -18,7 +18,7 @@ enum EntryError: LocalizedError {
         case .file:
             String(localized: "PasteTron doesn't store files, except for images.")
         case .syncOff:
-            String(localized: "The entry was not added, because none of your Macs syncs its history any more.")
+            String(localized: "The entry was not added, because none of your Mac computers syncs its history any more.")
         }
     }
 }
