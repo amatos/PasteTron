@@ -18,8 +18,8 @@ final class MenuBarItem: NSObject {
         super.init()
         _ = focusLoss
         let button = statusItem.button
-        button?.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "Pastetron")
-        button?.toolTip = "Pastetron"
+        button?.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "PasteTron")
+        button?.toolTip = "PasteTron"
         button?.target = self
         button?.action = #selector(handleClick)
         button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -39,9 +39,9 @@ final class MenuBarItem: NSObject {
         }
         menu.addItem(item("Show History", #selector(showHistory)))
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
-        menu.addItem(item("About Pastetron", #selector(showAbout)))
+        menu.addItem(item("About PasteTron", #selector(showAbout)))
         menu.addItem(.separator())
-        menu.addItem(item("Quit Pastetron", #selector(quit), key: "q"))
+        menu.addItem(item("Quit PasteTron", #selector(quit), key: "q"))
         return menu
     }
 

@@ -1,4 +1,4 @@
-# Pastetron 0.6.1
+# PasteTron 0.6.1
 
 This version adds iCloud sync, so you can have the same clipboard history on all your Macs. There was no public 0.6.0.
 
@@ -7,7 +7,7 @@ This version adds iCloud sync, so you can have the same clipboard history on all
 Sync is off by default. Turn it on in Settings on each Mac.
 
 - **The whole history syncs**, including images. Removing an item removes it from all synced Macs.
-- **New items arrive when you look.** Pastetron asks iCloud for changes when you open history, every 15 seconds while it is open, and every five minutes otherwise.
+- **New items arrive when you look.** PasteTron asks iCloud for changes when you open history, every 15 seconds while it is open, and every five minutes otherwise.
 - **It works offline.** Changes are sent once you are connected again. If two Macs changed the same item, the latest change wins.
 - **All synced Macs share the age and size limits.** If a Mac joins with different limits, you choose which ones to use.
 - **The content is encrypted in iCloud**, and so are its type, source app and date. The shared limits and a random ID for each item are not.
@@ -15,14 +15,14 @@ Sync is off by default. Turn it on in Settings on each Mac.
 
 Good to know:
 
-- **Deleting Pastetron's data in System Settings also deletes the history on every synced Mac.** The same happens if you reset the encrypted data in your iCloud account. To keep your history, use "Delete Data from iCloud" in Pastetron instead.
+- **Deleting PasteTron's data in System Settings also deletes the history on every synced Mac.** The same happens if you reset the encrypted data in your iCloud account. To keep your history, use "Delete Data from iCloud" in PasteTron instead.
 - **Ignored apps don't sync**, so check the list on each Mac.
 - **Universal Clipboard can get around ignored apps.** A copy from an ignored app on one Mac can reach another Mac, which could record and sync it. To prevent this, turn off "Record copies from other devices" in Settings.
 - **Sync is in beta** because it has not been tested between two physical Macs yet.
 
 ## Also new
 
-- A setting for whether Pastetron records copies from your other devices.
+- A setting for whether PasteTron records copies from your other devices.
 - An About window, and a header and footer in the side panel.
 
 ## Changed

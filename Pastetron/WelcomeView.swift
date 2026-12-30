@@ -10,16 +10,16 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Welcome to Pastetron").font(.title.bold())
+            Text("Welcome to PasteTron").font(.title.bold())
             Text(
-                "Pastetron needs to read your clipboard to keep a history of what you copy. macOS may ask you to allow this."
+                "PasteTron needs to read your clipboard to keep a history of what you copy. macOS may ask you to allow this."
             )
             Text(
                 "Your history stays on this Mac and is deleted after 24 hours. Copies that apps mark as sensitive are never recorded, and you can choose apps to ignore in Settings."
             )
 
             Text(
-                "Pastetron has no Dock icon. To see your history, click \(Image(systemName: "clipboard")) in the menu bar, or open Pastetron again."
+                "PasteTron has no Dock icon. To see your history, click \(Image(systemName: "clipboard")) in the menu bar, or open PasteTron again."
             )
             if let shortcut = KeyboardShortcuts.getShortcut(for: .showHistory) {
                 Text("You can also press \(shortcut.description) in any app.")

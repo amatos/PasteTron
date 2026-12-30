@@ -35,7 +35,7 @@ enum CloudError: LocalizedError {
         case .noAccount:
             String(
                 localized:
-                    "iCloud is not available. Check in System Settings that you are signed in, and that iCloud is turned on for Pastetron."
+                    "iCloud is not available. Check in System Settings that you are signed in, and that iCloud is turned on for PasteTron."
             )
         case .noConnection:
             String(localized: "Can't reach iCloud. Check your internet connection.")

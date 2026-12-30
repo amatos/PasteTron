@@ -9,11 +9,11 @@ struct SidePanelView<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Button("Pastetron", action: onShowAbout)
+            Button("PasteTron", action: onShowAbout)
                 .buttonStyle(.plain)
                 .font(.headline)
                 .pointerStyle(.link)
-                .help("About Pastetron")
+                .help("About PasteTron")
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 12)
             content

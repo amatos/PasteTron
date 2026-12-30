@@ -1,8 +1,8 @@
-# Pastetron
+# PasteTron
 
 An open source clipboard manager for macOS. It lives in the menu bar and keeps a searchable history of what you copy.
 
-**Status:** early development. Pastetron records text, rich text, links and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [PLAN.md](PLAN.md) for the full requirements and version order.
+**Status:** early development. PasteTron records text, rich text, links and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [PLAN.md](PLAN.md) for the full requirements and version order.
 
 ## Features
 
@@ -29,11 +29,11 @@ Sync is in beta, and has not been tested between two physical Macs yet. Turn it 
 - **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item removes it from all your synced Macs.
 - **The limits are shared.** All synced Macs keep history for the same time and up to the same total size. If a Mac joins with different limits, you choose which ones to use. Items over the limits are deleted only while iCloud can be reached.
 - **Other settings stay separate.** This includes the ignored apps list, so check it on each Mac.
-- **Universal Clipboard can get around ignored apps.** Something you copy from an ignored app on one Mac can reach another Mac through Universal Clipboard. That Mac doesn't know which app it came from, so it could record it and sync it to all your Macs. To prevent this, turn off "Record copies from other devices" in Settings. Pastetron suggests this when you turn sync on. Copies from your iPhone and iPad are then not recorded either.
-- **Changes arrive when you look.** Pastetron asks iCloud for changes when you open history and every 15 seconds while it is open, and every five minutes otherwise. Large images take longer.
+- **Universal Clipboard can get around ignored apps.** Something you copy from an ignored app on one Mac can reach another Mac through Universal Clipboard. That Mac doesn't know which app it came from, so it could record it and sync it to all your Macs. To prevent this, turn off "Record copies from other devices" in Settings. PasteTron suggests this when you turn sync on. Copies from your iPhone and iPad are then not recorded either.
+- **Changes arrive when you look.** PasteTron asks iCloud for changes when you open history and every 15 seconds while it is open, and every five minutes otherwise. Large images take longer.
 - **Turning sync off keeps your history.** Each Mac keeps its own copy. You can also delete the copy in iCloud, which turns sync off on all your Macs.
-- **Deleting Pastetron's data in System Settings deletes it everywhere.** Each synced Mac then turns sync off and deletes its own history too. The same happens if you reset the encrypted data in your iCloud account. To keep the history on your Macs, use "Delete Data from iCloud" in Pastetron instead.
-- **Losing access to iCloud turns sync off.** This happens if you sign out, change your iCloud account, or turn iCloud off for Pastetron in System Settings. This Mac keeps its history, and you can turn sync on again later.
+- **Deleting PasteTron's data in System Settings deletes it everywhere.** Each synced Mac then turns sync off and deletes its own history too. The same happens if you reset the encrypted data in your iCloud account. To keep the history on your Macs, use "Delete Data from iCloud" in PasteTron instead.
+- **Losing access to iCloud turns sync off.** This happens if you sign out, change your iCloud account, or turn iCloud off for PasteTron in System Settings. This Mac keeps its history, and you can turn sync on again later.
 
 ## Requirements
 
@@ -106,16 +106,16 @@ Both folders are synchronized with the Xcode project, so files added on disk joi
 
 ## Contributing
 
-Pastetron is built around my own preferences for what a clipboard manager should do. Input is welcome, whether as suggestions, ideas, thoughts or pull requests.
+PasteTron is built around my own preferences for what a clipboard manager should do. Input is welcome, whether as suggestions, ideas, thoughts or pull requests.
 
 ## License
 
-Pastetron is available under the [MIT License](LICENSE).
+PasteTron is available under the [MIT License](LICENSE).
 
-Pastetron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt).
+PasteTron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt).
 
-The Pastetron license does not cover the Pastetron name or icon. If you distribute a modified version, give it your own name and icon.
+The PasteTron license does not cover the PasteTron name or icon. If you distribute a modified version, give it your own name and icon.
 
 ## Trademarks
 
-1Password and all other product names and trademarks mentioned are the property of their respective owners. They are mentioned for identification only. Pastetron is not affiliated with, endorsed by or sponsored by their owners.
+1Password and all other product names and trademarks mentioned are the property of their respective owners. They are mentioned for identification only. PasteTron is not affiliated with, endorsed by or sponsored by their owners.

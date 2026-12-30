@@ -1,4 +1,4 @@
-# Pastetron plan
+# PasteTron plan
 
 **Status:** final for v0.1.0 to v0.6.1. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
 v0.6.1 is the first release with sync.
@@ -104,12 +104,12 @@ plan is finalized.
     - Deleting the copy in iCloud turns sync off on every Mac, and each Mac keeps its local copy. A Mac
       that was offline at the time must not upload its history again
       ([issue #26](https://github.com/amatos/Pastetron/issues/26)).
-    - If the user deletes Pastetron's data in System Settings, or resets the encrypted data in iCloud, each
+    - If the user deletes PasteTron's data in System Settings, or resets the encrypted data in iCloud, each
       Mac turns sync off and deletes its local history too. Apple requires this.
-    - If the user signs out of iCloud, switches accounts, or turns iCloud off for Pastetron in System Settings,
+    - If the user signs out of iCloud, switches accounts, or turns iCloud off for PasteTron in System Settings,
       sync turns off and the Mac keeps its history.
     - For each item, the latest change wins. A deletion wins unless the item was copied again afterwards.
-      When Pastetron removes an item by itself, because of a limit or a duplicate, any newer copy wins.
+      When PasteTron removes an item by itself, because of a limit or a duplicate, any newer copy wins.
     - A setting controls whether Universal Clipboard copies, made on another device, are recorded. It
       is on by default, as in earlier versions. Such a copy can come from an app that is ignored on the
       other Mac, so the dialog for turning sync on warns about this and suggests turning the setting
@@ -146,6 +146,8 @@ plan is finalized.
 
 - macOS 27, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
 - App sandbox stays on for now. The distribution channel is undecided.
+- The name people see is `PasteTron`. Identifiers, file names and code keep `Pastetron`, so that settings,
+  history and iCloud data carry over.
 - Bundle ID `cc.matos.Pastetron`, signed with the project's team.
   - **Breaking change in v0.6.1:** the ID was `cc.matos.macOS.Pastetron` in v0.5.0, so macOS treats
     v0.6.1 as a new app. History, settings and permissions start fresh, and the old app has to be
@@ -172,9 +174,9 @@ plan is finalized.
 Checked by hand on 2026-12-29 with the production-signed build 20261230.0038, on a Mac and a virtual Mac:
 
 - [x] History syncs in both directions through the production iCloud environment.
-- [x] Deleting Pastetron's data in System Settings, under iCloud storage, turns sync off and deletes the
+- [x] Deleting PasteTron's data in System Settings, under iCloud storage, turns sync off and deletes the
       history on the synced Mac. The Mac with sync turned off kept its history.
-- [x] Turning Pastetron off in the iCloud section of System Settings turns sync off. In development builds the
+- [x] Turning PasteTron off in the iCloud section of System Settings turns sync off. In development builds the
       switch has no effect.
 
 ## Constraints

@@ -36,7 +36,7 @@ struct AboutTests {
     }
 
     private func expectAboutWindow(from menu: NSMenu) async throws {
-        let index = try #require(menu.items.firstIndex { $0.title == "About Pastetron" })
+        let index = try #require(menu.items.firstIndex { $0.title == "About PasteTron" })
         menu.performActionForItem(at: index)
 
         var window: NSWindow?

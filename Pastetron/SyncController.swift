@@ -211,14 +211,14 @@ final class SyncController {
             stop(
                 because: String(
                     localized:
-                        "Pastetron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, and this Mac deleted its history too."
+                        "PasteTron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, and this Mac deleted its history too."
                 ))
             store.removeAll()
         case .accessLost:
             stop(
                 because: String(
                     localized:
-                        "Sync was turned off because Pastetron can't use iCloud. Check in System Settings that you are signed in, and that iCloud is turned on for Pastetron. This Mac kept its history."
+                        "Sync was turned off because PasteTron can't use iCloud. Check in System Settings that you are signed in, and that iCloud is turned on for PasteTron. This Mac kept its history."
                 ))
         case .accountChanged:
             stop(
@@ -268,7 +268,7 @@ final class SyncController {
         logger.error("Sync failed: \(error)")
         problems[step] =
             if case CloudError.noConnection = CloudError.readable(error) {
-                String(localized: "Can't reach iCloud. Pastetron will try again automatically.")
+                String(localized: "Can't reach iCloud. PasteTron will try again automatically.")
             } else {
                 error.localizedDescription
             }
