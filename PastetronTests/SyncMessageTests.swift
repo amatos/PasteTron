@@ -7,7 +7,7 @@ import Testing
 struct SyncMessageTests {
     @Test func explainsHowToTurnOnICloud() {
         let message = SyncMessage(CloudError.noAccount, during: .turnOn)
-        #expect(message.text == "Pastetron can't use iCloud")
+        #expect(message.text == "PasteTron can't use iCloud")
         #expect(message.steps.count == 3)
         #expect(message.steps.last?.contains("turn on sync") == true)
     }

@@ -25,14 +25,14 @@ struct PastetronApp: App {
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
-        Window("Welcome to Pastetron", id: WindowID.welcome) {
+        Window("Welcome to PasteTron", id: WindowID.welcome) {
             WelcomeView(monitor: model.monitor, onFinish: model.showHistory)
         }
         .windowResizability(.contentSize)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
-        Window("About Pastetron", id: WindowID.about) {
+        Window("About PasteTron", id: WindowID.about) {
             AboutView()
         }
         .windowResizability(.contentSize)
@@ -40,7 +40,7 @@ struct PastetronApp: App {
         .restorationBehavior(.disabled)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About Pastetron", action: model.showAbout)
+                Button("About PasteTron", action: model.showAbout)
             }
         }
 

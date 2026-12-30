@@ -12,7 +12,7 @@ struct SyncMessage: Equatable {
     /// Sync stopped because the user signed out of iCloud, or turned it off for Pastetron.
     static let accessLost = SyncMessage(
         text: String(
-            localized: "Sync was turned off because Pastetron can't use iCloud. This Mac kept its history."),
+            localized: "Sync was turned off because PasteTron can't use iCloud. This Mac kept its history."),
         steps: steps(before: .turnOn)
     )
 }
@@ -22,7 +22,7 @@ extension SyncMessage {
     init(_ error: any Error, during action: Action) {
         let error = CloudError.readable(error)
         if case CloudError.noAccount = error {
-            self.init(text: String(localized: "Pastetron can't use iCloud"), steps: Self.steps(before: action))
+            self.init(text: String(localized: "PasteTron can't use iCloud"), steps: Self.steps(before: action))
         } else {
             self.init(text: error.localizedDescription)
         }
@@ -31,8 +31,8 @@ extension SyncMessage {
     private static func steps(before action: Action) -> [String] {
         let lastStep =
             switch action {
-            case .turnOn: String(localized: "Turn on Pastetron, then come back here and turn on sync.")
-            case .delete: String(localized: "Turn on Pastetron, then come back here and delete the data again.")
+            case .turnOn: String(localized: "Turn on PasteTron, then come back here and turn on sync.")
+            case .delete: String(localized: "Turn on PasteTron, then come back here and delete the data again.")
             }
         return [
             String(localized: "Open System Settings and click your name. If you aren't signed in, sign in first."),

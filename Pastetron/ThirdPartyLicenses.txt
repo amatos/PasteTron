@@ -1,4 +1,4 @@
-Pastetron includes the following third-party software.
+PasteTron includes the following third-party software.
 
 KeyboardShortcuts
 https://github.com/sindresorhus/KeyboardShortcuts

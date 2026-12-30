@@ -16,7 +16,7 @@ struct ClipboardAccessNotice: View {
         case .allowed:
             EmptyView()
         case .setupNeeded:
-            notice("Pastetron isn't recording yet. Finish setup to start your history.") {
+            notice("PasteTron isn't recording yet. Finish setup to start your history.") {
                 Button("Finish Setup…") {
                     openWindow(id: WindowID.welcome)
                     NSApp.activate()
@@ -24,11 +24,11 @@ struct ClipboardAccessNotice: View {
             }
         case .asksEveryTime:
             notice(
-                "Nothing is being recorded, because macOS would ask you about every copy. In System Settings, set Pastetron to Allow."
+                "Nothing is being recorded, because macOS would ask you about every copy. In System Settings, set PasteTron to Allow."
             ) { settingsButton }
         case .denied:
             notice(
-                "Nothing is being recorded, because clipboard access is denied. In System Settings, set Pastetron to Allow."
+                "Nothing is being recorded, because clipboard access is denied. In System Settings, set PasteTron to Allow."
             ) { settingsButton }
         }
     }

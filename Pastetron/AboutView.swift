@@ -4,7 +4,7 @@ import SwiftUI
 struct AboutView: View {
     /// The README shows the same text.
     static let trademarkNotice =
-        "1Password and all other product names and trademarks mentioned are the property of their respective owners. They are mentioned for identification only. Pastetron is not affiliated with, endorsed by or sponsored by their owners."
+        "1Password and all other product names and trademarks mentioned are the property of their respective owners. They are mentioned for identification only. PasteTron is not affiliated with, endorsed by or sponsored by their owners."
 
     /// Every library the app uses must be listed in this file, with its license.
     static let thirdPartyLicenses = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt")
@@ -26,7 +26,7 @@ struct AboutView: View {
                     .frame(width: 64, height: 64)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Pastetron").font(.title.bold())
+                    Text("PasteTron").font(.title.bold())
                     if let version = Self.version(from: Bundle.main.infoDictionary) {
                         Text(version).foregroundStyle(.secondary).textSelection(.enabled)
                     }

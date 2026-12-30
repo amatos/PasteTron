@@ -1,9 +1,13 @@
-# Pastetron 0.6.2
+# PasteTron 0.6.2
 
 ## Improved
 
-- **Help when Pastetron can't use iCloud.** Settings now shows the steps to turn on iCloud for Pastetron, with a button that opens System Settings.
-- **Deleting data from iCloud changes nothing if iCloud is not available.** Pastetron now checks this first.
+- **Help when PasteTron can't use iCloud.** Settings now shows the steps to turn on iCloud for PasteTron, with a button that opens System Settings.
+- **Deleting data from iCloud changes nothing if iCloud is not available.** PasteTron now checks this first.
+
+## Changed
+
+- **The name is now written PasteTron**, with a capital T. Your history, settings and synced data stay as they are.
 
 ## Requirements
 

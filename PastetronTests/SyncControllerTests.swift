@@ -311,7 +311,7 @@ struct SyncControllerTests {
         let start = ContinuousClock.now + .seconds(301)
         mac.cloud.isNetworkDown = true
         await mac.sync.checkIfDue(now: start)
-        #expect(mac.sync.message?.text == "Can't reach iCloud. Pastetron will try again automatically.")
+        #expect(mac.sync.message?.text == "Can't reach iCloud. PasteTron will try again automatically.")
 
         mac.cloud.isNetworkDown = false
         await mac.sync.checkIfDue(now: start + .seconds(15))
