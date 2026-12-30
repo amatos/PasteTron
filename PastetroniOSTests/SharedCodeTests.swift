@@ -13,6 +13,11 @@ struct SharedCodeTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "PasteTron")
     }
 
+    @Test func aboutShowsTheIconAndVersion() {
+        #expect(AboutView.icon != nil)
+        #expect(AppInfo.version() != nil)
+    }
+
     @Test func itemsSurviveTheTripThroughARecord() throws {
         let container = try ModelContainer(
             for: ClipboardItem.self, ItemDeletion.self,

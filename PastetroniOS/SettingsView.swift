@@ -42,6 +42,7 @@ struct SettingsView: View {
                 } header: {
                     Text("iCloud")
                 }
+                Section { NavigationLink("About PasteTron") { AboutView() } }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
