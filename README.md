@@ -44,7 +44,7 @@ Sync is in beta, and has not been tested between two physical Macs yet. Turn it 
 
 ### Build requirements
 
-- macOS 27
+- macOS 26 or later, in a version that your Xcode supports. Xcode 27.3 needs macOS 26.6.
 - Xcode 27
 
 ### App signature
