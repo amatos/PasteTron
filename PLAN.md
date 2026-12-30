@@ -17,7 +17,7 @@ plan is finalized.
 | v0.5.0 | 14 | Global shortcut |
 | v0.6.0 | 15 | iCloud sync, only in test builds |
 | v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
-| v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access |
+| v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access, and the name styled as PasteTron |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
   for ignored apps, the interface mode and launch at login.
@@ -191,6 +191,11 @@ Checked by hand on 2026-12-29 with the production-signed build 20261230.015126:
       when turning it on fails and when deleting data from iCloud fails. They match System Settings.
 - [x] The button opens System Settings.
 - [x] After turning iCloud back on for PasteTron, sync can be turned on without restarting the app.
+
+Still to check with a signed build that has the new name:
+
+- [ ] System Settings (iCloud, clipboard access and Login Items) and the clipboard prompt show `PasteTron`, as
+      the app's messages say.
 
 ## Constraints
 
