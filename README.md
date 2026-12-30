@@ -6,7 +6,7 @@ An open source clipboard manager for macOS. It lives in the menu bar and keeps a
 
 ## Features
 
-These arrive in stages, from v0.1.0 to v0.6.2. [PLAN.md](PLAN.md) lists what each version adds.
+These arrive in stages, from v0.1.0 to v0.6.5. [PLAN.md](PLAN.md) lists what each version adds.
 
 - Local history of copied text, rich text, links and images, without duplicates
 - Search, and a global shortcut to open the history
@@ -37,7 +37,7 @@ Sync is in beta, and has not been tested between two physical Macs yet. Turn it 
 
 ## Requirements
 
-- macOS 27
+- macOS 26 or later
 
 ## Build it yourself
 

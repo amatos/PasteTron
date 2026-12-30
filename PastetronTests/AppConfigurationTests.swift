@@ -12,7 +12,7 @@ struct AppConfigurationTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "LSUIElement") as? Bool == true)
     }
 
-    @Test func targetsMacOS27() {
-        #expect(Bundle.main.object(forInfoDictionaryKey: "LSMinimumSystemVersion") as? String == "27.0")
+    @Test func targetsMacOS26() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "LSMinimumSystemVersion") as? String == "26.0")
     }
 }

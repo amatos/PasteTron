@@ -1,3 +1,13 @@
+# PasteTron 0.6.5
+
+## Changed
+
+- **PasteTron now runs on macOS 26**, not only on macOS 27. It has not been tested on a Mac with macOS 26 yet.
+
+## Requirements
+
+macOS 26 or later
+
 # PasteTron 0.6.2
 
 ## Improved

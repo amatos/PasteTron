@@ -1,11 +1,11 @@
 # PasteTron plan
 
-**Status:** final for v0.1.0 to v0.6.2. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
+**Status:** final for v0.1.0 to v0.6.5. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
 v0.6.1 is the first release with sync.
 
 ## Versions
 
-This plan targets **v0.6.2**, reached in stages. Additional targets will be added before the v1.0.0
+This plan targets **v0.6.5**, reached in stages. Additional targets will be added before the v1.0.0
 plan is finalized.
 
 | Version | Requirements | Adds |
@@ -18,6 +18,7 @@ plan is finalized.
 | v0.6.0 | 15 | iCloud sync, only in test builds |
 | v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
 | v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access, and the name styled as PasteTron |
+| v0.6.5 | - | Support for macOS 26 |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
   for ignored apps, the interface mode and launch at login.
@@ -137,7 +138,7 @@ plan is finalized.
       number copies that item, as Return does. A number without Command starts a search. During a
       search, the numbers belong to the first 10 results.
 
-### After v0.6.2
+### After v0.6.5
 
 - Files and colors as content types
 - Pinned items
@@ -148,7 +149,9 @@ plan is finalized.
 
 ## Technical decisions
 
-- macOS 27, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
+- macOS 26 or later, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
+  - The app itself builds for macOS 15.4, which `NSPasteboard.accessBehavior` needs. One test uses
+    `NSHostingSceneRepresentation`, which needs macOS 26.
 - App sandbox stays on for now. The distribution channel is undecided.
 - The name people see is `PasteTron`. Identifiers, file names and code keep `Pastetron`, so that settings,
   history and iCloud data carry over.
@@ -202,6 +205,14 @@ The new name, checked with the notarized build 20261230.021741:
 - [x] Login Items in System Settings shows `PasteTron`.
 - The clipboard prompt and the Paste from Other Apps list could not be checked. On macOS 27.3.1 the list is
   empty and missing from Privacy & Security, so the name has to be checked if macOS starts asking.
+
+## Checks for v0.6.5
+
+Still to do by hand on a Mac with macOS 26, because the tests have only run on macOS 27:
+
+- [ ] The clipboard prompt, and the button that opens System Settings.
+- [ ] The side panel, the window and the global shortcut.
+- [ ] iCloud sync.
 
 ## Constraints
 
