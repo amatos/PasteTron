@@ -11,18 +11,18 @@ struct HistoryLimits: Equatable {
 
 /// Adds and removes history entries, and keeps history within its limits.
 final class HistoryStore {
-    /// Changes when the database is reopened.
-    var context: ModelContext {
-        didSet { completeOldItems() }
-    }
+    let container: ModelContainer
+    var context: ModelContext { container.mainContext }
+    /// Runs after history was changed on this Mac.
+    var onChange: () -> Void = {}
     /// Set while history syncs. Checks that the limits are the ones all Macs share.
     var confirmLimits: (() async -> Bool)?
     private var isConfirmingLimits = false
     private let settings: AppSettings
     private let logger = Logger(subsystem: "Pastetron", category: "history")
 
-    init(context: ModelContext, settings: AppSettings) {
-        self.context = context
+    init(container: ModelContainer, settings: AppSettings) {
+        self.container = container
         self.settings = settings
         completeOldItems()
     }
@@ -32,6 +32,7 @@ final class HistoryStore {
         if let item = merge(duplicates(of: content)) {
             item.copiedAt = date
             item.sourceApp = sourceApp
+            item.needsUpload = true
         } else {
             context.insert(ClipboardItem(content: content, sourceApp: sourceApp, copiedAt: date))
         }
@@ -40,7 +41,13 @@ final class HistoryStore {
     }
 
     func remove(_ item: ClipboardItem) {
-        context.delete(item)
+        delete(item, at: max(.now, item.copiedAt))
+        save()
+    }
+
+    /// Deletes everything from this Mac only.
+    func removeAll() {
+        fetch(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
         save()
     }
 
@@ -97,15 +104,25 @@ final class HistoryStore {
         if latest != kept {
             kept.copiedAt = latest.copiedAt
             kept.sourceApp = latest.sourceApp
+            kept.needsUpload = true
         }
-        duplicates.filter { $0 != kept }.forEach(context.delete)
+        duplicates.filter { $0 != kept }.forEach { delete($0, at: $0.copiedAt) }
         return kept
     }
 
     private func delete(_ items: [ClipboardItem]) {
         guard !items.isEmpty else { return }
-        items.forEach(context.delete)
+        items.forEach { delete($0, at: $0.copiedAt) }
         save()
+    }
+
+    /// Other Macs delete the item too, unless it was copied again after `date`. When Pastetron cleans up
+    /// by itself, that is the date of the copy it knows, so that any newer copy survives.
+    private func delete(_ item: ClipboardItem, at date: Date) {
+        if settings.isSyncOn, let id = item.syncID {
+            context.insert(ItemDeletion(syncID: id, date: date, cloudRecord: item.cloudRecord))
+        }
+        context.delete(item)
     }
 
     /// The items that are too old, and the oldest ones that don't fit in the total size.
@@ -160,5 +177,6 @@ final class HistoryStore {
         } catch {
             logger.error("Could not save history: \(error)")
         }
+        onChange()
     }
 }

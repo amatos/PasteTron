@@ -18,6 +18,13 @@ struct AppSettingsTests {
         #expect(settings.recordsOtherDevices)
         #expect(!settings.isSyncOn)
         #expect(settings.syncedHistoryID == nil)
+        #expect(settings.historyFile == "default.store")
+    }
+
+    @Test func findsHistoryThatATestBuildOfVersion060Moved() {
+        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+        defaults.set("history-1.store", forKey: "historyFile")
+        #expect(AppSettings(defaults: defaults).historyFile == "history-1.store")
     }
 
     @Test func remembersChanges() {
@@ -31,7 +38,6 @@ struct AppSettingsTests {
         settings.isSyncOn = true
         let historyID = UUID()
         settings.syncedHistoryID = historyID
-        settings.historyFile = "other.store"
         settings.ignoreApp("com.example.app")
         settings.ignoreApp("com.example.app")
         AppSettings.defaultIgnoredApps.forEach(settings.stopIgnoringApp)
@@ -47,7 +53,6 @@ struct AppSettingsTests {
         #expect(!reloaded.recordsOtherDevices)
         #expect(reloaded.isSyncOn)
         #expect(reloaded.syncedHistoryID == historyID)
-        #expect(reloaded.historyFile == "other.store")
         #expect(reloaded.ignoredApps == ["com.example.app"])
     }
 }

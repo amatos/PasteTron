@@ -138,7 +138,7 @@ struct HistoryStoreTests {
         }
         try context.save()
 
-        let store = HistoryStore(context: context, settings: environment.settings)
+        let store = HistoryStore(container: environment.container, settings: environment.settings)
         #expect(try environment.items().map(\.size) == [4, 4])
         #expect(Set(try environment.items().compactMap(\.syncID)).count == 2)
         store.add(CapturedContent(text: "four"))

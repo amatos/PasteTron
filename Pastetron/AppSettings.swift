@@ -55,10 +55,8 @@ final class AppSettings {
     var isCloudDeletionPending: Bool {
         didSet { defaults.set(isCloudDeletionPending, forKey: Key.isCloudDeletionPending) }
     }
-    /// The name of the database file.
-    var historyFile: String {
-        didSet { defaults.set(historyFile, forKey: Key.historyFile) }
-    }
+    /// The name of the database file. Test builds of v0.6.0 moved history to a new file for iCloud sync.
+    let historyFile: String
     /// Bundle IDs of apps whose copies are never recorded.
     private(set) var ignoredApps: [String] {
         didSet { defaults.set(ignoredApps, forKey: Key.ignoredApps) }

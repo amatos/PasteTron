@@ -27,12 +27,10 @@ final class TestEnvironment {
     private let suiteName = UUID().uuidString
 
     init(onboarded: Bool = true) throws {
-        container = try ModelContainer(
-            for: ClipboardItem.self,
-            configurations: ModelConfiguration(UUID().uuidString, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        )
+        container = try HistoryDatabase.open(
+            ModelConfiguration(UUID().uuidString, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
-        store = HistoryStore(context: container.mainContext, settings: settings)
+        store = HistoryStore(container: container, settings: settings)
         settings.hasCompletedOnboarding = onboarded
         _ = monitor
     }

@@ -1,10 +1,11 @@
 # Pastetron plan
 
-**Status:** final for v0.1.0 to v0.6.0. v0.1.0 to v0.5.0 are complete.
+**Status:** final for v0.1.0 to v0.6.1. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
+v0.6.1 is the first release with sync.
 
 ## Versions
 
-This plan targets **v0.6.0**, reached in stages. Additional targets will be added before the v1.0.0
+This plan targets **v0.6.1**, reached in stages. Additional targets will be added before the v1.0.0
 plan is finalized.
 
 | Version | Requirements | Adds |
@@ -14,7 +15,8 @@ plan is finalized.
 | v0.3.0 | 5 (longer periods), 10 (total size), 11, 16 | Deduplication, configurable limits and new item layout |
 | v0.4.0 | 12 | Search |
 | v0.5.0 | 14 | Global shortcut |
-| v0.6.0 | 15 | iCloud sync |
+| v0.6.0 | 15 | iCloud sync, only in test builds |
+| v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
   for ignored apps, the interface mode and launch at login.
@@ -91,7 +93,8 @@ plan is finalized.
       replaces the one in iCloud. The dialog explains what changes on this Mac and on the user's other
       devices, including any items that would be deleted.
     - After that, the latest change to a limit applies to all synced Macs.
-    - A Mac deletes and uploads nothing until it knows whether iCloud already has limits.
+    - A Mac that turns sync on uploads nothing until it knows whether iCloud already has limits and has
+      fetched everything once.
     - The interface mode, the screen edge and the ignored apps list stay separate on each Mac. Whether
       the ignored apps list should sync is undecided
       ([issue #27](https://github.com/amatos/Pastetron/issues/27)).
@@ -101,17 +104,22 @@ plan is finalized.
     - Deleting the copy in iCloud turns sync off on every Mac, and each Mac keeps its local copy. A Mac
       that was offline at the time must not upload its history again
       ([issue #26](https://github.com/amatos/Pastetron/issues/26)).
+    - If the user deletes Pastetron's data in System Settings, or resets the encrypted data in iCloud, each
+      Mac turns sync off and deletes its local history too. Apple requires this.
+    - If the user signs out of iCloud or switches accounts, sync turns off and the Mac keeps its history.
+    - For each item, the latest change wins. A deletion wins unless the item was copied again afterwards.
+      When Pastetron removes an item by itself, because of a limit or a duplicate, any newer copy wins.
     - A setting controls whether Universal Clipboard copies, made on another device, are recorded. It
       is on by default, as in earlier versions. Such a copy can come from an app that is ignored on the
       other Mac, so the dialog for turning sync on warns about this and suggests turning the setting
       off. The README explains it too. It needs checking by hand
       ([issue #31](https://github.com/amatos/Pastetron/issues/31)).
-    - Turning sync on copies the local history to a new database file. Otherwise, items that were
-      deleted while sync was off would also be deleted from the other Macs.
+    - Turning sync on gives all local items new sync IDs. Otherwise, items that other Macs deleted while
+      sync was off would also be deleted from this one.
     - While history syncs, items outside the limits are deleted only after iCloud confirmed the limits.
       Without a connection, they stay until it is back.
-    - macOS does not announce every change from other Macs, so the app also asks iCloud every five minutes.
-      If history changed, it reconnects to fetch the changes, but not while history is open.
+    - macOS does not announce every change from other Macs, so the app doesn't depend on that. It asks
+      iCloud every five minutes, when history opens, and every 15 seconds while history is open.
     - Sync is labeled as beta until it has been tested on two physical Macs.
 16. **Item layout and number shortcuts.** Each history item shows where it came from, and the most
     recent items are quick to reach from the keyboard. Details are in
@@ -124,7 +132,7 @@ plan is finalized.
       number copies that item, as Return does. A number without Command starts a search. During a
       search, the numbers belong to the first 10 results.
 
-### After v0.6.0
+### After v0.6.1
 
 - Files and colors as content types
 - Pinned items
@@ -138,16 +146,35 @@ plan is finalized.
 - macOS 27, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
 - App sandbox stays on for now. The distribution channel is undecided.
 - Bundle ID `cc.matos.Pastetron`, signed with the project's team.
-  - **Breaking change in v0.6.0:** the ID was `cc.matos.macOS.Pastetron` before, so macOS treats
-    v0.6.0 as a new app. History, settings and permissions start fresh, and the old app has to be
+  - **Breaking change in v0.6.1:** the ID was `cc.matos.macOS.Pastetron` in v0.5.0, so macOS treats
+    v0.6.1 as a new app. History, settings and permissions start fresh, and the old app has to be
     deleted by hand. The release notes must say so.
 - The build number is a plain counter, raised by one for every build of the app that is handed out or tried.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
   license ships with the app in `ThirdPartyLicenses.txt`.
-- SwiftData with its CloudKit sync, in container `iCloud.cc.matos.Pastetron`. Everything
-  about an item is stored in encrypted fields, except for its random sync ID.
-- Development uses the development iCloud environment, with test data under a separate bundle ID. The
-  schema is deployed to production just before the release.
+- SwiftData stores history on each Mac. `CKSyncEngine` syncs it through the container
+  `iCloud.cc.matos.Pastetron` ([issue #37](https://github.com/amatos/Pastetron/issues/37)).
+  - Each item is one record. Everything about it is encrypted, except for its random sync ID. Content over
+    100 KB is stored in files, because the rest of a record must fit in 1 MB.
+  - Each history has its own zone, named after its ID. Uploads to a deleted history fail, so an outdated Mac
+    can't bring it back. The shared limits are in a separate zone that survives the deletion.
+  - A deleted item leaves a record without content, with the date of the deletion. The Mac that deleted
+    the item removes the record after 30 days.
+  - What still has to be uploaded is saved together with each change, so nothing is lost if the app quits.
+- Development and testing use the development iCloud environment, and automated tests use a separate bundle
+  ID. The schema is deployed to production just before the release, and only once it is approved. The
+  development schema must have all fields first, which takes a small and a large item of each content type.
+
+## Checks before the v0.6.1 release
+
+These need a production-signed build, because System Settings had no effect on the data of development
+builds. They come after the schema is deployed, and before the release is public.
+
+- [ ] Deleting Pastetron's data in System Settings, under iCloud storage, turns sync off and deletes the
+      history on every synced Mac. A Mac with sync turned off keeps its history.
+- [ ] Turning Pastetron off in the iCloud section of System Settings stops syncing. In a development build it
+      did not, and macOS still reported iCloud as available. If that is also the case in production, the
+      README must say that only the switch in Pastetron's settings stops syncing.
 
 ## Constraints
 

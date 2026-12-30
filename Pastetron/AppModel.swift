@@ -7,7 +7,6 @@ final class AppModel {
     let settings: AppSettings
     let store: HistoryStore
     let monitor: ClipboardMonitor
-    let database: HistoryDatabase
     let sync: SyncController
     let sidePanel = SidePanelController()
     private var windowActions: WindowActions?
@@ -22,22 +21,16 @@ final class AppModel {
 
     init() {
         settings = AppSettings()
-        let cloudContainer = CloudKitStore.containerIdentifier
         do {
-            database = try HistoryDatabase(settings: settings, cloudContainer: cloudContainer)
+            store = HistoryStore(container: try HistoryDatabase.open(settings: settings), settings: settings)
         } catch {
             fatalError("Could not open the history database: \(error)")
         }
-        store = HistoryStore(context: database.container.mainContext, settings: settings)
         sync = SyncController(
-            settings: settings, store: store, database: database,
-            cloud: cloudContainer.map(CloudKitStore.init))
+            settings: settings, store: store,
+            cloud: CloudKitStore.containerIdentifier.map(CloudKitStore.init))
         monitor = ClipboardMonitor(settings: settings, store: store)
         sync.isHistoryOpen = { [unowned self] in isHistoryOpen }
-        sync.closeHistory = { [unowned self] in
-            sidePanel.close()
-            windowActions?.dismissWindow(id: WindowID.history)
-        }
         KeyboardShortcuts.onKeyDown(for: .showHistory) { [unowned self] in toggleHistory() }
 
         Task { [monitor] in
@@ -54,7 +47,7 @@ final class AppModel {
         }
         Task { [sync] in
             while true {
-                await sync.refreshIfDue()
+                await sync.checkIfDue()
                 try? await Task.sleep(for: .seconds(15), tolerance: .seconds(5))
             }
         }
@@ -150,13 +143,12 @@ final class AppModel {
             sidePanel.close()
             open(window: WindowID.history)
         }
+        Task { await sync.checkIfDue() }
     }
 
     func historyView(onChoose: @escaping () -> Void = {}) -> some View {
         HistoryView(monitor: monitor, store: store, onChoose: onChoose)
-            .modelContainer(database.container)
-            // The items on screen belong to the database that was open before.
-            .id(ObjectIdentifier(database.container))
+            .modelContainer(store.container)
     }
 }
 
