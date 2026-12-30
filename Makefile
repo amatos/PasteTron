@@ -6,7 +6,7 @@ XCODEBUILD := xcodebuild -scheme Pastetron $(BUILD_OPTIONS)
 XCODEBUILD_IOS := xcodebuild -scheme PastetroniOS $(BUILD_OPTIONS)
 RELEASE := -configuration Release -destination 'generic/platform=macOS'
 # macOS refuses to launch a locally signed app that claims iCloud, so these builds go without it.
-SIGN_LOCALLY := CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS=
+SIGN_LOCALLY := CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= ICLOUD_CONTAINER_IDENTIFIER=
 # The tests launch the app, which must not open the history and settings of the installed one.
 TEST_APP := APP_BUNDLE_IDENTIFIER=cc.matos.PastetronTestHost
 # The oldest iOS version that the app supports.
