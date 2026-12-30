@@ -11,8 +11,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
-    name: Build and test
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      macos: ${{ steps.filter.outputs.macos }}
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # Each filter lists only what its platform can ignore, so that new paths run both.
+          predicate-quantifier: every
+          filters: |
+            macos:
+              - '**'
+              - '!*.md'
+              - '!LICENSE'
+              - '!PastetroniOS/**'
+              - '!PastetroniOSTests/**'
+              - '!PastetroniOS.entitlements'
+            ios:
+              - '**'
+              - '!*.md'
+              - '!LICENSE'
+              - '!Pastetron/**'
+              - '!PastetronTests/**'
+              - '!Pastetron.entitlements'
+              - '!ExportOptions.plist'
+
+  macos:
+    name: macOS
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -21,5 +55,29 @@ jobs:
           persist-credentials: false
       - run: make build-local
       - run: make test
+
+  ios:
+    name: iOS
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: make build-ios
       - run: make test-ios
+
+  # Main requires this check by name. It must always run, because GitHub counts a skipped check as passed.
+  build-and-test:
+    name: Build and test
+    needs: [changes, macos, ios]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail unless every job passed or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
