@@ -10,7 +10,7 @@ struct SyncSection: View {
     @State private var isTurningOff = false
     @State private var isDeleting = false
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var errorMessage: SyncMessage?
 
     var body: some View {
         Section {
@@ -21,7 +21,7 @@ struct SyncSection: View {
                     ProgressView().controlSize(.small)
                 }
                 if let message = errorMessage ?? sync.message {
-                    Text(message).foregroundStyle(.red)
+                    SyncMessageView(message: message)
                 }
                 Button("Delete Data from iCloud…", role: .destructive) { isDeleting = true }
                     .disabled(isWorking)
@@ -66,11 +66,11 @@ struct SyncSection: View {
             isTurningOff = true
             return
         }
-        run { offer = SyncOffer(local: settings.historyLimits, cloud: try await sync.cloudLimits()) }
+        run(.turnOn) { offer = SyncOffer(local: settings.historyLimits, cloud: try await sync.cloudLimits()) }
     }
 
     private func turnOn(_ limits: HistoryLimits, recordsOtherDevices: Bool) {
-        run {
+        run(.turnOn) {
             // This applies before anything can sync.
             let previous = settings.recordsOtherDevices
             settings.recordsOtherDevices = recordsOtherDevices
@@ -88,10 +88,10 @@ struct SyncSection: View {
     }
 
     private func delete() {
-        run { try await sync.deleteFromCloud() }
+        run(.delete) { try await sync.deleteFromCloud() }
     }
 
-    private func run(_ work: @escaping () async throws -> Void) {
+    private func run(_ action: SyncMessage.Action, _ work: @escaping () async throws -> Void) {
         errorMessage = nil
         isLoading = true
         Task {
@@ -99,7 +99,7 @@ struct SyncSection: View {
             do {
                 try await work()
             } catch {
-                errorMessage = CloudError.readable(error).localizedDescription
+                errorMessage = SyncMessage(error, during: action)
             }
         }
     }

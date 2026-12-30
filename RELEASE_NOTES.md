@@ -1,3 +1,14 @@
+# PasteTron 0.6.2
+
+## Improved
+
+- **Help when PasteTron can't use iCloud.** Settings now shows the steps to turn on iCloud for PasteTron, with a button that opens System Settings.
+- **Deleting data from iCloud changes nothing if iCloud is not available.** PasteTron now checks this first.
+
+## Requirements
+
+macOS 27
+
 # PasteTron 0.6.1
 
 This version adds iCloud sync, so you can have the same clipboard history on all your Macs. There was no public 0.6.0.

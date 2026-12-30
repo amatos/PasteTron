@@ -6,7 +6,9 @@ import os
 @Observable
 final class SyncController {
     /// Why sync is not working, or why it was turned off.
-    var message: String? { problems.min { $0.key.rawValue < $1.key.rawValue }?.value ?? notice }
+    var message: SyncMessage? {
+        problems.min { $0.key.rawValue < $1.key.rawValue }.map { SyncMessage(text: $0.value) } ?? notice
+    }
     /// True while a change that the user asked for is under way.
     private(set) var isBusy = false
 
@@ -20,7 +22,7 @@ final class SyncController {
     private enum Step: Int { case state, fetch, upload }
     private var problems: [Step: String] = [:]
     /// Why sync was turned off.
-    private var notice: String?
+    private var notice: SyncMessage?
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let store: HistoryStore
@@ -91,6 +93,7 @@ final class SyncController {
     func deleteFromCloud() async throws {
         guard let cloud else { return }
         try await change {
+            try await cloud.checkAccount()
             // Other Macs stop syncing when they see the new ID, so it must be there first.
             try await cloud.saveState(CloudState(historyID: UUID(), limits: nil))
             stop()
@@ -184,8 +187,9 @@ final class SyncController {
         }
     }
 
-    private static let deletedNotice = String(
-        localized: "Sync was turned off because history was deleted from iCloud. This Mac kept its history.")
+    private static let deletedNotice = SyncMessage(
+        text: String(
+            localized: "Sync was turned off because history was deleted from iCloud. This Mac kept its history."))
 
     private func startEngine(for history: SyncedHistory) {
         guard let cloud else { return }
@@ -209,21 +213,20 @@ final class SyncController {
             stop(because: Self.deletedNotice)
         case .historyDeleted(.byUser):
             stop(
-                because: String(
-                    localized:
-                        "PasteTron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, and this Mac deleted its history too."
-                ))
+                because: SyncMessage(
+                    text: String(
+                        localized:
+                            "PasteTron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, and this Mac deleted its history too."
+                    )))
             store.removeAll()
         case .accessLost:
-            stop(
-                because: String(
-                    localized:
-                        "Sync was turned off because PasteTron can't use iCloud. Check in System Settings that you are signed in, and that iCloud is turned on for PasteTron. This Mac kept its history."
-                ))
+            stop(because: .accessLost)
         case .accountChanged:
             stop(
-                because: String(
-                    localized: "Sync was turned off because the iCloud account changed. This Mac kept its history."))
+                because: SyncMessage(
+                    text: String(
+                        localized: "Sync was turned off because the iCloud account changed. This Mac kept its history.")
+                ))
         }
     }
 
@@ -237,7 +240,7 @@ final class SyncController {
         try await work()
     }
 
-    private func stop(because notice: String? = nil) {
+    private func stop(because notice: SyncMessage? = nil) {
         changeCount += 1
         engine?.stop()
         engine = nil

@@ -1,11 +1,11 @@
 # PasteTron plan
 
-**Status:** final for v0.1.0 to v0.6.1. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
+**Status:** final for v0.1.0 to v0.6.2. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
 v0.6.1 is the first release with sync.
 
 ## Versions
 
-This plan targets **v0.6.1**, reached in stages. Additional targets will be added before the v1.0.0
+This plan targets **v0.6.2**, reached in stages. Additional targets will be added before the v1.0.0
 plan is finalized.
 
 | Version | Requirements | Adds |
@@ -17,6 +17,7 @@ plan is finalized.
 | v0.5.0 | 14 | Global shortcut |
 | v0.6.0 | 15 | iCloud sync, only in test builds |
 | v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
+| v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
   for ignored apps, the interface mode and launch at login.
@@ -108,6 +109,9 @@ plan is finalized.
       Mac turns sync off and deletes its local history too. Apple requires this.
     - If the user signs out of iCloud, switches accounts, or turns iCloud off for PasteTron in System Settings,
       sync turns off and the Mac keeps its history.
+    - When PasteTron can't use iCloud, it shows the steps to fix that and a button that opens System Settings.
+      The button doesn't open the iCloud page, because Apple documents no link to it
+      ([issue #45](https://github.com/amatos/Pastetron/issues/45)).
     - For each item, the latest change wins. A deletion wins unless the item was copied again afterwards.
       When PasteTron removes an item by itself, because of a limit or a duplicate, any newer copy wins.
     - A setting controls whether Universal Clipboard copies, made on another device, are recorded. It
@@ -133,7 +137,7 @@ plan is finalized.
       number copies that item, as Return does. A number without Command starts a search. During a
       search, the numbers belong to the first 10 results.
 
-### After v0.6.1
+### After v0.6.2
 
 - Files and colors as content types
 - Pinned items
@@ -178,6 +182,15 @@ Checked by hand on 2026-12-29 with the production-signed build 20261230.0038, on
       history on the synced Mac. The Mac with sync turned off kept its history.
 - [x] Turning PasteTron off in the iCloud section of System Settings turns sync off. In development builds the
       switch has no effect.
+
+## Checks before the v0.6.2 release
+
+Checked by hand on 2026-12-29 with the production-signed build 20261230.015126:
+
+- [x] With iCloud turned off for PasteTron, and when signed out of iCloud, the steps appear when sync stops,
+      when turning it on fails and when deleting data from iCloud fails. They match System Settings.
+- [x] The button opens System Settings.
+- [x] After turning iCloud back on for PasteTron, sync can be turned on without restarting the app.
 
 ## Constraints
 
