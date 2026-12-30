@@ -197,7 +197,9 @@ Checked by hand on 2026-12-29 with the production-signed build 20261230.015126:
 The new name, checked with the notarized build 20261230.021741:
 
 - [x] iCloud > See All in System Settings shows `PasteTron`, after quitting and opening System Settings again.
-- [ ] Clipboard access and Login Items in System Settings, and the clipboard prompt, show `PasteTron`.
+- [x] Login Items in System Settings shows `PasteTron`.
+- The clipboard prompt and the Paste from Other Apps list could not be checked. On macOS 27.3.1 the list is
+  empty and missing from Privacy & Security, so the name has to be checked if macOS starts asking.
 
 ## Constraints
 
