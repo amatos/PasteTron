@@ -2,7 +2,7 @@
 
 ## Changed
 
-- **PasteTron now runs on macOS 26**, not only on macOS 27. It has not been tested on a Mac with macOS 26 yet.
+- **PasteTron now runs on macOS 26**, not only on macOS 27.
 
 ## Requirements
 

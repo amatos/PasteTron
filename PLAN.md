@@ -206,13 +206,15 @@ The new name, checked with the notarized build 20261230.021741:
 - The clipboard prompt and the Paste from Other Apps list could not be checked. On macOS 27.3.1 the list is
   empty and missing from Privacy & Security, so the name has to be checked if macOS starts asking.
 
-## Checks for v0.6.5
+## Checks before the v0.6.5 release
 
-Still to do by hand on a Mac with macOS 26, because the tests have only run on macOS 27:
+Checked by hand on a Mac with macOS 26, with the notarized build 20261230.030948:
 
-- [ ] The clipboard prompt, and the button that opens System Settings.
-- [ ] The side panel, the window and the global shortcut.
-- [ ] iCloud sync.
+- [x] New copies are recorded.
+- [x] The side panel and the window open from the menu bar icon and with the global shortcut.
+- [x] iCloud sync works.
+- macOS 26 showed no clipboard prompt, so the notices for denied access and for asking every time, and their
+  button that opens System Settings, could not be checked.
 
 ## Constraints
 
