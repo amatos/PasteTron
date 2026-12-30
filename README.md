@@ -24,7 +24,7 @@ Clipboard history is sensitive, so the defaults are cautious:
 
 ### iCloud sync
 
-Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/29).
+Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
 
 - **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item removes it from all your synced devices.
 - **Items show where they came from.** The name and color of the source app sync too, so a Mac without that app can still show and find them. Images sync with a small preview and their dimensions. Items synced by versions before 0.7.0 don't have these details.
