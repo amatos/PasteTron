@@ -24,7 +24,7 @@ Clipboard history is sensitive, so the defaults are cautious:
 
 ### iCloud sync
 
-Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/29).
+Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
 
 - **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item removes it from all your synced devices.
 - **Items show where they came from.** The name and color of the source app sync too, so a Mac without that app can still show and find them. Images sync with a small preview and their dimensions. Items synced by versions before 0.7.0 don't have these details.
@@ -38,7 +38,7 @@ Sync is in beta, and has not been tested between two physical Mac computers yet.
 
 ### iOS app
 
-The iOS app is [in development](https://github.com/amatos/Pastetron/issues/29) and not released yet. It shows the history that your Macs sync through iCloud, on an iPhone or iPad with iOS 27 or later. At least one Mac must have sync turned on.
+The iOS app is [in development](https://github.com/amatos/Pastetron/issues/46) and not released yet. It shows the history that your Mac computers sync through iCloud, on an iPhone or iPad with iOS 27 or later. At least one Mac must have sync turned on.
 
 - **It doesn't record what you copy on the device**, because iOS doesn't let apps watch the clipboard in the background. You can add entries by hand, by writing or pasting them.
 - **Tap an item to copy it.** Large images and formatting are downloaded when you need them. What you copy stays on the device and doesn't reach your other devices through Universal Clipboard.
