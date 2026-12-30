@@ -38,7 +38,7 @@ Sync is in beta, and has not been tested between two physical Mac computers yet.
 
 ### iOS app
 
-The iOS app is [in development](https://github.com/amatos/Pastetron/issues/29) and not released yet. It shows the history that your Macs sync through iCloud, on an iPhone or iPad with iOS 27 or later. At least one Mac must have sync turned on.
+The iOS app is [in development](https://github.com/amatos/Pastetron/issues/46) and not released yet. It shows the history that your Mac computers sync through iCloud, on an iPhone or iPad with iOS 27 or later. At least one Mac must have sync turned on.
 
 - **It doesn't record what you copy on the device**, because iOS doesn't let apps watch the clipboard in the background. You can add entries by hand, by writing or pasting them.
 - **Tap an item to copy it.** Large images and formatting are downloaded when you need them. What you copy stays on the device and doesn't reach your other devices through Universal Clipboard.
