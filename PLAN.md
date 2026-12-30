@@ -157,6 +157,7 @@ plan is finalized.
       device downloads its copy again.
     - Images and formatting stored in files are downloaded when they are needed.
     - Removed items and added entries are queued on the device. Deleting all data is never queued.
+    - Pasted files are refused, as on the Mac, except for images.
     - The history is hidden whenever the app is not in front. The app lock is optional.
 
 ### After v0.7.0
