@@ -11,9 +11,13 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Welcome to PasteTron").font(.largeTitle.bold())
+                // The space that doesn't break keeps "Welcome to" on one line if large text needs two.
+                Text("Welcome\u{00A0}to PasteTron")
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                 point(
-                    "PasteTron shows the clipboard history that your Macs sync through iCloud. It doesn't record what you copy on this device.",
+                    "PasteTron shows the clipboard history that your Mac computers sync through iCloud. It doesn't automatically capture history on this device, but you can type or paste items that are then added to the synced history.",
                     systemImage: "macbook.and.iphone")
                 point(
                     "To be fast and to work offline, it stores a copy of that history on this device. The copy can't be read while the device is locked, and is left out of device backups.",

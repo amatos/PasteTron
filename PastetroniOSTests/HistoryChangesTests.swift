@@ -41,6 +41,24 @@ struct HistoryChangesTests {
 
     // MARK: Copying
 
+    /// Swift stops the app if a block that belongs to the main actor runs on another queue.
+    @Test func cloudKitReportsDownloadsOnItsOwnQueue() async throws {
+        let operation = CKFetchRecordsOperation()
+        let record = CKRecord(recordType: "Test")
+        var progress: Double?
+        let result = await withCheckedContinuation { continuation in
+            CloudKitHistory.follow(operation, onProgress: { progress = $0 }) { continuation.resume(returning: $0) }
+            DispatchQueue.global().async {
+                operation.perRecordProgressBlock?(record.recordID, 0.5)
+                operation.perRecordResultBlock?(record.recordID, .success(record))
+                operation.fetchRecordsResultBlock?(.success(()))
+            }
+        }
+        #expect(try result.get() === record)
+        while progress == nil { await Task.yield() }
+        #expect(progress == 0.5)
+    }
+
     @Test func missingContentIsDownloadedOnceAndStays() async throws {
         let item = try await fetched(Self.image).here
         #expect(item.imageData == nil)
