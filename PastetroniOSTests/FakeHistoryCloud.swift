@@ -33,6 +33,16 @@ final class FakeHistoryCloud: HistoryCloud {
     /// The tokens of all requests for changes.
     private(set) var requests: [Data?] = []
     private(set) var callCount = 0
+    private(set) var downloads = 0
+    private(set) var sent: [CKRecord] = []
+    /// Runs while a download is under way.
+    var duringDownload: () async -> Void = {}
+    /// Runs once, just before changes arrive.
+    var beforeSend: () async -> Void = {}
+    /// Whether the connection breaks after changes arrived, but before the device hears about it.
+    var losesAnswers = false
+    /// The position in the log of the latest version of each record that the device fetched.
+    private var known: [String: Int] = [:]
     private var log: [Change] = []
     private let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
 
@@ -89,7 +99,8 @@ final class FakeHistoryCloud: HistoryCloud {
         let start = token.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
         let end = min(start + pageSize, log.count)
         var changes = HistoryChanges(token: Data("\(end)".utf8), isLast: end == log.count)
-        for change in log[start..<end] where change.id.zoneID == zone {
+        for (position, change) in zip(start..<end, log[start..<end]) where change.id.zoneID == zone {
+            known[change.id.recordName] = position
             switch change {
             case .saved(let record) where unreadable.contains(record.recordID.recordName):
                 changes.failure = CKError(.assetNotAvailable)
@@ -100,6 +111,42 @@ final class FakeHistoryCloud: HistoryCloud {
         await duringChanges()
         return changes
     }
+
+    func record(_ id: CKRecord.ID, onProgress: @escaping @MainActor (Double) -> Void) async throws -> CKRecord {
+        try connect()
+        downloads += 1
+        onProgress(0.5)
+        await duringDownload()
+        guard case .saved(let record) = latest(id.recordName) else { throw CKError(.unknownItem) }
+        return record
+    }
+
+    /// Like CloudKit, refuses changes to a record whose latest version the device doesn't know.
+    func send(_ records: [CKRecord], removing removed: [CKRecord.ID]) async throws -> SendResults {
+        try connect()
+        await beforeSend()
+        beforeSend = {}
+        var results = SendResults()
+        for record in records {
+            let id = record.recordID
+            let known = known[id.recordName]
+            if let position = log.lastIndex(where: { $0.id == id }), position != known {
+                results.saved[id] = .failure(CKError(.serverRecordChanged))
+            } else {
+                add(.saved(record))
+                sent.append(record)
+                results.saved[id] = .success(record)
+                if losesAnswers { throw CKError(.networkFailure) }
+            }
+        }
+        for id in removed {
+            add(.removed(id))
+            results.removed[id] = .success(())
+        }
+        return results
+    }
+
+    private func latest(_ name: String) -> Change? { log.last { $0.id.recordName == name } }
 
     private func connect() throws {
         callCount += 1

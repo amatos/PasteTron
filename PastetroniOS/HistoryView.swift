@@ -18,8 +18,14 @@ private struct HistoryList: View {
     let mirror: HistoryMirror
 
     @Query(sort: \ClipboardItem.copiedAt, order: .reverse) private var items: [ClipboardItem]
+    @State private var searchText = ""
+    /// Counts the copies, so that each one shows the message again.
+    @State private var copyCount = 0
+    @State private var isShowingCopied = false
+    @State private var errorMessage: String?
 
     var body: some View {
+        let matches = HistorySearch(searchText).matches(in: items)
         List {
             if !items.isEmpty, let problem = mirror.status.problem {
                 Label(problem, systemImage: "exclamationmark.icloud")
@@ -27,13 +33,80 @@ private struct HistoryList: View {
                     .foregroundStyle(.secondary)
                     .listRowSeparator(.hidden)
             }
-            ForEach(items) { item in
-                HistoryRow(item: item).listRowSeparator(.hidden)
+            ForEach(matches) { item in
+                Button { copy(item) } label: {
+                    HistoryRow(item: item, download: item.syncID.flatMap { mirror.progressOfDownloads[$0] })
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Copies this item")
+                .listRowSeparator(.hidden)
+                .contextMenu {
+                    Button("Copy", systemImage: "doc.on.doc") { copy(item) }
+                    Button("Remove", systemImage: "trash", role: .destructive) { remove(item) }
+                } preview: {
+                    LargePreview(item: item, mirror: mirror)
+                }
+                .swipeActions(allowsFullSwipe: false) {
+                    Button("Remove", systemImage: "trash", role: .destructive) { remove(item) }
+                }
             }
         }
         .listStyle(.plain)
-        .overlay { if items.isEmpty { EmptyHistoryView(status: mirror.status) } }
+        .searchable(text: $searchText, prompt: "Text, link, app or type")
+        .overlay {
+            if items.isEmpty {
+                EmptyHistoryView(status: mirror.status)
+            } else if matches.isEmpty {
+                ContentUnavailableView.search(text: searchText)
+            }
+        }
+        .overlay(alignment: .bottom) { if isShowingCopied { CopiedMessage() } }
+        .animation(.default, value: isShowingCopied)
+        .sensoryFeedback(.success, trigger: copyCount)
+        .task(id: copyCount) {
+            guard copyCount > 0 else { return }
+            isShowingCopied = true
+            AccessibilityNotification.Announcement(String(localized: "Copied")).post()
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { isShowingCopied = false }
+        }
+        .alert("Something Went Wrong", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        } message: {
+            Text(errorMessage ?? "")
+        }
         .refreshable { await mirror.refresh() }
+    }
+
+    private func copy(_ item: ClipboardItem) {
+        Task {
+            do {
+                try await mirror.content(of: item).write(to: .general)
+                copyCount += 1
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func remove(_ item: ClipboardItem) {
+        do {
+            try mirror.remove(item)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct CopiedMessage: View {
+    var body: some View {
+        Label("Copied", systemImage: "checkmark")
+            .font(.headline)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(.regularMaterial, in: .capsule)
+            .padding(.bottom, 24)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .accessibilityHidden(true)
     }
 }
 

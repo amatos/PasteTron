@@ -2,12 +2,14 @@ import SwiftUI
 
 @main
 struct PastetroniOSApp: App {
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
+
     var body: some Scene {
         WindowGroup { RootView() }
     }
 }
 
-/// Opens the history, and hides it whenever the app is not in front.
+/// Opens the history, and keeps it up to date while the app is in front.
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var mirror: HistoryMirror?
@@ -27,13 +29,17 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // iOS takes the picture for the app switcher after the app stops being active.
-        .overlay { if scenePhase != .active { PrivacyCover() } }
         .task(id: scenePhase) {
-            // iOS can start the app in the background while the device is locked, when the file can't be read.
-            guard scenePhase == .active else { return }
-            if mirror == nil { open() }
-            await mirror?.refreshRegularly()
+            switch scenePhase {
+            case .active:
+                // Not earlier, because iOS can start the app in the background while the device is locked,
+                // when the file can't be read.
+                if mirror == nil { open() }
+                await mirror?.refreshRegularly()
+            case .background:
+                await mirror?.sendBeforeSuspension()
+            default: break
+            }
         }
     }
 
@@ -46,15 +52,5 @@ struct RootView: View {
         } catch {
             openingError = error.localizedDescription
         }
-    }
-}
-
-private struct PrivacyCover: View {
-    var body: some View {
-        ZStack {
-            Color(.systemBackground).ignoresSafeArea()
-            Image(systemName: "clipboard").font(.largeTitle).foregroundStyle(.secondary)
-        }
-        .accessibilityHidden(true)
     }
 }
