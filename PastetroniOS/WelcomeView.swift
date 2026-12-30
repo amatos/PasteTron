@@ -28,7 +28,8 @@ struct WelcomeView: View {
                 if let method = lock.method {
                     Toggle(isOn: $isLockOn) {
                         Text(method.lockTitle)
-                        Text("Locks PasteTron as soon as you leave it. You can change this later in its settings.")
+                        Text(
+                            "Locks PasteTron as soon as you leave it. You can change this later in its settings. Either way, you confirm once that it's you before your history is downloaded.")
                     }
                 }
             }
@@ -47,6 +48,8 @@ struct WelcomeView: View {
                 .frame(maxWidth: 560)
             }
             .padding(24)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
         }
     }
 
