@@ -46,14 +46,14 @@ struct SyncSection: View {
             Button("Turn off iCloud sync, and remove iCloud data", role: .destructive, action: delete)
         } message: {
             Text(
-                "This Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Macs keep their own copies, while iPhones and iPads erase theirs."
+                "This Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
             )
         }
         .confirmationDialog("Delete your history from iCloud?", isPresented: $isDeleting) {
             Button("Delete from iCloud", role: .destructive, action: delete)
         } message: {
             Text(
-                "This turns sync off on all your devices. Macs keep their own copies of the history, while iPhones and iPads erase theirs. You can't undo this."
+                "This turns sync off on all your devices. Mac computers keep their own copies of the history, while iPhone and iPad devices erase theirs. You can't undo this."
             )
         }
     }
