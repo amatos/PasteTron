@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// An sRGB color with components from 0 to 1.
-struct RGBColor: Equatable {
+nonisolated struct RGBColor: Equatable {
     static let neutral = RGBColor(red: 0.45, green: 0.45, blue: 0.45)
 
     var red: Double
@@ -23,7 +23,7 @@ struct RGBColor: Equatable {
 }
 
 /// How a color is stored in iCloud, as `0xRRGGBB`.
-extension RGBColor {
+nonisolated extension RGBColor {
     init(hex: Int) {
         func component(_ shift: Int) -> Double { Double((hex >> shift) & 0xFF) / 255 }
         self.init(red: component(16), green: component(8), blue: component(0))
