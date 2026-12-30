@@ -30,7 +30,7 @@ struct SettingsView: View {
                             Button("Delete from iCloud", role: .destructive, action: delete)
                         } message: {
                             Text(
-                                "This turns sync off on all your devices. Macs keep their own copies of the history, while iPhones and iPads erase theirs. Entries that no Mac has fetched yet are lost. You can't undo this."
+                                "This turns sync off on all your devices. Mac computers keep their own copies of the history, while iPhone and iPad devices erase theirs. Entries that no Mac has fetched yet are lost. You can't undo this."
                             )
                         }
                     if isDeleting { ProgressView() }

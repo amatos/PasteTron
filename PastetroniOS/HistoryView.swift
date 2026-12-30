@@ -159,7 +159,7 @@ struct EmptyHistoryView: View {
         case .upToDate:
             ContentUnavailableView(
                 "No Clipboard Items", systemImage: "clipboard",
-                description: Text("What you copy on your Macs appears here."))
+                description: Text("What you copy on your Mac computers appears here."))
         case .noAccount:
             ContentUnavailableView(
                 "No Access to iCloud", systemImage: "icloud.slash",
@@ -169,7 +169,7 @@ struct EmptyHistoryView: View {
             ContentUnavailableView(
                 "Sync Is Off", systemImage: "arrow.triangle.2.circlepath",
                 description: Text(
-                    "None of your Macs syncs its history. Turn on iCloud sync in the settings of PasteTron on a Mac that uses the same iCloud account."))
+                    "None of your Mac computers syncs its history. Turn on iCloud sync in the settings of PasteTron on a Mac that uses the same iCloud account."))
         case .noConnection:
             ContentUnavailableView(
                 "No Connection", systemImage: "wifi.slash",
