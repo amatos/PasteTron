@@ -14,6 +14,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var mirror: HistoryMirror?
     @State private var lock: AppLock?
+    @State private var draft = EntryDraft()
     @State private var openingError: String?
 
     var body: some View {
@@ -26,7 +27,7 @@ struct RootView: View {
                 } else if lock.isLocked {
                     LockView(lock: lock)
                 } else {
-                    HistoryView(mirror: mirror, lock: lock)
+                    HistoryView(mirror: mirror, lock: lock, draft: draft)
                 }
             } else if let openingError {
                 ContentUnavailableView(

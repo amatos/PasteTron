@@ -4,11 +4,8 @@ import UniformTypeIdentifiers
 /// Adds an entry by writing or pasting it.
 struct AddEntryView: View {
     let mirror: HistoryMirror
+    @Bindable var draft: EntryDraft
 
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    /// Formatted text or an image, which can't be edited here.
-    @State private var pasted: CapturedContent?
     @State private var image: UIImage?
     @State private var isWorking = false
     @State private var errorMessage: String?
@@ -18,11 +15,11 @@ struct AddEntryView: View {
         NavigationStack {
             Form {
                 Section {
-                    if let pasted {
+                    if let pasted = draft.pasted {
                         preview(of: pasted)
-                        Button("Clear", role: .destructive) { self.pasted = nil }
+                        Button("Clear", role: .destructive) { draft.pasted = nil }
                     } else {
-                        TextEditor(text: $text)
+                        TextEditor(text: $draft.text)
                             .frame(minHeight: 160)
                             .focused($isEditing)
                             .accessibilityLabel("Text of the entry")
@@ -41,16 +38,15 @@ struct AddEntryView: View {
             .navigationTitle("Add Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { draft.isOpen = false } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add", action: add).disabled(content == nil || isWorking || !mirror.hasHistory)
+                    Button("Add", action: add).disabled(draft.content == nil || isWorking || !mirror.hasHistory)
                 }
             }
             .onAppear { isEditing = true }
+            .task { await loadImage() }
         }
     }
-
-    private var content: CapturedContent? { pasted ?? CapturedContent(writtenText: text) }
 
     @ViewBuilder private func preview(of content: CapturedContent) -> some View {
         if content.image != nil {
@@ -76,25 +72,23 @@ struct AddEntryView: View {
 
     private func paste(_ providers: [NSItemProvider]) {
         run {
-            let content = try await CapturedContent(pasting: providers)
-            if let written = CapturedContent(writtenText: content.text), written == content {
-                pasted = nil
-                text = content.text
-            } else {
-                pasted = content
-                image = nil
-                if let data = content.image?.data {
-                    image = await Thumbnail.make(from: data).map { UIImage(cgImage: $0.image) }
-                }
-            }
+            draft.paste(try await CapturedContent(pasting: providers))
+            image = nil
+            await loadImage()
         }
     }
 
+    private func loadImage() async {
+        guard let data = draft.pasted?.image?.data else { return }
+        image = await Thumbnail.make(from: data).map { UIImage(cgImage: $0.image) }
+    }
+
     private func add() {
-        guard let content else { return }
+        guard let content = draft.content else { return }
         run {
             try await mirror.add(content)
-            dismiss()
+            // This view can be gone, if the app was locked in the meantime.
+            draft.isOpen = false
         }
     }
 

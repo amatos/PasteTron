@@ -253,6 +253,21 @@ struct EntryTests {
         #expect(CapturedContent(writtenText: "https://example.com")?.urlString == "https://example.com")
     }
 
+    @Test func theDraftStaysUntilItIsClosed() {
+        let draft = EntryDraft()
+        draft.isOpen = true
+        #expect(draft.content == nil)
+        draft.paste(CapturedContent(text: "https://example.com", urlString: "https://example.com"))
+        #expect(draft.text == "https://example.com")
+        #expect(draft.pasted == nil)
+        let rich = CapturedContent(text: "rich", rtf: Data("rtf".utf8))
+        draft.paste(rich)
+        #expect(draft.content == rich)
+        draft.isOpen = false
+        #expect(draft.content == nil)
+        #expect(draft.text.isEmpty)
+    }
+
     // MARK: Deleting from iCloud
 
     @Test func deletingTurnsSyncOffFirst() async throws {
