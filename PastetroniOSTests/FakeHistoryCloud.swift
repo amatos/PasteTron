@@ -1,0 +1,120 @@
+import CloudKit
+import Foundation
+
+@testable import PastetroniOS
+
+/// Stands in for iCloud and the Macs that sync with it. Like CloudKit, it answers with only the fields
+/// that were asked for, and with what changed since a token.
+@MainActor
+final class FakeHistoryCloud: HistoryCloud {
+    private enum Change {
+        case saved(CKRecord)
+        case removed(CKRecord.ID)
+
+        var id: CKRecord.ID {
+            switch self {
+            case .saved(let record): record.recordID
+            case .removed(let id): id
+            }
+        }
+    }
+
+    var accountID: String? = "account"
+    var accountError: (any Error)?
+    var state: CloudState? = CloudState(historyID: UUID(), limits: HistoryLimits(days: 1, size: 250_000_000))
+    var isOffline = false
+    /// Items that can't be read right now.
+    var unreadable: Set<String> = []
+    /// Thrown once by the next request for changes.
+    var changesError: CKError?
+    var pageSize = 100
+    /// Runs while an answer with changes is on its way.
+    var duringChanges: () async -> Void = {}
+    /// The tokens of all requests for changes.
+    private(set) var requests: [Data?] = []
+    private(set) var callCount = 0
+    private var log: [Change] = []
+    private let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+
+    isolated deinit { try? FileManager.default.removeItem(at: folder) }
+
+    var zone: CKRecordZone.ID { HistoryRecord.zoneID(of: state!.historyID) }
+
+    // MARK: What the Macs do
+
+    func save(_ item: ClipboardItem) throws {
+        let id = CKRecord.ID(recordName: item.syncID!, zoneID: zone)
+        save(try HistoryRecord.record(for: item, id: id, folder: folder))
+    }
+
+    func save(_ record: CKRecord) { add(.saved(record)) }
+
+    func delete(_ item: ClipboardItem) {
+        let id = CKRecord.ID(recordName: item.syncID!, zoneID: zone)
+        let deletion = ItemDeletion(syncID: item.syncID!, date: .now, cloudRecord: nil)
+        add(.saved(HistoryRecord.record(for: deletion, id: id)))
+    }
+
+    func removeRecord(of item: ClipboardItem) { add(.removed(CKRecord.ID(recordName: item.syncID!, zoneID: zone))) }
+
+    /// Forgets the item without a trace, as when a token is too old to tell what was removed.
+    func forget(_ item: ClipboardItem) { log.removeAll { $0.id.recordName == item.syncID } }
+
+    private func add(_ change: Change) {
+        // CloudKit reports only the latest change of each record. The log keeps its length, because tokens
+        // are positions in it.
+        log.append(change)
+    }
+
+    // MARK: HistoryCloud
+
+    func account() async throws -> String? {
+        try connect()
+        if let accountError { throw accountError }
+        return accountID
+    }
+
+    func loadState() async throws -> CloudState? {
+        try connect()
+        return state
+    }
+
+    func changes(in zone: CKRecordZone.ID, since token: Data?) async throws -> HistoryChanges {
+        try connect()
+        requests.append(token)
+        if let error = changesError {
+            changesError = nil
+            throw error
+        }
+        let start = token.flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0
+        let end = min(start + pageSize, log.count)
+        var changes = HistoryChanges(token: Data("\(end)".utf8), isLast: end == log.count)
+        for change in log[start..<end] where change.id.zoneID == zone {
+            switch change {
+            case .saved(let record) where unreadable.contains(record.recordID.recordName):
+                changes.failure = CKError(.assetNotAvailable)
+            case .saved(let record): changes.records.append(partial(record))
+            case .removed(let id): changes.removed.append(id)
+            }
+        }
+        await duringChanges()
+        return changes
+    }
+
+    private func connect() throws {
+        callCount += 1
+        if isOffline { throw CKError(.networkUnavailable) }
+    }
+
+    private func partial(_ record: CKRecord) -> CKRecord {
+        let copy = CKRecord(recordType: record.recordType, recordID: record.recordID)
+        for key in HistoryRecord.keysWithoutLargeContent {
+            if let file = record[key] as? CKAsset {
+                copy[key] = file
+            } else {
+                copy.encryptedValues[key] = record.encryptedValues[key]
+            }
+        }
+        return copy
+    }
+}
