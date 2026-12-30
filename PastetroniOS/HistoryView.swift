@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HistoryView: View {
     let mirror: HistoryMirror
+    let lock: AppLock
 
     @State private var isAdding = false
     @State private var isShowingSettings = false
@@ -24,7 +25,7 @@ struct HistoryView: View {
         }
         .modelContainer(mirror.container)
         .sheet(isPresented: $isAdding) { AddEntryView(mirror: mirror) }
-        .sheet(isPresented: $isShowingSettings) { SettingsView(mirror: mirror) }
+        .sheet(isPresented: $isShowingSettings) { SettingsView(mirror: mirror, lock: lock) }
         .alert(
             "Entries Were Lost",
             isPresented: Binding(get: { mirror.lostEntryCount > 0 }, set: { if !$0 { mirror.forgetLostEntries() } })

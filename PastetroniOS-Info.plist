@@ -4,6 +4,8 @@
 <dict>
 	<key>CloudContainerIdentifier</key>
 	<string>$(ICLOUD_CONTAINER_IDENTIFIER)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>PasteTron uses Face ID to make sure that only you can open your clipboard history.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

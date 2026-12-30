@@ -16,6 +16,8 @@ final class MirrorProgress {
     var deletionID: UUID?
     /// How many entries were erased before they were sent, until the user has seen it.
     var lostEntryCount: Int = 0
+    /// Whether the user turned the app lock on.
+    var isLockOn: Bool = false
 
     init() {}
 

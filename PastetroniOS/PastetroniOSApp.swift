@@ -13,15 +13,20 @@ struct PastetroniOSApp: App {
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var mirror: HistoryMirror?
+    @State private var lock: AppLock?
     @State private var openingError: String?
 
     var body: some View {
         Group {
-            if let mirror {
-                if mirror.hasStarted {
-                    HistoryView(mirror: mirror)
+            if let mirror, let lock {
+                if lock.method == nil {
+                    PasscodeNeededView()
+                } else if !mirror.hasStarted {
+                    WelcomeView(mirror: mirror, lock: lock)
+                } else if lock.isLocked {
+                    LockView(lock: lock)
                 } else {
-                    WelcomeView(mirror: mirror)
+                    HistoryView(mirror: mirror, lock: lock)
                 }
             } else if let openingError {
                 ContentUnavailableView(
@@ -35,8 +40,11 @@ struct RootView: View {
                 // Not earlier, because iOS can start the app in the background while the device is locked,
                 // when the file can't be read.
                 if mirror == nil { open() }
-                await mirror?.refreshRegularly()
+                lock?.updateMethod()
+                // Without a passcode, iOS doesn't protect what would be downloaded.
+                if lock?.method != nil { await mirror?.refreshRegularly() }
             case .background:
+                lock?.lock()
                 await mirror?.sendBeforeSuspension()
             default: break
             }
@@ -45,9 +53,11 @@ struct RootView: View {
 
     private func open() {
         do {
-            mirror = try HistoryMirror(
+            let mirror = try HistoryMirror(
                 container: MirrorDatabase.open(),
                 cloud: CloudKitHistory.containerIdentifier.map(CloudKitHistory.init))
+            lock = AppLock(mirror: mirror)
+            self.mirror = mirror
             openingError = nil
         } catch {
             openingError = error.localizedDescription

@@ -29,6 +29,8 @@ final class HistoryMirror {
     private(set) var isDeletionPending = false
     /// How many entries were erased before they were sent.
     private(set) var lostEntryCount = 0
+    /// Whether the user turned the app lock on.
+    private(set) var isLockOn = false
     /// Set while the user deletes the history from iCloud.
     @ObservationIgnored var deletionTask: Task<Void, any Error>?
 
@@ -56,9 +58,11 @@ final class HistoryMirror {
     }
 
     /// The user agreed to store a copy on this device.
-    func start() throws {
+    func start(withLock isLockOn: Bool = false) throws {
         guard !hasStarted else { return }
-        context.insert(MirrorProgress())
+        let progress = MirrorProgress()
+        progress.isLockOn = isLockOn
+        context.insert(progress)
         try save()
         hasStarted = true
     }
@@ -322,6 +326,17 @@ final class HistoryMirror {
         if self.hasHistory != hasHistory { self.hasHistory = hasHistory }
         if isDeletionPending != isPending { isDeletionPending = isPending }
         if lostEntryCount != lost { lostEntryCount = lost }
+        if isLockOn != (progress?.isLockOn ?? false) { isLockOn.toggle() }
+    }
+
+    func setLock(_ isOn: Bool) throws {
+        do {
+            try progress().isLockOn = isOn
+            try save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     /// The user has seen how many entries were lost.

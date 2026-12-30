@@ -3,8 +3,10 @@ import SwiftUI
 /// The first-run explanation. Nothing is downloaded before the user agrees.
 struct WelcomeView: View {
     let mirror: HistoryMirror
+    let lock: AppLock
 
     @State private var error: String?
+    @State private var isLockOn = false
 
     var body: some View {
         ScrollView {
@@ -19,6 +21,12 @@ struct WelcomeView: View {
                 point(
                     "If the history is deleted from iCloud, or PasteTron can't use iCloud any more, the copy is erased.",
                     systemImage: "trash")
+                if let method = lock.method {
+                    Toggle(isOn: $isLockOn) {
+                        Text(method.lockTitle)
+                        Text("Locks PasteTron as soon as you leave it. You can change this later in its settings.")
+                    }
+                }
             }
             .frame(maxWidth: 560)
             .padding(24)
@@ -26,7 +34,7 @@ struct WelcomeView: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack {
-                if let error { Text(error).foregroundStyle(.red) }
+                if let error = error ?? lock.errorMessage { Text(error).foregroundStyle(.red) }
                 Button(action: start) {
                     Text("Download History").frame(maxWidth: .infinity)
                 }
@@ -49,11 +57,14 @@ struct WelcomeView: View {
     }
 
     private func start() {
-        do {
-            try mirror.start()
-            Task { await mirror.refresh() }
-        } catch {
-            self.error = error.localizedDescription
+        error = nil
+        Task {
+            do {
+                try await lock.startMirror(withLock: isLockOn)
+                await mirror.refresh()
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 }
