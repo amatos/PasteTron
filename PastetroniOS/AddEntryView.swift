@@ -19,7 +19,7 @@ struct AddEntryView: View {
                         Button("Clear", role: .destructive) { draft.pasted = nil }
                     } else {
                         EntryTextEditor(text: $draft.text, onPaste: paste)
-                            .frame(minHeight: 160)
+                            .frame(minHeight: 120)
                             .overlay(alignment: .topLeading) {
                                 if draft.text.isEmpty {
                                     Text("Write or paste something")
@@ -33,17 +33,21 @@ struct AddEntryView: View {
                 }
                 Section {
                     VStack(spacing: 12) {
+                        Text("Type or paste above. To keep the formatting, use this button:")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                         // iOS draws this button itself, so it doesn't ask for permission each time.
                         PasteButton(supportedContentTypes: CapturedContent.pastedTypes) { paste($0) }
                             .buttonBorderShape(.capsule)
                             .controlSize(.large)
                         if isWorking { ProgressView() }
                         if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
-                        Text("Paste text, links or images that you copied. The entry appears on all your devices.")
+                        Text("The entry appears on all your devices.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                     .multilineTextAlignment(.center)
+                    .padding(.horizontal)
                     .frame(maxWidth: .infinity)
                     // Without the white row, the button doesn't look like a part of the form.
                     .listRowBackground(Color.clear)
