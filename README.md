@@ -90,7 +90,7 @@ The notarized app is in `build/Pastetron.zip`. `make package` does the same with
 
 ### Build number
 
-The Makefile sets the build number to the date and time in UTC, such as `20261230.0021`. Builds made directly in Xcode show the number in the project instead.
+The Makefile sets the build number to the date and time in UTC, such as `20261230.002145`. Builds made directly in Xcode show the number in the project instead.
 
 ### Other commands
 
