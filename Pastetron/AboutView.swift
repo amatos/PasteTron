@@ -2,21 +2,9 @@ import SwiftUI
 
 /// Credits, the licenses of third-party libraries, and the trademark notice.
 struct AboutView: View {
-    /// The README shows the same text.
-    static let trademarkNotice =
-        "Other product and company names mentioned in PasteTron may be trademarks of their respective owners. PasteTron is an independent app, with no affiliation with or endorsement from them."
-
     /// Every library the app uses must be listed in this file, with its license.
     static let thirdPartyLicenses = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-
-    /// The version and build number, in the format of the standard macOS About panel.
-    static func version(from info: [String: Any]?) -> String? {
-        guard let version = info?["CFBundleShortVersionString"] as? String,
-            let build = info?["CFBundleVersion"] as? String
-        else { return nil }
-        return "Version \(version) (\(build))"
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -27,11 +15,11 @@ struct AboutView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("PasteTron").font(.title.bold())
-                    if let version = Self.version(from: Bundle.main.infoDictionary) {
+                    if let version = AppInfo.version() {
                         Text(version).foregroundStyle(.secondary).textSelection(.enabled)
                     }
-                    Text("By Alberth Matos")
-                    Text("Copyright © 2026 Alberth Matos").foregroundStyle(.secondary)
+                    Text(AppInfo.author)
+                    Text(AppInfo.copyright).foregroundStyle(.secondary)
                 }
             }
             if let licenses = Self.thirdPartyLicenses {
@@ -47,7 +35,7 @@ struct AboutView: View {
                 }
             }
             section("Trademarks") {
-                Text(Self.trademarkNotice).textSelection(.enabled)
+                Text(AppInfo.trademarkNotice).textSelection(.enabled)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
