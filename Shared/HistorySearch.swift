@@ -16,9 +16,9 @@ struct HistorySearch {
     func matches(in items: [ClipboardItem]) -> [ClipboardItem] {
         guard !query.isEmpty else { return items }
         // Looking up an app is slow if it is not installed, so each one is looked up only once.
-        let apps = Set(items.compactMap(\.sourceApp)).filter { installedAppName($0).map(contains) ?? false }
+        let installedApps = Set(items.compactMap(\.sourceApp)).reduce(into: [:]) { $0[$1] = installedAppName($1) }
         return items.filter { item in
-            item.sourceApp.map(apps.contains) ?? false
+            (item.sourceApp.flatMap { installedApps[$0] } ?? item.sourceAppName).map(contains) ?? false
                 || isTypeName(item.typeName)
                 || contains(item.text)
                 || item.urlString.map(contains) ?? false

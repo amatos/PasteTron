@@ -22,12 +22,15 @@ final class HistoryStore {
 
     /// Adds an entry. If history already has identical content, that entry moves to the top instead.
     func add(_ content: CapturedContent, from sourceApp: String? = nil, at date: Date = .now) {
+        let source = sourceApp.map(SourceApp.source)
         if let item = merge(duplicates(of: content)) {
             item.copiedAt = date
-            item.sourceApp = sourceApp
+            item.source = source
             item.needsUpload = true
         } else {
-            context.insert(ClipboardItem(content: content, sourceApp: sourceApp, copiedAt: date))
+            let item = ClipboardItem(content: content, sourceApp: sourceApp, copiedAt: date)
+            item.source = source
+            context.insert(item)
         }
         save()
         enforceLimits()
@@ -96,7 +99,7 @@ final class HistoryStore {
         else { return nil }
         if latest != kept {
             kept.copiedAt = latest.copiedAt
-            kept.sourceApp = latest.sourceApp
+            kept.source = latest.source
             kept.needsUpload = true
         }
         duplicates.filter { $0 != kept }.forEach { delete($0, at: $0.copiedAt) }

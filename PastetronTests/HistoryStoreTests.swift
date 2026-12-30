@@ -75,6 +75,20 @@ struct HistoryStoreTests {
         #expect(items.first?.sourceApp == "com.example.two")
     }
 
+    @Test func storesTheNameAndColorOfTheLatestSourceApp() throws {
+        let environment = try TestEnvironment()
+        let finder = try #require(SourceApp.find("com.apple.finder"))
+        environment.store.add(CapturedContent(text: "a"), from: "com.apple.finder", at: .now - 60)
+        #expect(
+            try environment.items().first?.source
+                == ItemSource(app: "com.apple.finder", name: "Finder", color: finder.color.hex))
+        environment.store.add(CapturedContent(text: "a"), from: "com.example.missing")
+        #expect(try environment.items().map(\.source) == [ItemSource(app: "com.example.missing")])
+        environment.store.add(CapturedContent(text: "a"))
+        #expect(try environment.items().map(\.source) == [nil])
+        #expect(try environment.items().first?.sourceAppName == nil)
+    }
+
     @Test func similarContentIsNotADuplicate() throws {
         let environment = try TestEnvironment()
         let contents = [
@@ -100,6 +114,8 @@ struct HistoryStoreTests {
                 content: CapturedContent(text: "same"), sourceApp: "app \(id)",
                 copiedAt: index == latest ? now : now.addingTimeInterval(-60))
             item.syncID = id
+            item.sourceAppName = "Name \(id)"
+            item.sourceAppColor = index
             context.insert(item)
         }
         environment.store.add(CapturedContent(text: "SAME"), at: now.addingTimeInterval(-90))
@@ -108,7 +124,8 @@ struct HistoryStoreTests {
         #expect(items.map(\.text) == ["same", "SAME"])
         #expect(items.first?.syncID == "A")
         #expect(items.first?.copiedAt == now)
-        #expect(items.first?.sourceApp == ["app A", "app B"][latest])
+        let id = ["A", "B"][latest]
+        #expect(items.first?.source == ItemSource(app: "app \(id)", name: "Name \(id)", color: latest))
     }
 
     @Test func duplicatesDoNotPushOutOtherItemsWhileSyncing() async throws {

@@ -213,7 +213,7 @@ private struct HistoryRow: View {
 
     private var header: some View {
         let app = item.sourceApp.flatMap(SourceApp.find)
-        let background = app?.color ?? .neutral
+        let background = app?.color ?? item.sourceAppColor.map(RGBColor.init(hex:)) ?? .neutral
         return HStack(spacing: 6) {
             Text(item.typeName).fontWeight(.semibold)
             Text(item.copiedAt, format: .relative(presentation: .named))
@@ -228,6 +228,11 @@ private struct HistoryRow: View {
                     .resizable()
                     .frame(width: 18, height: 18)
                     .accessibilityLabel("From \(app.name)")
+            } else if let name = item.sourceAppName {
+                // The app is not installed on this Mac. A long name must not push the other parts out.
+                Text(name)
+                    .layoutPriority(-1)
+                    .accessibilityLabel("From \(name)")
             }
         }
         .font(.caption)

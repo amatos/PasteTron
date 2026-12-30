@@ -10,20 +10,6 @@ struct ImageTests {
 
     init() throws { environment = try TestEnvironment() }
 
-    private func image(_ type: UTType, width: Int = 40, height: Int = 20) throws -> Data {
-        let context = try #require(
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
-        context.setFillColor(NSColor.systemRed.cgColor)
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        let data = NSMutableData()
-        let destination = try #require(CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
-        #expect(CGImageDestinationFinalize(destination))
-        return data as Data
-    }
-
     private func capture(_ values: [NSPasteboard.PasteboardType: Data]) -> CapturedContent? {
         let item = NSPasteboardItem()
         for (type, value) in values { item.setData(value, forType: type) }
@@ -87,5 +73,37 @@ struct ImageTests {
         #expect(thumbnail.height == 1000)
         #expect(thumbnail.image.width == Thumbnail.maximumPixelSize)
         #expect(await Thumbnail.make(from: Data("not an image".utf8)) == nil)
+    }
+
+    @Test func previewIsSmallAndKeepsTransparency() async throws {
+        let data = try image(.png, width: 2000, height: 1000, pattern: .halfTransparent)
+        let thumbnail = try #require(await Thumbnail.make(from: data))
+        let preview = try #require(await thumbnail.preview())
+        #expect(preview.count <= Thumbnail.maximumPreviewSize)
+        let source = try #require(CGImageSourceCreateWithData(preview as CFData, nil))
+        #expect(CGImageSourceGetType(source) == "public.heic" as CFString)
+        let bitmap = NSBitmapImageRep(cgImage: try #require(CGImageSourceCreateImageAtIndex(source, 0, nil)))
+        #expect(bitmap.pixelsWide == 480 && bitmap.pixelsHigh == 240)
+        #expect(try #require(bitmap.colorAt(x: 40, y: 120)).alphaComponent > 0.95)
+        #expect(try #require(bitmap.colorAt(x: 440, y: 120)).alphaComponent < 0.05)
+    }
+
+    @Test func previewOfADetailedImageIsReduced() async throws {
+        let data = try image(.png, width: 960, height: 960, pattern: .noise)
+        let thumbnail = try #require(await Thumbnail.make(from: data))
+        let preview = try #require(await thumbnail.preview())
+        #expect(preview.count <= Thumbnail.maximumPreviewSize)
+    }
+
+    @Test func smallImagesAreNotEnlarged() async throws {
+        let thumbnail = try #require(await Thumbnail.make(from: try image(.png)))
+        let preview = try #require(await thumbnail.preview())
+        #expect(NSBitmapImageRep(data: preview)?.pixelsWide == 40)
+    }
+
+    @Test func dimensionsFollowTheOrientation() async throws {
+        let sideways = try image(.jpeg, width: 40, height: 20, orientation: 6)
+        let thumbnail = try #require(await Thumbnail.make(from: sideways))
+        #expect(thumbnail.width == 20 && thumbnail.height == 40)
     }
 }

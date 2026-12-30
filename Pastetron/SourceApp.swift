@@ -7,6 +7,12 @@ struct SourceApp {
     let icon: NSImage
     let color: RGBColor
 
+    /// What is stored with a copy from the app, for devices that don't have it.
+    static func source(_ bundleID: String) -> ItemSource {
+        let app = find(bundleID)
+        return ItemSource(app: bundleID, name: app?.name, color: app?.color.hex)
+    }
+
     /// Finding an icon's color takes a moment, and the same few apps fill most of the list.
     private static var cache: [String: SourceApp] = [:]
 
