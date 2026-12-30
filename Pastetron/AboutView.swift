@@ -4,7 +4,7 @@ import SwiftUI
 struct AboutView: View {
     /// The README shows the same text.
     static let trademarkNotice =
-        "1Password and all other product names and trademarks mentioned are the property of their respective owners. They are mentioned for identification only. PasteTron is not affiliated with, endorsed by or sponsored by their owners."
+        "Other product and company names mentioned in PasteTron may be trademarks of their respective owners. PasteTron is an independent app, with no affiliation with or endorsement from them."
 
     /// Every library the app uses must be listed in this file, with its license.
     static let thirdPartyLicenses = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt")

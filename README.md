@@ -118,4 +118,4 @@ The PasteTron license does not cover the PasteTron name or icon. If you distribu
 
 ## Trademarks
 
-1Password and all other product names and trademarks mentioned are the property of their respective owners. They are mentioned for identification only. PasteTron is not affiliated with, endorsed by or sponsored by their owners.
+Other product and company names mentioned in PasteTron may be trademarks of their respective owners. PasteTron is an independent app, with no affiliation with or endorsement from them.
