@@ -108,6 +108,19 @@ The Makefile sets the build number to the date and time in UTC, such as `2026123
 
 All folders are synchronized with the Xcode project, so files added on disk join the matching target automatically.
 
+## Continuous integration
+
+Each pull request builds and tests only the apps that it affects, and the two apps run in parallel:
+
+| Changed files | Mac app | iOS app |
+|---|---|---|
+| `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `ExportOptions.plist` | Yes | No |
+| `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
+| Markdown files in the top folder, `LICENSE` | No | No |
+| Anything else, such as `Shared/` or the Xcode project | Yes | Yes |
+
+The `Build and test` check sums up the result, and `main` requires it. The filters are in `.github/workflows/ci.yml`. If one app starts to use files from a folder that its filter ignores, update the filter.
+
 ## Contributing
 
 PasteTron is built around my own preferences for what a clipboard manager should do. Input is welcome, whether as suggestions, ideas, thoughts or pull requests.
