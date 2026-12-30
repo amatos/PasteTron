@@ -193,6 +193,19 @@ struct SyncControllerTests {
         #expect(try mac.texts() == ["text"])
     }
 
+    @Test func losingAccessOrChangingTheAccountKeepsHistoryAndSaysWhy() async throws {
+        for (event, reason) in [(SyncEvent.accessLost, "can't use iCloud"), (.accountChanged, "account changed")] {
+            let mac = try FakeMac()
+            mac.copy("text")
+            try await mac.sync.turnOn(limits: month)
+            mac.cloud.accountEvent = event
+            await mac.check()
+            #expect(!mac.sync.isOn)
+            #expect(mac.sync.message?.contains(reason) == true)
+            #expect(try mac.texts() == ["text"])
+        }
+    }
+
     @Test func syncContinuesAfterARestart() async throws {
         let mac = try FakeMac()
         let other = try FakeMac(cloud: mac.cloud)

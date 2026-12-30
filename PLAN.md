@@ -106,7 +106,8 @@ plan is finalized.
       ([issue #26](https://github.com/amatos/Pastetron/issues/26)).
     - If the user deletes Pastetron's data in System Settings, or resets the encrypted data in iCloud, each
       Mac turns sync off and deletes its local history too. Apple requires this.
-    - If the user signs out of iCloud or switches accounts, sync turns off and the Mac keeps its history.
+    - If the user signs out of iCloud, switches accounts, or turns iCloud off for Pastetron in System Settings,
+      sync turns off and the Mac keeps its history.
     - For each item, the latest change wins. A deletion wins unless the item was copied again afterwards.
       When Pastetron removes an item by itself, because of a limit or a duplicate, any newer copy wins.
     - A setting controls whether Universal Clipboard copies, made on another device, are recorded. It
@@ -168,14 +169,13 @@ plan is finalized.
 
 ## Checks before the v0.6.1 release
 
-These need a production-signed build, because System Settings had no effect on the data of development
-builds. They come after the schema is deployed, and before the release is public.
+Checked by hand on 2026-12-29 with the production-signed build 20261230.0038, on a Mac and a virtual Mac:
 
-- [ ] Deleting Pastetron's data in System Settings, under iCloud storage, turns sync off and deletes the
-      history on every synced Mac. A Mac with sync turned off keeps its history.
-- [ ] Turning Pastetron off in the iCloud section of System Settings stops syncing. In a development build it
-      did not, and macOS still reported iCloud as available. If that is also the case in production, the
-      README must say that only the switch in Pastetron's settings stops syncing.
+- [x] History syncs in both directions through the production iCloud environment.
+- [x] Deleting Pastetron's data in System Settings, under iCloud storage, turns sync off and deletes the
+      history on the synced Mac. The Mac with sync turned off kept its history.
+- [x] Turning Pastetron off in the iCloud section of System Settings turns sync off. In development builds the
+      switch has no effect.
 
 ## Constraints
 
