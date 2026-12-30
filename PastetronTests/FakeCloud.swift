@@ -25,6 +25,8 @@ final class FakeCloud: CloudStore {
     var zones: [CKRecordZone.ID: Zone] = [:]
     /// Why a zone is gone, if not because Pastetron deleted it.
     var deletionReason = SyncEvent.Deletion.byPastetron
+    /// What the engine reports about the account at the next fetch.
+    var accountEvent: SyncEvent?
     /// What was changed, in order.
     private(set) var log: [String] = []
     private(set) var fetchCount = 0
@@ -141,6 +143,10 @@ private final class FakeEngine: SyncEngine {
         try cloud.connect()
         cloud.countFetch()
         guard !isStopped else { return }
+        if let event = cloud.accountEvent {
+            onEvent(event)
+            return
+        }
         guard let zone = cloud.zones[history.zoneID] else {
             onEvent(.historyDeleted(cloud.deletionReason))
             return

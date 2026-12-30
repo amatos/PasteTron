@@ -15,6 +15,9 @@ enum SyncEvent {
     /// An upload has to wait for the connection.
     case disconnected
     case historyDeleted(Deletion)
+    /// The user signed out of iCloud, or turned it off for Pastetron. The engine can't tell which.
+    case accessLost
+    /// The user signed in to another iCloud account.
     case accountChanged
 }
 
@@ -102,8 +105,9 @@ final class CloudSyncEngine: SyncEngine, CKSyncEngineDelegate {
             switch change.changeType {
             // Also happens when the engine starts for the first time.
             case .signIn: break
-            case .signOut, .switchAccounts: onEvent(.accountChanged)
-            @unknown default: onEvent(.accountChanged)
+            case .signOut: onEvent(.accessLost)
+            case .switchAccounts: onEvent(.accountChanged)
+            @unknown default: onEvent(.accessLost)
             }
         case .fetchedDatabaseChanges(let changes):
             guard let deletion = changes.deletions.first(where: { $0.zoneID == history.zoneID }) else { return }

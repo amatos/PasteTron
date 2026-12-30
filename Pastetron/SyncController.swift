@@ -214,6 +214,12 @@ final class SyncController {
                         "Pastetron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, and this Mac deleted its history too."
                 ))
             store.removeAll()
+        case .accessLost:
+            stop(
+                because: String(
+                    localized:
+                        "Sync was turned off because Pastetron can't use iCloud. Check in System Settings that you are signed in, and that iCloud is turned on for Pastetron. This Mac kept its history."
+                ))
         case .accountChanged:
             stop(
                 because: String(
