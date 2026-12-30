@@ -74,6 +74,8 @@ final class ClipboardItem {
     var typeName: String {
         if imageType != nil { return String(localized: "Image") }
         if urlString != nil { return String(localized: "Link") }
-        return rtf != nil || html != nil ? String(localized: "Rich Text") : String(localized: "Text")
+        // An iPhone may not have downloaded the formatting yet.
+        let isFormatted = rtf != nil || html != nil || size > text.utf8.count
+        return isFormatted ? String(localized: "Rich Text") : String(localized: "Text")
     }
 }

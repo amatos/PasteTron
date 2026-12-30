@@ -47,7 +47,8 @@ struct HistoryRecordTests {
         #expect(HistoryRecord.change(in: record) == .copied(item.copiedAt, source: item.source))
         #expect(
             HistoryRecord.details(of: record)
-                == HistoryRecord.Details(size: 5, preview: Data("preview".utf8), imageWidth: 40, imageHeight: 20))
+                == HistoryRecord.Details(
+                    imageType: "public.png", size: 5, preview: Data("preview".utf8), imageWidth: 40, imageHeight: 20))
         let names = ["sourceAppName", "sourceAppColor", "preview", "size", "imageWidth", "imageHeight"]
         #expect(Set(record.encryptedValues.allKeys()).isSuperset(of: names))
     }
@@ -62,6 +63,36 @@ struct HistoryRecordTests {
                 == .copied(Date(timeIntervalSinceReferenceDate: 1), source: ItemSource(app: "com.example.app")))
         #expect(HistoryRecord.details(of: record) == HistoryRecord.Details())
         #expect(HistoryRecord.content(of: record) == CapturedContent(text: "text"))
+    }
+
+    /// The iOS app downloads these only when they are needed.
+    @Test func largeContentCanBeLeftOut() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let large = Data(repeating: 65, count: 1_000_000)
+        let small = Data("small".utf8)
+        let text = String(repeating: "a", count: 1_000_000)
+        let contents = [
+            CapturedContent(text: text, urlString: text, rtf: large, html: large),
+            CapturedContent(text: "text", urlString: "url", rtf: small, html: small),
+            CapturedContent(image: CapturedImage(data: large, type: "public.png")),
+            CapturedContent(image: CapturedImage(data: small, type: "public.png")),
+        ]
+        var written: Set<String> = ["deletedAt"]
+        for content in contents {
+            let record = try HistoryRecord.record(for: detailedItem(content), id: id, folder: folder)
+            written.formUnion(record.allKeys() + record.encryptedValues.allKeys())
+        }
+        let wanted = HistoryRecord.keysWithoutLargeContent
+        #expect(written.subtracting(wanted) == ["image", "imageFile", "rtfFile", "htmlFile"])
+        #expect(Set(wanted).isSubset(of: written))
+        #expect(wanted.count == Set(wanted).count)
+    }
+
+    @Test func formattingThatIsMissingStillShowsInTheType() {
+        let item = ClipboardItem(content: CapturedContent(text: "text"), sourceApp: nil, copiedAt: .now)
+        #expect(item.typeName == "Text")
+        item.size = 5
+        #expect(item.typeName == "Rich Text")
     }
 
     /// Everything but the files must fit in 1 MB, and CloudKit encrypts only files by itself.
