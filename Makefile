@@ -1,6 +1,6 @@
 BUILD_DIR := build
 # The date and time in UTC, so that every build gets a higher number.
-BUILD_NUMBER := $(shell date -u +%Y%m%d.%H%M)
+BUILD_NUMBER := $(shell date -u +%Y%m%d.%H%M%S)
 XCODEBUILD := xcodebuild -project Pastetron.xcodeproj -scheme Pastetron -derivedDataPath $(BUILD_DIR) \
 	CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
 RELEASE := -configuration Release -destination 'generic/platform=macOS'

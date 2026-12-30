@@ -149,7 +149,7 @@ plan is finalized.
   - **Breaking change in v0.6.1:** the ID was `cc.matos.macOS.Pastetron` in v0.5.0, so macOS treats
     v0.6.1 as a new app. History, settings and permissions start fresh, and the old app has to be
     deleted by hand. There are no other users yet, so the release notes don't mention it.
-- The build number is the date and time of the build in UTC, as `YYYYMMDD.HHmm`. The Makefile sets it. It
+- The build number is the date and time of the build in UTC, as `YYYYMMDD.HHmmss`. The Makefile sets it. It
   must only go up, also across versions.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
   license ships with the app in `ThirdPartyLicenses.txt`.
