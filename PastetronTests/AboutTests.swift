@@ -19,8 +19,8 @@ struct AboutTests {
 
     @Test func showsTheVersionAndBuildNumber() {
         let info = ["CFBundleShortVersionString": "1.2.3", "CFBundleVersion": "45"]
-        #expect(AboutView.version(from: info) == "Version 1.2.3 (45)")
-        #expect(AboutView.version(from: Bundle.main.infoDictionary) != nil)
+        #expect(AppInfo.version(from: info) == "Version 1.2.3 (45)")
+        #expect(AppInfo.version() != nil)
     }
 
     @Test func listsThirdPartyLibrariesWithTheirLicenses() throws {
