@@ -84,23 +84,31 @@ struct CloudKitHistory: HistoryCloud {
     func record(_ id: CKRecord.ID, onProgress: @escaping @MainActor (Double) -> Void) async throws -> CKRecord {
         let operation = CKFetchRecordsOperation(recordIDs: [id])
         operation.qualityOfService = .userInitiated
-        operation.perRecordProgressBlock = { _, progress in Task { @MainActor in onProgress(progress) } }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                // Both blocks run one after the other, but only the last one always runs.
-                let answer = Mutex<Result<CKRecord, any Error>?>(nil)
-                operation.perRecordResultBlock = { _, result in answer.withLock { $0 = result } }
-                operation.fetchRecordsResultBlock = { result in
-                    if case .failure(let error) = result, (error as? CKError)?.code != .partialFailure {
-                        continuation.resume(throwing: error)
-                    } else {
-                        continuation.resume(with: answer.withLock { $0 } ?? .failure(CKError(.unknownItem)))
-                    }
-                }
+                Self.follow(operation, onProgress: onProgress) { continuation.resume(with: $0) }
                 store.database.add(operation)
             }
         } onCancel: {
             operation.cancel()
+        }
+    }
+
+    /// CloudKit calls these blocks on its own queue, so they must not belong to the main actor.
+    static func follow(
+        _ operation: CKFetchRecordsOperation, onProgress: @escaping @MainActor (Double) -> Void,
+        onResult: @escaping @Sendable (Result<CKRecord, any Error>) -> Void
+    ) {
+        operation.perRecordProgressBlock = { @Sendable _, progress in Task { @MainActor in onProgress(progress) } }
+        // The other blocks run one after the other, but only the last one always runs.
+        let answer = Mutex<Result<CKRecord, any Error>?>(nil)
+        operation.perRecordResultBlock = { @Sendable _, result in answer.withLock { $0 = result } }
+        operation.fetchRecordsResultBlock = { @Sendable result in
+            if case .failure(let error) = result, (error as? CKError)?.code != .partialFailure {
+                onResult(.failure(error))
+            } else {
+                onResult(answer.withLock { $0 } ?? .failure(CKError(.unknownItem)))
+            }
         }
     }
 
