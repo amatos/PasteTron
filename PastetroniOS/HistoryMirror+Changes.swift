@@ -84,8 +84,10 @@ extension HistoryMirror {
 
     /// Asks iOS for a little more time to send what is waiting when the user leaves the app.
     func sendBeforeSuspension() async {
-        let waiting = FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload })
-        guard hasStarted, let count = try? context.fetchCount(waiting), count > 0 else { return }
+        let deletions = FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload })
+        guard hasStarted, let entryCount = try? context.fetchCount(Self.waitingEntries),
+            let deletionCount = try? context.fetchCount(deletions), entryCount + deletionCount > 0
+        else { return }
         let sending = refreshTask()
         let time = UIApplication.shared.beginBackgroundTask { sending.cancel() }
         await sending.value

@@ -20,9 +20,17 @@ final class HistoryMirror {
         case failed(String)
     }
 
-    private(set) var status = Status.loading
+    var status = Status.loading
     /// Whether the user agreed to store a copy on this device.
     private(set) var hasStarted: Bool
+    /// Whether a Mac syncs its history, as last seen. Otherwise there is nothing to add entries to.
+    private(set) var hasHistory = false
+    /// Whether the user deleted the history from iCloud, but part of it is still there.
+    private(set) var isDeletionPending = false
+    /// How many entries were erased before they were sent.
+    private(set) var lostEntryCount = 0
+    /// Set while the user deletes the history from iCloud.
+    @ObservationIgnored var deletionTask: Task<Void, any Error>?
 
     /// How much of each item that is being downloaded has arrived, from 0 to 1.
     var progressOfDownloads: [String: Double] = [:]
@@ -30,7 +38,7 @@ final class HistoryMirror {
 
     let container: ModelContainer
     @ObservationIgnored let cloud: (any HistoryCloud)?
-    @ObservationIgnored private var refreshing: Task<Void, Never>?
+    @ObservationIgnored var refreshing: Task<Void, Never>?
     @ObservationIgnored let logger = Logger(subsystem: "Pastetron", category: "mirror")
     var context: ModelContext { container.mainContext }
 
@@ -42,6 +50,9 @@ final class HistoryMirror {
         hasStarted = try container.mainContext.fetchCount(FetchDescriptor<MirrorProgress>()) > 0
         // Before the list appears, because time has passed since the app was last open.
         try enforceLimits()
+        publishProgress()
+        // What an upload that was interrupted left behind.
+        try? FileManager.default.removeItem(at: Self.uploadFolder)
     }
 
     /// The user agreed to store a copy on this device.
@@ -92,7 +103,10 @@ final class HistoryMirror {
     }
 
     private func update() async -> Status {
+        // The answers would mix with those of the deletion.
+        if let deletionTask { _ = await deletionTask.result }
         do {
+            try Task.checkCancellation()
             try enforceLimits()
             guard let cloud else { return .failed(String(localized: "This build of PasteTron can't use iCloud.")) }
             return try await follow(cloud)
@@ -123,6 +137,15 @@ final class HistoryMirror {
 
         let state = try await cloud.loadState()
         try Task.checkCancellation()
+        if let id = progress.deletionID {
+            if state?.historyID == id {
+                try await finishDeletion(cloud)
+                try Task.checkCancellation()
+            } else {
+                progress.deletionID = nil
+                try save()
+            }
+        }
         guard let state, let limits = state.limits else {
             // History was deleted from iCloud, or never was there.
             try erase(progress)
@@ -151,7 +174,9 @@ final class HistoryMirror {
                     try save()
                     try await fetchChanges(in: zone, from: cloud, progress: progress)
                 }
-                if try await sendDeletions(in: zone, to: cloud) { break }
+                let areEntriesSent = try await sendEntries(in: zone, to: cloud)
+                let areDeletionsSent = try await sendDeletions(in: zone, to: cloud)
+                if areEntriesSent, areDeletionsSent { break }
             }
         } catch let error as CKError where [.zoneNotFound, .userDeletedZone].contains(error.code) {
             // Deleted a moment ago, or a Mac that turns sync on has not created it yet. The next
@@ -194,6 +219,9 @@ final class HistoryMirror {
                 existing.copiedAt = date
                 existing.source = source
                 existing.cloudRecord = HistoryRecord.metadata(of: record)
+                // If it is an entry from this device, iCloud has it.
+                existing.isContentInCloud = true
+                existing.needsUpload = false
                 return
             }
             if let deletion {
@@ -248,8 +276,10 @@ final class HistoryMirror {
     }
 
     /// Deletes everything from this device, because the history is gone or can't be used any more.
-    private func erase(_ progress: MirrorProgress) throws {
+    func erase(_ progress: MirrorProgress) throws {
+        progress.lostEntryCount += try context.fetchCount(Self.waitingEntries)
         try startOver(progress)
+        try context.fetch(Self.waitingEntries).forEach(context.delete)
         try context.fetch(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
         progress.historyID = nil
         progress.limits = nil
@@ -257,7 +287,8 @@ final class HistoryMirror {
 
     /// Makes the next fetch download everything again. Changes that still have to be sent are kept.
     private func startOver(_ progress: MirrorProgress) throws {
-        try context.fetch(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<ClipboardItem>(predicate: #Predicate { !$0.needsUpload }))
+            .forEach(context.delete)
         progress.changeToken = nil
         status = .loading
     }
@@ -277,5 +308,30 @@ final class HistoryMirror {
         try context.fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.syncID == id })).first
     }
 
-    func save() throws { try context.save() }
+    func save() throws {
+        try context.save()
+        publishProgress()
+    }
+
+    /// Views follow these copies, because they change only together with what was saved.
+    private func publishProgress() {
+        let progress = try? context.fetch(FetchDescriptor<MirrorProgress>()).first
+        let (hasHistory, isPending) = (progress?.historyID != nil, progress?.deletionID != nil)
+        let lost = progress?.lostEntryCount ?? 0
+        // Setting the same value again would also update the views.
+        if self.hasHistory != hasHistory { self.hasHistory = hasHistory }
+        if isDeletionPending != isPending { isDeletionPending = isPending }
+        if lostEntryCount != lost { lostEntryCount = lost }
+    }
+
+    /// The user has seen how many entries were lost.
+    func forgetLostEntries() {
+        do {
+            try progress().lostEntryCount = 0
+            try save()
+        } catch {
+            context.rollback()
+            logger.error("Could not store that the user saw a message: \(error)")
+        }
+    }
 }

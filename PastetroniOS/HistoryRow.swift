@@ -18,6 +18,13 @@ struct HistoryRow: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
             }
+            if item.needsUpload {
+                Label("Waiting to be sent", systemImage: "icloud.and.arrow.up")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+            }
             if let download {
                 ProgressView(value: download)
                     .padding(.horizontal, 12)
