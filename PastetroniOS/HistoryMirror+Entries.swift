@@ -6,6 +6,7 @@ import UIKit
 enum EntryError: LocalizedError {
     case tooLarge
     case unreadable
+    case file
     case syncOff
 
     var errorDescription: String? {
@@ -14,6 +15,8 @@ enum EntryError: LocalizedError {
             String(localized: "This is too large. An entry can have up to 50 MB.")
         case .unreadable:
             String(localized: "PasteTron can't read this. It accepts text, links and images.")
+        case .file:
+            String(localized: "PasteTron doesn't store files, except for images.")
         case .syncOff:
             String(localized: "The entry was not added, because none of your Macs syncs its history any more.")
         }
