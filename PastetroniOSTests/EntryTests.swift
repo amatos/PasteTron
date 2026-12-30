@@ -247,6 +247,38 @@ struct EntryTests {
         }
     }
 
+    /// A file as the Files app offers it, directly and through the clipboard.
+    @Test(arguments: [false, true])
+    func filesAreRefusedUnlessTheyAreImages(isThroughClipboard: Bool) async throws {
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: pasteboard.name) }
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        func paste(_ type: UTType, _ data: Data) async throws -> CapturedContent {
+            let url = folder.appending(path: UUID().uuidString)
+            try data.write(to: url)
+            let provider = NSItemProvider()
+            provider.registerFileRepresentation(for: type, visibility: .all, openInPlace: true) { completion in
+                completion(url, true, nil)
+                return nil
+            }
+            guard isThroughClipboard else { return try await CapturedContent(pasting: [provider]) }
+            pasteboard.setItemProviders([provider], localOnly: true, expirationDate: nil)
+            return try await CapturedContent(pasting: pasteboard.itemProviders)
+        }
+        await #expect(throws: EntryError.file) { try await paste(.utf8PlainText, Data("text".utf8)) }
+        await #expect(throws: EntryError.file) { try await paste(.pdf, Data("pdf".utf8)) }
+        let png = try #require(Self.picture().pngData())
+        #expect(try await paste(.png, png).image?.data == png)
+    }
+
+    @Test func thePathOfAFileIsNotALink() async throws {
+        let file = provider([.fileURL: Data("file:///private/secret.zip".utf8)])
+        await #expect(throws: EntryError.file) { try await CapturedContent(pasting: [file]) }
+    }
+
     @Test func writtenTextCanBeALink() {
         #expect(CapturedContent(writtenText: " \n") == nil)
         #expect(CapturedContent(writtenText: "text") == CapturedContent(text: "text"))

@@ -30,6 +30,13 @@ extension CapturedContent {
 
     init(pasting providers: [NSItemProvider]) async throws {
         guard let provider = providers.first else { throw EntryError.unreadable }
+        if provider.isFile {
+            // Otherwise the content of a text file would count as text, and the path of any file as a link.
+            guard let image = await Self.image(in: provider) else { throw EntryError.file }
+            self.init(image: image)
+            guard size <= Self.maximumSize else { throw EntryError.tooLarge }
+            return
+        }
         let url = await provider.data(for: .url).flatMap { URL(dataRepresentation: $0, relativeTo: nil)?.absoluteString }
         let text = await provider.data(for: .utf8PlainText).map { String(decoding: $0, as: UTF8.self) } ?? ""
         self.init()
@@ -71,6 +78,12 @@ extension CapturedContent {
 }
 
 extension NSItemProvider {
+    /// Whether this is a file that the user copied, for example in the Files app.
+    fileprivate var isFile: Bool {
+        hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+            || !registeredTypeIdentifiers(fileOptions: .openInPlace).isEmpty
+    }
+
     fileprivate func data(for type: UTType) async -> Data? {
         guard hasItemConformingToTypeIdentifier(type.identifier) else { return nil }
         return await withCheckedContinuation { continuation in
