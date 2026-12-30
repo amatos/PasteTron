@@ -153,7 +153,9 @@ plan is finalized.
 - The name people see is `PasteTron`. Identifiers, file names and code keep `Pastetron`, so that settings,
   history and iCloud data carry over.
   - **Exception:** the storage list under iCloud > Manage in System Settings shows `Pastetron`, from the iCloud
-    container ID ([issue #51](https://github.com/amatos/Pastetron/issues/51)).
+    container ID ([issue #51](https://github.com/amatos/Pastetron/issues/51)). The container stays as it is:
+    containers can't be renamed or deleted, and Apple refused `iCloud.cc.matos.PasteTron` as not available,
+    probably because it differs only by case. A new ID would have to differ in more than that.
 - Bundle ID `cc.matos.Pastetron`, signed with the project's team.
   - **Breaking change in v0.6.1:** the ID was `cc.matos.macOS.Pastetron` in v0.5.0, so macOS treats
     v0.6.1 as a new app. History, settings and permissions start fresh, and the old app has to be
