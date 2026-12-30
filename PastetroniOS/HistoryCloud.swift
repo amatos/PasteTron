@@ -1,4 +1,5 @@
 import CloudKit
+import Synchronization
 
 /// One answer from iCloud with what changed in a history.
 struct HistoryChanges {
@@ -11,7 +12,13 @@ struct HistoryChanges {
     var isLast = true
 }
 
-/// What this device reads from iCloud.
+/// How iCloud answered to each change.
+struct SendResults {
+    var saved: [CKRecord.ID: Result<CKRecord, any Error>] = [:]
+    var removed: [CKRecord.ID: Result<Void, any Error>] = [:]
+}
+
+/// What this device needs from iCloud.
 protocol HistoryCloud {
     /// Identifies the iCloud account, or nil if this app can't use one. Only throws if that is temporary.
     func account() async throws -> String?
@@ -19,6 +26,10 @@ protocol HistoryCloud {
     func loadState() async throws -> CloudState?
     /// Leaves out content that can be large. Without a token, all items count as changed.
     func changes(in zone: CKRecordZone.ID, since token: Data?) async throws -> HistoryChanges
+    /// Downloads an item with all of its content. The progress goes from 0 to 1.
+    func record(_ id: CKRecord.ID, onProgress: @escaping @MainActor (Double) -> Void) async throws -> CKRecord
+    /// Refuses to replace records that have changed since this device last saw them.
+    func send(_ records: [CKRecord], removing removed: [CKRecord.ID]) async throws -> SendResults
 }
 
 struct CloudKitHistory: HistoryCloud {
@@ -63,5 +74,42 @@ struct CloudKitHistory: HistoryCloud {
             }
         }
         return changes
+    }
+
+    func record(_ id: CKRecord.ID, onProgress: @escaping @MainActor (Double) -> Void) async throws -> CKRecord {
+        let operation = CKFetchRecordsOperation(recordIDs: [id])
+        operation.qualityOfService = .userInitiated
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                Self.follow(operation, onProgress: onProgress) { continuation.resume(with: $0) }
+                store.database.add(operation)
+            }
+        } onCancel: {
+            operation.cancel()
+        }
+    }
+
+    /// CloudKit calls these blocks on its own queue, so they must not belong to the main actor.
+    static func follow(
+        _ operation: CKFetchRecordsOperation, onProgress: @escaping @MainActor (Double) -> Void,
+        onResult: @escaping @Sendable (Result<CKRecord, any Error>) -> Void
+    ) {
+        operation.perRecordProgressBlock = { @Sendable _, progress in Task { @MainActor in onProgress(progress) } }
+        // The other blocks run one after the other, but only the last one always runs.
+        let answer = Mutex<Result<CKRecord, any Error>?>(nil)
+        operation.perRecordResultBlock = { @Sendable _, result in answer.withLock { $0 = result } }
+        operation.fetchRecordsResultBlock = { @Sendable result in
+            if case .failure(let error) = result, (error as? CKError)?.code != .partialFailure {
+                onResult(.failure(error))
+            } else {
+                onResult(answer.withLock { $0 } ?? .failure(CKError(.unknownItem)))
+            }
+        }
+    }
+
+    func send(_ records: [CKRecord], removing removed: [CKRecord.ID]) async throws -> SendResults {
+        let answer = try await store.database.modifyRecords(
+            saving: records, deleting: removed, savePolicy: .ifServerRecordUnchanged, atomically: false)
+        return SendResults(saved: answer.saveResults, removed: answer.deleteResults)
     }
 }

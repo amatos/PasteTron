@@ -1,10 +1,11 @@
 import CloudKit
 import Observation
 import SwiftData
+import UIKit
 import os
 
 /// Keeps a copy of the history in iCloud on this device. The Macs own the history and its limits, so this
-/// never changes anything in iCloud.
+/// changes something in iCloud only when the user asks for it.
 @Observable
 final class HistoryMirror {
     enum Status: Equatable {
@@ -23,11 +24,15 @@ final class HistoryMirror {
     /// Whether the user agreed to store a copy on this device.
     private(set) var hasStarted: Bool
 
+    /// How much of each item that is being downloaded has arrived, from 0 to 1.
+    var progressOfDownloads: [String: Double] = [:]
+    @ObservationIgnored var downloads: [String: Task<Void, any Error>] = [:]
+
     let container: ModelContainer
-    @ObservationIgnored private let cloud: (any HistoryCloud)?
+    @ObservationIgnored let cloud: (any HistoryCloud)?
     @ObservationIgnored private var refreshing: Task<Void, Never>?
-    @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "mirror")
-    private var context: ModelContext { container.mainContext }
+    @ObservationIgnored let logger = Logger(subsystem: "Pastetron", category: "mirror")
+    var context: ModelContext { container.mainContext }
 
     init(container: ModelContainer, cloud: (any HistoryCloud)?) throws {
         self.container = container
@@ -64,9 +69,17 @@ final class HistoryMirror {
         if hasStarted { await refreshTask().value }
     }
 
+    /// Tells iCloud about a change on this device. A refresh that is already under way can have missed it.
+    func sendSoon() {
+        Task {
+            await refreshing?.value
+            await refresh()
+        }
+    }
+
     /// The refresh under way, or a new one. It is not part of the caller's task, because SwiftUI cancels
     /// that one when the list changes while the user pulls it down.
-    private func refreshTask() -> Task<Void, Never> {
+    func refreshTask() -> Task<Void, Never> {
         if let refreshing, !refreshing.isCancelled { return refreshing }
         let task = Task {
             let status = await update()
@@ -86,7 +99,8 @@ final class HistoryMirror {
         } catch {
             // Whatever was not saved would otherwise be saved with the next change.
             context.rollback()
-            guard !Task.isCancelled else { return status }
+            // The device was locked, so the files can't be used. The next refresh continues.
+            guard !Task.isCancelled, UIApplication.shared.isProtectedDataAvailable else { return status }
             logger.error("Could not update history: \(error)")
             if case CloudError.noConnection = CloudError.readable(error) { return .noConnection }
             if (error as? CKError)?.code == .accountTemporarilyUnavailable {
@@ -125,12 +139,20 @@ final class HistoryMirror {
         progress.limits = limits
         try save()
 
+        let zone = HistoryRecord.zoneID(of: state.historyID)
         do {
-            try await fetchChanges(in: HistoryRecord.zoneID(of: state.historyID), from: cloud, progress: progress)
-        } catch let error as CKError where error.code == .changeTokenExpired {
-            try startOver(progress)
-            try save()
-            try await fetchChanges(in: HistoryRecord.zoneID(of: state.historyID), from: cloud, progress: progress)
+            // If iCloud has something newer than what this device wanted to change, that has to be fetched
+            // first. Whatever is left after a few rounds waits for the next refresh.
+            for _ in 0..<3 {
+                do {
+                    try await fetchChanges(in: zone, from: cloud, progress: progress)
+                } catch let error as CKError where error.code == .changeTokenExpired {
+                    try startOver(progress)
+                    try save()
+                    try await fetchChanges(in: zone, from: cloud, progress: progress)
+                }
+                if try await sendDeletions(in: zone, to: cloud) { break }
+            }
         } catch let error as CKError where [.zoneNotFound, .userDeletedZone].contains(error.code) {
             // Deleted a moment ago, or a Mac that turns sync on has not created it yet. The next
             // refresh tells which.
@@ -149,7 +171,10 @@ final class HistoryMirror {
             let changes = try await cloud.changes(in: zone, since: progress.changeToken)
             try Task.checkCancellation()
             for record in changes.records { try apply(record) }
-            for id in changes.removed { try item(id.recordName).map(context.delete) }
+            for id in changes.removed {
+                try item(id.recordName).map(context.delete)
+                try deletion(id.recordName).map(context.delete)
+            }
             // Without the new token, the next refresh asks for the same items again.
             if changes.failure == nil { progress.changeToken = changes.token }
             try save()
@@ -161,6 +186,7 @@ final class HistoryMirror {
     private func apply(_ record: CKRecord) throws {
         let id = record.recordID.recordName
         let existing = try item(id)
+        let deletion = try deletion(id)
         switch HistoryRecord.change(in: record) {
         case .copied(let date, let source):
             if let existing {
@@ -169,6 +195,16 @@ final class HistoryMirror {
                 existing.source = source
                 existing.cloudRecord = HistoryRecord.metadata(of: record)
                 return
+            }
+            if let deletion {
+                if deletion.date >= date {
+                    // iCloud has the item, so the deletion has to be sent again.
+                    deletion.cloudRecord = HistoryRecord.metadata(of: record)
+                    deletion.needsUpload = true
+                    return
+                }
+                // It was copied again on a Mac after it was removed here.
+                context.delete(deletion)
             }
             guard let content = HistoryRecord.content(of: record) else {
                 logger.error("Received an item from iCloud without its content")
@@ -188,8 +224,13 @@ final class HistoryMirror {
             item.isContentInCloud = true
             item.needsUpload = false
             context.insert(item)
-        case .deleted:
+        case .deleted(let date):
             if let existing { context.delete(existing) }
+            if let deletion {
+                deletion.cloudRecord = HistoryRecord.metadata(of: record)
+                deletion.date = max(deletion.date, date)
+                deletion.needsUpload = false
+            }
         case nil:
             logger.error("Could not read an item from iCloud")
         }
@@ -209,27 +250,32 @@ final class HistoryMirror {
     /// Deletes everything from this device, because the history is gone or can't be used any more.
     private func erase(_ progress: MirrorProgress) throws {
         try startOver(progress)
+        try context.fetch(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
         progress.historyID = nil
         progress.limits = nil
     }
 
-    /// Makes the next fetch download everything again.
+    /// Makes the next fetch download everything again. Changes that still have to be sent are kept.
     private func startOver(_ progress: MirrorProgress) throws {
         try context.fetch(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
         progress.changeToken = nil
         status = .loading
     }
 
-    private func progress() throws -> MirrorProgress {
+    func progress() throws -> MirrorProgress {
         if let progress = try context.fetch(FetchDescriptor<MirrorProgress>()).first { return progress }
         let progress = MirrorProgress()
         context.insert(progress)
         return progress
     }
 
-    private func item(_ id: String) throws -> ClipboardItem? {
+    func item(_ id: String) throws -> ClipboardItem? {
         try context.fetch(FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.syncID == id })).first
     }
 
-    private func save() throws { try context.save() }
+    func deletion(_ id: String) throws -> ItemDeletion? {
+        try context.fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.syncID == id })).first
+    }
+
+    func save() throws { try context.save() }
 }

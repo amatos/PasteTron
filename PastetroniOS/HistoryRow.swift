@@ -2,6 +2,8 @@ import SwiftUI
 
 struct HistoryRow: View {
     let item: ClipboardItem
+    /// How much of the item has been downloaded, from 0 to 1, or nil if no download is under way.
+    var download: Double?
 
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -15,6 +17,12 @@ struct HistoryRow: View {
                     .lineLimit(3)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
+            }
+            if let download {
+                ProgressView(value: download)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+                    .accessibilityLabel("Downloading")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
