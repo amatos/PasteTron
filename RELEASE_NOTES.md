@@ -2,14 +2,6 @@
 
 This version adds iCloud sync, so you can have the same clipboard history on all your Macs. There was no public 0.6.0.
 
-## Before you update from 0.5.0 or earlier
-
-**macOS treats this version as a new app**, because its bundle ID changed.
-
-- Your history, settings and ignored apps start fresh. They can't be moved over.
-- macOS asks for permission to read the clipboard again.
-- Quit the old version and delete it by hand. If it opens at login, turn that off in the old version first.
-
 ## New: iCloud sync (beta)
 
 Sync is off by default. Turn it on in Settings on each Mac.
