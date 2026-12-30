@@ -1,5 +1,8 @@
 BUILD_DIR := build
-XCODEBUILD := xcodebuild -project Pastetron.xcodeproj -scheme Pastetron -derivedDataPath $(BUILD_DIR)
+# The date and time in UTC, so that every build gets a higher number.
+BUILD_NUMBER := $(shell date -u +%Y%m%d.%H%M)
+XCODEBUILD := xcodebuild -project Pastetron.xcodeproj -scheme Pastetron -derivedDataPath $(BUILD_DIR) \
+	CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
 RELEASE := -configuration Release -destination 'generic/platform=macOS'
 # macOS refuses to launch a locally signed app that claims iCloud, so these builds go without it.
 SIGN_LOCALLY := CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS=
