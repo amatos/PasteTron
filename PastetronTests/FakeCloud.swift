@@ -19,6 +19,8 @@ final class FakeCloud: CloudStore {
     var state: CloudState?
     var isNetworkDown = false
     var isOffline = false
+    /// When false, the user is signed out of iCloud, or turned it off for Pastetron.
+    var hasAccount = true
     /// When false, deleting history fails.
     var canDelete = true
     var uploadError: CKError?
@@ -44,7 +46,10 @@ final class FakeCloud: CloudStore {
 
     var records: [CKRecord] { zones.values.flatMap { $0.records.values.map(\.record) } }
 
-    func checkAccount() async throws { try connect() }
+    func checkAccount() async throws {
+        try connect()
+        guard hasAccount else { throw CloudError.noAccount }
+    }
 
     func loadState() async throws -> CloudState? {
         try connect()
