@@ -159,10 +159,28 @@ private struct HistoryList: View {
     /// SwiftUI ignores focus requests until the list is on screen, and does not say when that is.
     /// Until then the search field may have the focus.
     private func focusList() async {
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: handleEarlyKey)
+        defer { if let monitor { NSEvent.removeMonitor(monitor) } }
         for _ in 0..<20 where !isListFocused && !searchFocus.wasRequested && !Task.isCancelled {
             isListFocused = true
             try? await Task.sleep(for: .milliseconds(50))
         }
+    }
+
+    /// Handles Delete and typing until the list has the focus. They would otherwise get lost, also in the
+    /// list, which receives keys shortly before SwiftUI handles them.
+    private func handleEarlyKey(_ event: NSEvent) -> NSEvent? {
+        guard let window = event.window, window == searchFocus.window, !searchFocus.wasRequested,
+            state.searchText.isEmpty, event.modifierFlags.isDisjoint(with: [.command, .control]),
+            let characters = event.characters, !characters.isEmpty
+        else { return event }
+        if characters == "\u{7F}" {
+            if let item = state.selectedItem(in: currentItems()) { remove(item) }
+            return nil
+        }
+        // The field then receives the key itself, and a Delete after it edits the search.
+        if characters.unicodeScalars.allSatisfy(Self.searchCharacters.contains) { searchFocus.request() }
+        return event
     }
 
     private func item(in ids: Set<ClipboardItem.ID>) -> ClipboardItem? {

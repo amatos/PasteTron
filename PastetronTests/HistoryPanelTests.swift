@@ -55,8 +55,40 @@ struct HistoryPanelTests {
     @Test func deleteKeyRemovesTheSelectedItem() async throws {
         let (environment, controller) = try await showPanel()
         defer { controller.close() }
-        press(.delete, code: 51, in: controller.panel)
+        post([(.delete, 51)], in: controller.panel)
         try await waitUntil { try environment.items().map(\.text) == ["one"] }
+    }
+
+    @Test(arguments: [1, 2])
+    func deleteKeyWorksWhileThePanelOpens(presses: Int) async throws {
+        let (environment, controller) = try await showPanel(waitingForFocus: false)
+        defer { controller.close() }
+        post(Array(repeating: (.delete, 51), count: presses), in: controller.panel)
+        try await waitUntil { try environment.items().map(\.text) == Array(["two", "one"].dropFirst(presses)) }
+    }
+
+    @Test func deleteKeyWorksAsSoonAsTheListHasTheFocus() async throws {
+        let (environment, controller) = try await showPanel(waitingForFocus: false)
+        defer { controller.close() }
+        // SwiftUI learns about the focus a little later than AppKit.
+        var isPosted = false
+        let observation = controller.panel.observe(\.firstResponder) { panel, _ in
+            MainActor.assumeIsolated {
+                guard !isPosted, panel.firstResponder is NSTableView else { return }
+                isPosted = true
+                post([(.delete, 51)], in: panel)
+            }
+        }
+        defer { observation.invalidate() }
+        try await waitUntil { try environment.items().map(\.text) == ["one"] }
+    }
+
+    @Test func deleteKeyEditsASearchTypedWhileThePanelOpens() async throws {
+        let (environment, controller) = try await showPanel(waitingForFocus: false)
+        defer { controller.close() }
+        post([("o", 31), (.delete, 51), ("n", 45)], in: controller.panel)
+        try await waitUntil { searchText(in: controller.panel) == "n" }
+        #expect(try environment.items().count == 2)
     }
 
     @Test func returnKeyCopiesTheSelectedItemAndCloses() async throws {
@@ -101,11 +133,7 @@ struct HistoryPanelTests {
         let (environment, controller) = try await showPanel()
         defer { controller.close() }
         // Queued events arrive back to back, as when the app is busy while the user types.
-        for (key, code) in [("o", 31), ("n", 45), ("e", 14), (.carriageReturn, 36)] as [(Character, UInt16)] {
-            for type in [NSEvent.EventType.keyDown, .keyUp] {
-                NSApp.postEvent(event(type, key, code: code, in: controller.panel), atStart: false)
-            }
-        }
+        post([("o", 31), ("n", 45), ("e", 14), (.carriageReturn, 36)], in: controller.panel)
         try await waitUntil { !controller.panel.isVisible }
         #expect(environment.pasteboard.string(forType: .string) == "one")
     }
@@ -235,6 +263,7 @@ struct HistoryPanelTests {
 
     private func showPanel(
         accessBehavior: NSPasteboard.AccessBehavior = .alwaysAllow,
+        waitingForFocus: Bool = true,
         onShowAbout: @escaping () -> Void = {},
         onShowSettings: @escaping () -> Void = {}
     ) async throws -> (TestEnvironment, SidePanelController) {
@@ -251,7 +280,7 @@ struct HistoryPanelTests {
             onShowAbout: onShowAbout,
             onShowSettings: onShowSettings
         )
-        try await waitUntil { controller.panel.firstResponder is NSTableView }
+        if waitingForFocus { try await waitUntil { controller.panel.firstResponder is NSTableView } }
         return (environment, controller)
     }
 
@@ -277,6 +306,15 @@ struct HistoryPanelTests {
     private func press(_ key: Character, code: UInt16, in window: NSWindow) {
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             window.sendEvent(event(type, key, code: code, in: window))
+        }
+    }
+
+    /// Queues keys like real ones, which pass through the app before they reach the window.
+    private func post(_ keys: [(key: Character, code: UInt16)], in window: NSWindow) {
+        for (key, code) in keys {
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                NSApp.postEvent(event(type, key, code: code, in: window), atStart: false)
+            }
         }
     }
 
