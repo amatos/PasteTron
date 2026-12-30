@@ -152,6 +152,10 @@ plan is finalized.
 - App sandbox stays on for now. The distribution channel is undecided.
 - The name people see is `PasteTron`. Identifiers, file names and code keep `Pastetron`, so that settings,
   history and iCloud data carry over.
+  - **Exception:** the storage list under iCloud > Manage in System Settings shows `Pastetron`, from the iCloud
+    container ID ([issue #51](https://github.com/amatos/Pastetron/issues/51)). The container stays as it is:
+    containers can't be renamed or deleted, and Apple refused `iCloud.cc.matos.PasteTron` as not available,
+    probably because it differs only by case. A new ID would have to differ in more than that.
 - Bundle ID `cc.matos.Pastetron`, signed with the project's team.
   - **Breaking change in v0.6.1:** the ID was `cc.matos.macOS.Pastetron` in v0.5.0, so macOS treats
     v0.6.1 as a new app. History, settings and permissions start fresh, and the old app has to be
@@ -192,10 +196,12 @@ Checked by hand on 2026-12-29 with the production-signed build 20261230.015126:
 - [x] The button opens System Settings.
 - [x] After turning iCloud back on for PasteTron, sync can be turned on without restarting the app.
 
-Still to check with a signed build that has the new name:
+The new name, checked with the notarized build 20261230.021741:
 
-- [ ] System Settings (iCloud, clipboard access and Login Items) and the clipboard prompt show `PasteTron`, as
-      the app's messages say.
+- [x] iCloud > See All in System Settings shows `PasteTron`, after quitting and opening System Settings again.
+- [x] Login Items in System Settings shows `PasteTron`.
+- The clipboard prompt and the Paste from Other Apps list could not be checked. On macOS 27.3.1 the list is
+  empty and missing from Privacy & Security, so the name has to be checked if macOS starts asking.
 
 ## Constraints
 
