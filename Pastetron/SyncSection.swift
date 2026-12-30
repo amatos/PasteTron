@@ -19,9 +19,6 @@ struct SyncSection: View {
                     .disabled(isWorking)
                 if isWorking {
                     ProgressView().controlSize(.small)
-                } else if sync.isOn, !sync.isConnected, sync.message == nil {
-                    Text("Sync starts when history is closed and iCloud can be reached.")
-                        .foregroundStyle(.secondary)
                 }
                 if let message = errorMessage ?? sync.message {
                     Text(message).foregroundStyle(.red)
@@ -87,7 +84,7 @@ struct SyncSection: View {
     }
 
     private func turnOff() {
-        run { try sync.turnOff() }
+        sync.turnOff()
     }
 
     private func delete() {

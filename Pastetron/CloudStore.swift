@@ -11,17 +11,19 @@ struct CloudState: Equatable {
     var limits: HistoryLimits?
 }
 
-/// The parts of iCloud that SwiftData does not handle.
+/// Pastetron's data in iCloud.
 protocol CloudStore {
     /// Throws if this Mac can't use iCloud.
     func checkAccount() async throws
     /// Returns nil only if iCloud answered that there is nothing. Not being able to ask is an error.
     func loadState() async throws -> CloudState?
     func saveState(_ state: CloudState) async throws
-    func hasHistory() async throws -> Bool
-    func deleteHistory() async throws
-    /// Whether any Mac, including this one, changed the history in iCloud since `token` was returned.
-    func historyChanges(since token: Data?) async throws -> (token: Data, isChanged: Bool)
+    /// Creates the place for a history, if there is none yet.
+    func createHistory(_ id: UUID) async throws
+    /// Deletes every history, except for one that is still in use according to the state.
+    func deleteUnusedHistories() async throws
+    /// Syncs until the engine is stopped or released.
+    func startSync(of history: SyncedHistory, onEvent: @escaping (SyncEvent) -> Void) -> any SyncEngine
 }
 
 enum CloudError: LocalizedError {
@@ -55,8 +57,6 @@ struct CloudKitStore: CloudStore {
         return (SecTaskCopyValueForEntitlement(task, key, nil) as? [String])?.first
     }()
 
-    /// Where SwiftData keeps the synced history.
-    private static let historyZone = CKRecordZone.ID(zoneName: "com.apple.coredata.cloudkit.zone")
     private static let stateZone = CKRecordZone.ID(zoneName: "Settings")
     private static let stateID = CKRecord.ID(recordName: "syncState", zoneID: stateZone)
 
@@ -102,43 +102,28 @@ struct CloudKitStore: CloudStore {
         _ = try await database.save(record)
     }
 
-    func hasHistory() async throws -> Bool {
-        do {
-            _ = try await database.recordZone(for: Self.historyZone)
-            return true
-        } catch let error as CKError where Self.isMissing(error) {
-            return false
-        }
+    func createHistory(_ id: UUID) async throws {
+        _ = try await database.save(CKRecordZone(zoneID: SyncedHistory.zoneID(of: id)))
     }
 
-    func deleteHistory() async throws {
-        do {
-            _ = try await database.deleteRecordZone(withID: Self.historyZone)
-        } catch let error as CKError where Self.isMissing(error) {
-            // Already deleted.
-        }
-    }
-
-    func historyChanges(since token: Data?) async throws -> (token: Data, isChanged: Bool) {
-        var current = try token.flatMap {
-            try NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0)
-        }
-        var isChanged = false
-        var isMoreComing = true
-        while isMoreComing {
+    func deleteUnusedHistories() async throws {
+        // The state must be read last. Another Mac that turns sync on saves the state before it creates
+        // its zone, so a zone in this list that is in use is also in the state.
+        let zones = try await database.allRecordZones().map(\.zoneID)
+        let state = try await loadState()
+        let used = state?.limits == nil ? nil : state.map { SyncedHistory.zoneID(of: $0.historyID) }
+        let kept = [CKRecordZone.default().zoneID, Self.stateZone, used].compactMap { $0?.zoneName }
+        for zone in zones where !kept.contains(zone.zoneName) {
             do {
-                let changes = try await database.databaseChanges(since: current)
-                if changes.modifications.contains(where: { $0.zoneID.zoneName == Self.historyZone.zoneName }) {
-                    isChanged = true
-                }
-                current = changes.changeToken
-                isMoreComing = changes.moreComing
-            } catch let error as CKError where error.code == .changeTokenExpired && current != nil {
-                current = nil
+                _ = try await database.deleteRecordZone(withID: zone)
+            } catch let error as CKError where Self.isMissing(error) {
+                // Already deleted.
             }
         }
-        guard let current else { throw CKError(.internalError) }
-        return (try NSKeyedArchiver.archivedData(withRootObject: current, requiringSecureCoding: true), isChanged)
+    }
+
+    func startSync(of history: SyncedHistory, onEvent: @escaping (SyncEvent) -> Void) -> any SyncEngine {
+        CloudSyncEngine(database: database, history: history, onEvent: onEvent)
     }
 
     private func stateRecord() async throws -> CKRecord? {

@@ -1,0 +1,274 @@
+import CloudKit
+import Foundation
+import SwiftData
+import Testing
+
+@testable import Pastetron
+
+/// Two Macs that share a history.
+@MainActor
+struct SyncedHistoryTests {
+    private let cloud = FakeCloud()
+    private let one: FakeMac
+    private let two: FakeMac
+    private let start = Date.now.addingTimeInterval(-3600)
+
+    init() throws {
+        one = try FakeMac(cloud: cloud)
+        two = try FakeMac(cloud: cloud)
+    }
+
+    private func turnOn() async throws {
+        let limits = HistoryLimits(days: 30, size: 250_000_000)
+        try await one.sync.turnOn(limits: limits)
+        try await two.sync.turnOn(limits: limits)
+    }
+
+    /// Long enough for everything to arrive everywhere.
+    private func syncBoth() async {
+        for _ in 0..<3 {
+            await one.check()
+            await two.check()
+        }
+    }
+
+    private func setOffline(_ isOffline: Bool) { cloud.isOffline = isOffline }
+
+    /// Both Macs show `texts`, nothing is waiting, and iCloud holds the same content.
+    private func expectBoth(_ texts: [String], sourceLocation: SourceLocation = #_sourceLocation) throws {
+        for mac in [one, two] {
+            let items = try mac.items()
+            #expect(items.map(\.text) == texts, sourceLocation: sourceLocation)
+            #expect(items.allSatisfy { !$0.needsUpload && $0.cloudRecord != nil }, sourceLocation: sourceLocation)
+            let deletions = try mac.store.context.fetch(FetchDescriptor<ItemDeletion>())
+            #expect(deletions.allSatisfy { !$0.needsUpload }, sourceLocation: sourceLocation)
+        }
+        #expect(try one.items().map(\.syncID) == two.items().map(\.syncID), sourceLocation: sourceLocation)
+        #expect(cloud.records.compactMap(HistoryRecord.content).count == texts.count, sourceLocation: sourceLocation)
+    }
+
+    @Test func mergesTheHistoryOfBothMacs() async throws {
+        one.copy("one", at: start)
+        one.copy("both", at: start + 1)
+        two.copy("both", at: start + 2)
+        two.copy("two", at: start + 3)
+        try await turnOn()
+        await syncBoth()
+        try expectBoth(["two", "both", "one"])
+        #expect(try one.items().map(\.copiedAt) == [start + 3, start + 2, start])
+    }
+
+    @Test func newItemsAndImagesArrive() async throws {
+        try await turnOn()
+        let image = CapturedContent(image: CapturedImage(data: Data(repeating: 7, count: 3_000_000), type: "public.png"))
+        one.store.add(image, from: "com.example.app", at: start)
+        await two.check()
+        let item = try #require(try two.items().first)
+        #expect(item.content == image)
+        #expect(item.size == 3_000_000)
+        #expect(item.sourceApp == "com.example.app")
+        #expect(item.copiedAt == start)
+    }
+
+    @Test func anItemStaysTheSameObjectWhenOthersArrive() async throws {
+        try await turnOn()
+        two.copy("selected", at: start)
+        let id = try #require(try two.items().first?.persistentModelID)
+        one.copy("new", at: start + 1)
+        await two.check()
+        #expect(try two.texts() == ["new", "selected"])
+        #expect(try two.items().last?.persistentModelID == id)
+    }
+
+    @Test func removingAnItemRemovesItEverywhere() async throws {
+        try await turnOn()
+        one.copy("secret", at: start)
+        await syncBoth()
+        try two.remove("secret")
+        await syncBoth()
+        try expectBoth([])
+    }
+
+    @Test func copyingAgainMovesAnItemUpEverywhere() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        one.copy("b", at: start + 1)
+        await syncBoth()
+        two.copy("a", at: start + 2)
+        await syncBoth()
+        try expectBoth(["a", "b"])
+    }
+
+    @Test func theLatestCopyWins() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        await syncBoth()
+        setOffline(true)
+        one.store.add(CapturedContent(text: "a"), from: "newer", at: start + 20)
+        two.store.add(CapturedContent(text: "a"), from: "older", at: start + 10)
+        setOffline(false)
+        await syncBoth()
+        try expectBoth(["a"])
+        #expect(try two.items().first?.sourceApp == "newer")
+        #expect(try two.items().first?.copiedAt == start + 20)
+    }
+
+    @Test(arguments: [true, false])
+    func anItemCopiedAgainAfterItWasDeletedStays(isDeletionSentFirst: Bool) async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        await syncBoth()
+        setOffline(true)
+        try one.remove("a")
+        two.copy("a", at: .now.addingTimeInterval(60))
+        setOffline(false)
+        for mac in isDeletionSentFirst ? [one, two] : [two, one] { await mac.check() }
+        await syncBoth()
+        try expectBoth(["a"])
+    }
+
+    @Test(arguments: [true, false])
+    func anItemDeletedAfterItWasCopiedAgainIsGone(isDeletionSentFirst: Bool) async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        await syncBoth()
+        setOffline(true)
+        two.copy("a", at: start + 60)
+        try one.remove("a")
+        setOffline(false)
+        for mac in isDeletionSentFirst ? [one, two] : [two, one] { await mac.check() }
+        await syncBoth()
+        try expectBoth([])
+    }
+
+    @Test func cleaningUpDoesNotRemoveANewerCopy() async throws {
+        try await turnOn()
+        let old = Date.now.addingTimeInterval(-30 * 24 * 3600 + 1)
+        one.copy("old", at: old)
+        await syncBoth()
+        #expect(try two.texts() == ["old"])
+        two.copy("old", at: start)
+        setOffline(false)
+        // This Mac has not heard of the newer copy when it cleans up.
+        one.store.enforceLimits(now: .now.addingTimeInterval(60))
+        await syncBoth()
+        try expectBoth(["old"])
+    }
+
+    @Test func bothMacsMergeTheSameDuplicatesWhileOffline() async throws {
+        try await turnOn()
+        setOffline(true)
+        one.copy("same", at: start)
+        two.copy("same", at: start + 1)
+        setOffline(false)
+        await syncBoth()
+        try expectBoth(["same"])
+        #expect(try one.items().first?.copiedAt == start + 1)
+    }
+
+    @Test func changesMadeBeforeQuittingAreSentLater() async throws {
+        try await turnOn()
+        one.copy("keep", at: start)
+        one.copy("delete", at: start + 1)
+        await syncBoth()
+        setOffline(true)
+        one.copy("new", at: start + 2)
+        try one.remove("delete")
+        try one.restart()
+        setOffline(false)
+        await syncBoth()
+        try expectBoth(["new", "keep"])
+    }
+
+    @Test func losingTheEngineStateLosesNoHistory() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        two.copy("b", at: start + 1)
+        await syncBoth()
+        setOffline(true)
+        one.copy("c", at: start + 2)
+        let progress = try #require(try one.store.context.fetch(FetchDescriptor<SyncProgress>()).first)
+        progress.engineState = nil
+        try one.store.context.save()
+        try one.restart()
+        setOffline(false)
+        await syncBoth()
+        try expectBoth(["c", "b", "a"])
+    }
+
+    @Test func itemsDeletedWhileSyncWasOffStayOnTheOtherMac() async throws {
+        one.copy("a", at: start)
+        one.copy("b", at: start + 1)
+        try await turnOn()
+        await syncBoth()
+        one.sync.turnOff()
+        try one.remove("a")
+        try two.remove("b")
+        await two.check()
+        try await one.sync.turnOn(limits: one.settings.historyLimits)
+        await syncBoth()
+        try expectBoth(["b", "a"])
+    }
+
+    @Test func recordsOfDeletedItemsAreCleanedUp() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        try one.remove("a")
+        #expect(cloud.records.count == 1)
+        await syncBoth()
+        let deletion = try #require(try one.store.context.fetch(FetchDescriptor<ItemDeletion>()).first)
+        deletion.date = .now.addingTimeInterval(-31 * 24 * 3600)
+        await one.check()
+        #expect(cloud.records.isEmpty)
+        #expect(try one.store.context.fetch(FetchDescriptor<ItemDeletion>()).isEmpty)
+    }
+
+    @Test func aRecordMissingInICloudIsCreatedAgain() async throws {
+        let history = SyncedHistory(historyID: UUID(), store: one.store)
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        one.copy("a", at: start)
+        try history.start()
+        #expect(history.pendingChanges().isEmpty, "Nothing is sent before the first fetch")
+        history.finishFetching()
+        let item = try #require(try one.items().first)
+        let id = CKRecord.ID(recordName: try #require(item.syncID), zoneID: history.zoneID)
+        #expect(history.pendingChanges() == [.saveRecord(id)])
+        history.didUpload(try #require(history.record(for: id, folder: folder)))
+        #expect(history.pendingChanges().isEmpty)
+        #expect(history.record(for: id, folder: folder) == nil)
+
+        one.copy("a", at: start + 1)
+        #expect(HistoryRecord.content(of: try #require(history.record(for: id, folder: folder))) == nil)
+        history.forgetRecord(id)
+        #expect(HistoryRecord.content(of: try #require(history.record(for: id, folder: folder)))?.text == "a")
+    }
+
+    @Test func aChangeDuringAnUploadIsSentAfterwards() throws {
+        let history = SyncedHistory(historyID: UUID(), store: one.store)
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        one.settings.isSyncOn = true
+        one.copy("a", at: start)
+        try history.start()
+        history.finishFetching()
+        let id = CKRecord.ID(recordName: try #require(try one.items().first?.syncID), zoneID: history.zoneID)
+        let upload = try #require(history.record(for: id, folder: folder))
+        one.copy("a", at: start + 1)
+        history.didUpload(upload)
+        #expect(history.pendingChanges() == [.saveRecord(id)])
+
+        let second = try #require(history.record(for: id, folder: folder))
+        try one.remove("a")
+        history.didUpload(second)
+        #expect(history.pendingChanges() == [.saveRecord(id)])
+        #expect(try HistoryRecord.content(of: #require(history.record(for: id, folder: folder))) == nil)
+    }
+
+    @Test func recordsOfOtherHistoriesAreIgnored() throws {
+        let history = SyncedHistory(historyID: UUID(), store: one.store)
+        try history.start()
+        let id = CKRecord.ID(recordName: "id", zoneID: SyncedHistory.zoneID(of: UUID()))
+        let item = ClipboardItem(content: CapturedContent(text: "a"), sourceApp: nil, copiedAt: .now)
+        history.apply([try HistoryRecord.record(for: item, id: id, folder: URL.temporaryDirectory)])
+        #expect(try one.texts().isEmpty)
+    }
+}

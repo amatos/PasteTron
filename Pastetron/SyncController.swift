@@ -6,47 +6,50 @@ import os
 @Observable
 final class SyncController {
     /// Why sync is not working, or why it was turned off.
-    private(set) var message: String?
+    var message: String? { problems.min { $0.key.rawValue < $1.key.rawValue }?.value ?? notice }
     /// True while a change that the user asked for is under way.
     private(set) var isBusy = false
 
     var isAvailable: Bool { cloud != nil }
-    /// Whether the user turned sync on. It may still be waiting for iCloud.
     var isOn: Bool { isAvailable && settings.isSyncOn }
-    var isConnected: Bool { database.isSyncing }
 
-    /// Reopening the database invalidates the items on screen, so history must not be open.
+    /// While the user looks at history, iCloud is asked for changes more often.
     @ObservationIgnored var isHistoryOpen: () -> Bool = { false }
-    @ObservationIgnored var closeHistory: () -> Void = {}
+
+    /// What can fail, the most important first. Each problem stays until the same step succeeds.
+    private enum Step: Int { case state, fetch, upload }
+    private var problems: [Step: String] = [:]
+    /// Why sync was turned off.
+    private var notice: String?
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let store: HistoryStore
-    @ObservationIgnored private let database: HistoryDatabase
     @ObservationIgnored private let cloud: (any CloudStore)?
+    /// Both are nil while sync is off.
+    @ObservationIgnored private var history: SyncedHistory?
+    @ObservationIgnored private var engine: (any SyncEngine)?
     /// Counts the changes made on this Mac, to notice when an answer from iCloud is out of date.
     @ObservationIgnored private var changeCount = 0
-    /// How far this Mac knows the changes to the history in iCloud.
-    @ObservationIgnored private var historyToken: Data?
-    @ObservationIgnored private var lastRefresh: ContinuousClock.Instant?
-    /// True if iCloud has changes that could not be fetched yet.
-    @ObservationIgnored private var isFetchPending = false
-    private var canReconnect: Bool { !isHistoryOpen() && !database.isTransferring }
-    @ObservationIgnored private let deletionCheckInterval: Duration
+    @ObservationIgnored private var lastCheck: ContinuousClock.Instant?
+    @ObservationIgnored private let deletionRetryInterval: Duration
     @ObservationIgnored private var deletionTask: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "sync")
 
     init(
-        settings: AppSettings, store: HistoryStore, database: HistoryDatabase, cloud: (any CloudStore)?,
-        deletionCheckInterval: Duration = .seconds(15)
+        settings: AppSettings, store: HistoryStore, cloud: (any CloudStore)?,
+        deletionRetryInterval: Duration = .seconds(15)
     ) {
         self.settings = settings
         self.store = store
-        self.database = database
         self.cloud = cloud
-        self.deletionCheckInterval = deletionCheckInterval
+        self.deletionRetryInterval = deletionRetryInterval
+        store.onChange = { [weak self] in self?.engine?.send() }
+        if isOn, let id = settings.syncedHistoryID {
+            let history = SyncedHistory(historyID: id, store: store)
+            // Test builds of v0.6.0 synced in another way. Sync has to be turned on again after those.
+            if history.hasProgress { startEngine(for: history) } else { forgetSync() }
+        }
         updateStore()
-        database.onReopen = { [store] in store.context = $0 }
-        database.onSyncEvent = { [weak self] in self?.handle($0) }
         if settings.isCloudDeletionPending { finishDeletion() }
     }
 
@@ -63,25 +66,25 @@ final class SyncController {
         try await change {
             try await cloud.checkAccount()
             let state = CloudState(historyID: try await cloud.loadState()?.historyID ?? UUID(), limits: limits)
-            let token = try await cloud.historyChanges(since: nil).token
             // The limits come first. Otherwise other Macs could delete what this one uploads.
             try await cloud.saveState(state)
-            closeHistory()
-            try database.startOver()
+            try await cloud.createHistory(state.historyID)
+            let history = SyncedHistory(historyID: state.historyID, store: store)
+            try history.start()
             settings.historyLimits = limits
             settings.syncedHistoryID = state.historyID
             settings.isCloudDeletionPending = false
             settings.isSyncOn = true
             updateStore()
-            historyToken = token
-            try database.setSyncing(true)
+            startEngine(for: history)
         }
+        lastCheck = nil
+        await checkIfDue()
     }
 
     /// This Mac keeps its history. What is in iCloud stays there for the other Macs.
-    func turnOff() throws {
-        message = nil
-        try stop()
+    func turnOff() {
+        stop()
     }
 
     /// Deletes history from iCloud and turns sync off on all Macs, which keep their local history.
@@ -90,43 +93,34 @@ final class SyncController {
         try await change {
             // Other Macs stop syncing when they see the new ID, so it must be there first.
             try await cloud.saveState(CloudState(historyID: UUID(), limits: nil))
-            try stop()
-            defer { finishDeletion() }
-            try await cloud.deleteHistory()
-        }
-    }
-
-    /// Deletes history from iCloud until it stays away. An upload that was already under way when sync
-    /// stopped can bring it back.
-    private func finishDeletion() {
-        guard let cloud else { return }
-        settings.isCloudDeletionPending = true
-        deletionTask?.cancel()
-        deletionTask = Task { [weak self, settings, deletionCheckInterval, logger] in
-            while !Task.isCancelled {
-                do {
-                    if try await cloud.hasHistory() { try await self?.deleteUnwantedHistory(from: cloud) }
-                    try await Task.sleep(for: deletionCheckInterval)
-                    guard settings.isCloudDeletionPending else { return }
-                    if try await !cloud.hasHistory() {
-                        settings.isCloudDeletionPending = false
-                        return
-                    }
-                } catch {
-                    logger.error("Could not finish deleting history from iCloud: \(error)")
-                    try? await Task.sleep(for: deletionCheckInterval)
-                }
+            stop()
+            settings.isCloudDeletionPending = true
+            do {
+                try await cloud.deleteUnusedHistories()
+                settings.isCloudDeletionPending = false
+            } catch {
+                finishDeletion()
+                throw error
             }
         }
     }
 
-    /// If a Mac has turned sync on since the deletion, the history in iCloud is wanted.
-    private func deleteUnwantedHistory(from cloud: any CloudStore) async throws {
-        guard try await cloud.loadState()?.limits == nil, !settings.isSyncOn else {
-            settings.isCloudDeletionPending = false
-            return
+    /// Tries again until history is deleted from iCloud. If a Mac turns sync on in the meantime, its
+    /// history stays.
+    private func finishDeletion() {
+        guard let cloud else { return }
+        deletionTask?.cancel()
+        deletionTask = Task { [settings, deletionRetryInterval, logger] in
+            while !Task.isCancelled, settings.isCloudDeletionPending {
+                do {
+                    try await cloud.deleteUnusedHistories()
+                    settings.isCloudDeletionPending = false
+                } catch {
+                    logger.error("Could not finish deleting history from iCloud: \(error)")
+                    try? await Task.sleep(for: deletionRetryInterval)
+                }
+            }
         }
-        try await cloud.deleteHistory()
     }
 
     /// Changes the limits on all synced Macs.
@@ -135,7 +129,7 @@ final class SyncController {
             try await change {
                 guard try await cloud.loadState()?.historyID == id else {
                     // Sync was turned off by another Mac, so this only concerns the local history.
-                    try stop()
+                    stop()
                     return
                 }
                 try await cloud.saveState(CloudState(historyID: id, limits: limits))
@@ -144,89 +138,86 @@ final class SyncController {
         settings.historyLimits = limits
     }
 
-    /// Meant to be called every few seconds. Asks iCloud every five minutes, or right away if the last
-    /// attempt failed, history is not syncing yet, or changes that had to wait can now be fetched.
-    func refreshIfDue(now: ContinuousClock.Instant = .now) async {
+    /// Meant to be called every few seconds, and when history opens. Asks iCloud for changes from other
+    /// Macs every five minutes, every 15 seconds while history is open, or right away if iCloud could not
+    /// be reached the last time. Announcements from macOS are not used, because not all of them arrive.
+    func checkIfDue(now: ContinuousClock.Instant = .now) async {
         guard isOn else { return }
-        if isConnected, message == nil, !(isFetchPending && canReconnect),
-            let lastRefresh, now - lastRefresh < .seconds(300)
-        {
-            return
-        }
-        lastRefresh = now
-        if await refresh() { await fetchMissedChanges() }
-    }
-
-    /// macOS normally announces changes from other Macs, but not every announcement arrives.
-    private func fetchMissedChanges() async {
-        guard isConnected, let cloud, !isBusy else { return }
-        let changeCount = changeCount
+        let interval: Duration = isHistoryOpen() ? .seconds(15) : .seconds(300)
+        let isRetry = problems[.state] != nil || problems[.fetch] != nil
+        if !isRetry, let lastCheck, now - lastCheck < interval { return }
+        lastCheck = now
+        guard await refresh(), let engine, let history else { return }
         do {
-            let changes = try await cloud.historyChanges(since: historyToken)
-            guard isConnected, !isBusy, changeCount == self.changeCount else { return }
-            isFetchPending = changes.isChanged && !canReconnect
-            if isFetchPending {
-                // The token stays the same, so the next check finds these changes again.
-                let reason = isHistoryOpen() ? "history is open" : "a transfer is under way"
-                logger.notice("Changes in iCloud have to wait, because \(reason, privacy: .public)")
-                return
-            }
-            if changes.isChanged {
-                // SwiftData fetches changes when it connects. The next call of `refreshIfDue` does that,
-                // because connecting fails until the old connection is completely gone.
-                logger.notice("Disconnecting, to fetch changes from iCloud with a new connection")
-                try database.setSyncing(false)
-            }
-            historyToken = changes.token
+            try await engine.fetch()
+            // Sync can have been turned off in the meantime.
+            guard engine === self.engine else { return }
+            problems[.fetch] = nil
+            history.finishFetching()
+            engine.send()
         } catch {
-            report(error)
+            if engine === self.engine { report(error, in: .fetch) }
         }
     }
 
-    /// Adopts what other Macs changed, and connects if that has not happened yet. Returns whether the
-    /// limits on this Mac are up to date.
+    /// Adopts the limits that other Macs changed. Returns whether the limits on this Mac are up to date.
     @discardableResult
     func refresh() async -> Bool {
         guard isOn, let cloud, !isBusy else { return false }
         let changeCount = changeCount
         do {
             let state = try await cloud.loadState()
-            // Connecting fetches everything up to at least this point.
-            let token = isConnected ? nil : try await cloud.historyChanges(since: nil).token
+            let isCurrent = state?.historyID == settings.syncedHistoryID && state?.limits != nil
+            // The engine knows why the history is gone, and turns sync off accordingly.
+            if !isCurrent { try await engine?.fetch() }
             guard isOn, !isBusy, changeCount == self.changeCount else { return false }
-            guard let state, state.historyID == settings.syncedHistoryID, let limits = state.limits else {
-                try stop()
-                message = String(
-                    localized: "Sync was turned off because history was deleted from iCloud. This Mac kept its history.")
-                // This Mac may have uploaded its history again before it noticed.
-                if state?.limits == nil { finishDeletion() }
+            guard isCurrent, let limits = state?.limits else {
+                stop(because: Self.deletedNotice)
                 return false
             }
             if settings.historyLimits != limits { settings.historyLimits = limits }
-            if !database.isSyncing, !isHistoryOpen(), let token {
-                historyToken = token
-                logger.notice("Connecting to iCloud")
-                try database.setSyncing(true)
-            }
-            message = nil
+            problems[.state] = nil
             return true
         } catch {
-            report(error)
+            if isOn { report(error, in: .state) }
             return false
         }
     }
 
-    private func handle(_ event: HistoryDatabase.SyncEvent) {
+    private static let deletedNotice = String(
+        localized: "Sync was turned off because history was deleted from iCloud. This Mac kept its history.")
+
+    private func startEngine(for history: SyncedHistory) {
+        guard let cloud else { return }
+        self.history = history
+        engine = cloud.startSync(of: history) { [weak self] in self?.handle($0) }
+    }
+
+    private func handle(_ event: SyncEvent) {
+        guard isOn else { return }
         switch event {
-        case .imported:
-            store.mergeDuplicates()
-            store.enforceLimits()
-        case .finished:
-            break
-        case .failed(let error):
-            report(error)
+        case .uploaded:
+            problems[.upload] = nil
+        case .uploadFailed(let error):
+            report(error, in: .upload)
             // One reason to fail is that another Mac deleted history from iCloud.
             Task { await refresh() }
+        case .disconnected:
+            // The next check tries again, and explains the problem if it is still there.
+            lastCheck = nil
+        case .historyDeleted(.byPastetron):
+            stop(because: Self.deletedNotice)
+        case .historyDeleted(.byUser):
+            stop(
+                because: String(
+                    localized:
+                        "Pastetron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, and this Mac deleted its history too."
+                ))
+            store.removeAll()
+        case .accountChanged:
+            stop(
+                because: String(
+                    localized: "Sync was turned off because the iCloud account changed. This Mac kept its history."))
         }
     }
 
@@ -235,18 +226,30 @@ final class SyncController {
         isBusy = true
         changeCount += 1
         defer { isBusy = false }
-        message = nil
+        problems = [:]
+        notice = nil
         try await work()
     }
 
-    private func stop() throws {
+    private func stop(because notice: String? = nil) {
         changeCount += 1
+        engine?.stop()
+        engine = nil
+        forgetSync()
+        problems = [:]
+        self.notice = notice
+        updateStore()
+    }
+
+    private func forgetSync() {
         settings.isSyncOn = false
         settings.syncedHistoryID = nil
-        updateStore()
-        guard database.isSyncing else { return }
-        closeHistory()
-        try database.setSyncing(false)
+        do {
+            try history?.stop()
+        } catch {
+            logger.error("Could not delete the sync state: \(error)")
+        }
+        history = nil
     }
 
     /// With sync on, deleting items deletes them on all Macs. This Mac may have old limits, so it must
@@ -255,9 +258,9 @@ final class SyncController {
         store.confirmLimits = isOn ? { [weak self] in await self?.refresh() ?? false } : nil
     }
 
-    private func report(_ error: any Error) {
+    private func report(_ error: any Error, in step: Step) {
         logger.error("Sync failed: \(error)")
-        message =
+        problems[step] =
             if case CloudError.noConnection = CloudError.readable(error) {
                 String(localized: "Can't reach iCloud. Pastetron will try again automatically.")
             } else {

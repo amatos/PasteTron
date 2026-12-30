@@ -1,0 +1,264 @@
+import CloudKit
+import SwiftData
+import os
+
+/// An item that was deleted on this Mac while history syncs.
+@Model
+final class ItemDeletion {
+    var syncID: String = ""
+    /// Copies made after this date are not affected.
+    var date: Date = Date.distantPast
+    var needsUpload: Bool = true
+    var cloudRecord: Data?
+
+    init(syncID: String, date: Date, cloudRecord: Data?) {
+        self.syncID = syncID
+        self.date = date
+        self.cloudRecord = cloudRecord
+    }
+}
+
+/// How far this Mac has synced. It is stored next to history, so that both always match, and exists only
+/// while history syncs.
+@Model
+final class SyncProgress {
+    var engineState: Data?
+    /// Nothing is uploaded until everything from iCloud has arrived once, to avoid uploading duplicates.
+    var hasFetched: Bool = false
+
+    init() {}
+}
+
+/// Keeps history on this Mac and the records in iCloud in agreement. For each item, the latest change
+/// wins, whether it was copied or deleted.
+final class SyncedHistory {
+    let zoneID: CKRecordZone.ID
+    private let store: HistoryStore
+    private var context: ModelContext { store.context }
+    private let logger = Logger(subsystem: "Pastetron", category: "sync")
+
+    /// How long the record of a deleted item stays in iCloud. A Mac that was offline for longer can bring
+    /// the item back, but only if it copied the item again in the meantime.
+    private static let deletionLifetime: TimeInterval = 30 * 24 * 60 * 60
+
+    init(historyID: UUID, store: HistoryStore) {
+        zoneID = Self.zoneID(of: historyID)
+        self.store = store
+    }
+
+    /// Each history has its own zone. Once it is deleted, a Mac that missed this can't upload to it.
+    static func zoneID(of historyID: UUID) -> CKRecordZone.ID {
+        CKRecordZone.ID(zoneName: "History-\(historyID.uuidString)")
+    }
+
+    // MARK: Starting and stopping
+
+    var hasProgress: Bool { progress != nil }
+
+    /// Prepares history on this Mac to be merged with the one in iCloud. All items get new IDs. Otherwise
+    /// items that other Macs deleted while sync was off would disappear from this one too.
+    func start() throws {
+        try clearProgress()
+        for item in try context.fetch(FetchDescriptor<ClipboardItem>()) {
+            item.syncID = UUID().uuidString
+            item.needsUpload = true
+            item.isContentInCloud = false
+            item.cloudRecord = nil
+        }
+        context.insert(SyncProgress())
+        try context.save()
+    }
+
+    func stop() throws {
+        try clearProgress()
+        try context.save()
+    }
+
+    private func clearProgress() throws {
+        try context.fetch(FetchDescriptor<SyncProgress>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
+    }
+
+    private var progress: SyncProgress? { fetch(FetchDescriptor<SyncProgress>()).first }
+
+    var engineState: Data? {
+        get { progress?.engineState }
+        set {
+            progress?.engineState = newValue
+            save()
+        }
+    }
+
+    /// Everything that was in iCloud has arrived.
+    func finishFetching() {
+        guard let progress, !progress.hasFetched else { return }
+        progress.hasFetched = true
+        save()
+    }
+
+    // MARK: Sending
+
+    func pendingChanges(now: Date = .now) -> [CKSyncEngine.PendingRecordZoneChange] {
+        guard progress?.hasFetched == true else { return [] }
+        var items = FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.needsUpload })
+        items.propertiesToFetch = [\.syncID]
+        let cutoff = now.addingTimeInterval(-Self.deletionLifetime)
+        let deletions = fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload || $0.date < cutoff }))
+        return fetch(items).compactMap(\.syncID).map { .saveRecord(recordID($0)) }
+            + deletions.map { $0.needsUpload ? .saveRecord(recordID($0.syncID)) : .deleteRecord(recordID($0.syncID)) }
+    }
+
+    /// Returns nil if there is nothing left to upload.
+    func record(for id: CKRecord.ID, folder: URL) -> CKRecord? {
+        guard id.zoneID == zoneID else { return nil }
+        // A separate context gives the memory for images back.
+        let context = ModelContext(store.container)
+        if let item = item(id.recordName, in: context) {
+            guard item.needsUpload else { return nil }
+            do {
+                return try HistoryRecord.record(for: item, id: id, folder: folder)
+            } catch {
+                logger.error("Could not prepare an item for iCloud: \(error)")
+                return nil
+            }
+        }
+        guard let deletion = deletion(id.recordName, in: context), deletion.needsUpload else { return nil }
+        return HistoryRecord.record(for: deletion, id: id)
+    }
+
+    /// iCloud accepted this record. The item can have changed again while it was on its way.
+    func didUpload(_ record: CKRecord) {
+        let id = record.recordID.recordName
+        let change = HistoryRecord.change(in: record)
+        let metadata = HistoryRecord.metadata(of: record)
+        if let item = item(id) {
+            item.cloudRecord = metadata
+            if case .copied(let date, _) = change {
+                item.isContentInCloud = true
+                if item.copiedAt == date { item.needsUpload = false }
+            }
+        } else if let deletion = deletion(id) {
+            deletion.cloudRecord = metadata
+            if change == .deleted(deletion.date) { deletion.needsUpload = false }
+        }
+        save()
+    }
+
+    /// The record is not in iCloud any more, so it has to be created again.
+    func forgetRecord(_ id: CKRecord.ID) {
+        if let item = item(id.recordName) {
+            item.cloudRecord = nil
+            item.isContentInCloud = false
+        }
+        deletion(id.recordName)?.cloudRecord = nil
+        save()
+    }
+
+    // MARK: Receiving
+
+    /// Applies changes from other Macs.
+    func apply(_ records: [CKRecord], removed: [CKRecord.ID] = []) {
+        for record in records where record.recordID.zoneID == zoneID {
+            // Images can add up to gigabytes.
+            autoreleasepool { apply(record) }
+        }
+        for id in removed where id.zoneID == zoneID { applyRemoval(of: id.recordName) }
+        save()
+        store.mergeDuplicates()
+        store.enforceLimits()
+    }
+
+    private func apply(_ record: CKRecord) {
+        let id = record.recordID.recordName
+        guard let change = HistoryRecord.change(in: record) else {
+            logger.error("Could not read an item from iCloud")
+            return
+        }
+        let metadata = HistoryRecord.metadata(of: record)
+        let item = item(id)
+        let deletion = deletion(id)
+        switch change {
+        case .copied(let date, let sourceApp):
+            if let item {
+                item.cloudRecord = metadata
+                item.isContentInCloud = true
+                item.needsUpload = item.copiedAt > date
+                if !item.needsUpload {
+                    item.copiedAt = date
+                    item.sourceApp = sourceApp
+                }
+            } else if let deletion, deletion.date >= date {
+                deletion.cloudRecord = metadata
+                deletion.needsUpload = true
+            } else {
+                if let deletion { context.delete(deletion) }
+                guard let content = HistoryRecord.content(of: record) else {
+                    // The answer to a failed upload has no files. The next fetch brings the whole record.
+                    logger.notice("Received an item from iCloud without its content")
+                    return
+                }
+                let item = ClipboardItem(content: content, sourceApp: sourceApp, copiedAt: date)
+                item.syncID = id
+                item.cloudRecord = metadata
+                item.isContentInCloud = true
+                item.needsUpload = false
+                context.insert(item)
+            }
+        case .deleted(let date):
+            if let item {
+                if item.copiedAt > date {
+                    item.cloudRecord = metadata
+                    item.isContentInCloud = false
+                    item.needsUpload = true
+                } else {
+                    context.delete(item)
+                }
+            } else if let deletion {
+                deletion.cloudRecord = metadata
+                deletion.date = max(deletion.date, date)
+                deletion.needsUpload = false
+            }
+        }
+    }
+
+    /// Another Mac cleaned up the record of an item that was deleted long ago.
+    private func applyRemoval(of id: String) {
+        if let deletion = deletion(id) { context.delete(deletion) }
+        guard let item = item(id) else { return }
+        if item.needsUpload {
+            item.cloudRecord = nil
+            item.isContentInCloud = false
+        } else {
+            context.delete(item)
+        }
+    }
+
+    // MARK: Database
+
+    private func recordID(_ syncID: String) -> CKRecord.ID { CKRecord.ID(recordName: syncID, zoneID: zoneID) }
+
+    private func item(_ id: String, in other: ModelContext? = nil) -> ClipboardItem? {
+        fetch(FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.syncID == id }), in: other).first
+    }
+
+    private func deletion(_ id: String, in other: ModelContext? = nil) -> ItemDeletion? {
+        fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.syncID == id }), in: other).first
+    }
+
+    private func fetch<Model>(_ descriptor: FetchDescriptor<Model>, in other: ModelContext? = nil) -> [Model] {
+        do {
+            return try (other ?? context).fetch(descriptor)
+        } catch {
+            logger.error("Could not read history: \(error)")
+            return []
+        }
+    }
+
+    private func save() {
+        do {
+            try context.save()
+        } catch {
+            logger.error("Could not save history: \(error)")
+        }
+    }
+}
