@@ -1,11 +1,11 @@
 # PasteTron plan
 
-**Status:** final for v0.1.0 to v0.6.5. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
+**Status:** final for v0.1.0 to v0.7.0. v0.1.0 to v0.5.0 are complete. v0.6.0 is not released to the public, so
 v0.6.1 is the first release with sync.
 
 ## Versions
 
-This plan targets **v0.6.5**, reached in stages. Additional targets will be added before the v1.0.0
+This plan targets **v0.7.0**, reached in stages. Additional targets will be added before the v1.0.0
 plan is finalized.
 
 | Version | Requirements | Adds |
@@ -19,6 +19,7 @@ plan is finalized.
 | v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
 | v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access, and the name styled as PasteTron |
 | v0.6.5 | - | Support for macOS 26 |
+| v0.7.0 | 15 | App names, image previews and sizes in iCloud, for the iOS app ([issue #46](https://github.com/amatos/Pastetron/issues/46)) |
 
 - v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
   for ignored apps, the interface mode and launch at login.
@@ -103,8 +104,8 @@ plan is finalized.
     - When sync is turned off, the app asks whether to delete the copy in iCloud. A button in the
       settings window does the same at any time
       ([issue #28](https://github.com/amatos/Pastetron/issues/28)).
-    - Deleting the copy in iCloud turns sync off on every Mac, and each Mac keeps its local copy. A Mac
-      that was offline at the time must not upload its history again
+    - Deleting the copy in iCloud turns sync off on every device. Macs keep their local copies, while iPhones
+      and iPads erase theirs. A Mac that was offline at the time must not upload its history again
       ([issue #26](https://github.com/amatos/Pastetron/issues/26)).
     - If the user deletes PasteTron's data in System Settings, or resets the encrypted data in iCloud, each
       Mac turns sync off and deletes its local history too. Apple requires this.
@@ -126,6 +127,11 @@ plan is finalized.
       Without a connection, they stay until it is back.
     - macOS does not announce every change from other Macs, so the app doesn't depend on that. It asks
       iCloud every five minutes, when history opens, and every 15 seconds while history is open.
+    - The name and header color of the source app sync with each item. If the app is not installed on a Mac,
+      its header shows that name instead of the icon, on that color, and search finds the item by it.
+    - Images sync with their dimensions and a preview: HEIC, up to 480 pixels on the longer side and up to
+      100,000 bytes. They are made just before the upload, so that no image is uploaded without them. Items
+      synced before v0.7.0 don't have these details and are not uploaded again.
     - Sync is labeled as beta until it has been tested on two physical Macs.
 16. **Item layout and number shortcuts.** Each history item shows where it came from, and the most
     recent items are quick to reach from the keyboard. Details are in
@@ -138,12 +144,10 @@ plan is finalized.
       number copies that item, as Return does. A number without Command starts a search. During a
       search, the numbers belong to the first 10 results.
 
-### After v0.6.5
+### After v0.7.0
 
 - Files and colors as content types
 - Pinned items
-- An iOS app to browse, search and copy synced history
-  ([issue #29](https://github.com/amatos/Pastetron/issues/29))
 - Unlimited age, once real memory and storage use is known
 - Review the size cap values in requirement 10 against real use
 
@@ -152,6 +156,8 @@ plan is finalized.
 - macOS 26 or later, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
   - The app itself builds for macOS 15.4, which `NSPasteboard.accessBehavior` needs. One test uses
     `NSHostingSceneRepresentation`, which needs macOS 26.
+- The iOS app ([issue #29](https://github.com/amatos/Pastetron/issues/29)) is in the same Xcode project and needs
+  iOS 27. `Shared/` holds the code that belongs to both apps.
 - App sandbox stays on for now. The distribution channel is undecided.
 - The name people see is `PasteTron`. Identifiers, file names and code keep `Pastetron`, so that settings,
   history and iCloud data carry over.

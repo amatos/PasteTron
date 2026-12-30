@@ -6,12 +6,12 @@ An open source clipboard manager for macOS. It lives in the menu bar and keeps a
 
 ## Features
 
-These arrive in stages, from v0.1.0 to v0.6.5. [PLAN.md](PLAN.md) lists what each version adds.
+These arrive in stages, from v0.1.0 to v0.7.0. [PLAN.md](PLAN.md) lists what each version adds.
 
 - Local history of copied text, rich text, links and images, without duplicates
 - Search, and a global shortcut to open the history
 - A side panel or a standalone window, whichever you prefer
-- Optional iCloud sync (beta), which keeps the same history on all your Macs
+- Optional iCloud sync (beta), which keeps the same history on all your devices
 
 ### Privacy
 
@@ -24,15 +24,16 @@ Clipboard history is sensitive, so the defaults are cautious:
 
 ### iCloud sync
 
-Sync is in beta, and has not been tested between two physical Macs yet. Turn it on in Settings on each Mac.
+Sync is in beta, and has not been tested between two physical Macs yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/29).
 
-- **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item removes it from all your synced Macs.
+- **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item removes it from all your synced devices.
+- **Items show where they came from.** The name and color of the source app sync too, so a Mac without that app can still show and find them. Images sync with a small preview and their dimensions. Items synced by versions before 0.7.0 don't have these details.
 - **The limits are shared.** All synced Macs keep history for the same time and up to the same total size. If a Mac joins with different limits, you choose which ones to use. Items over the limits are deleted only while iCloud can be reached.
 - **Other settings stay separate.** This includes the ignored apps list, so check it on each Mac.
-- **Universal Clipboard can get around ignored apps.** Something you copy from an ignored app on one Mac can reach another Mac through Universal Clipboard. That Mac doesn't know which app it came from, so it could record it and sync it to all your Macs. To prevent this, turn off "Record copies from other devices" in Settings. PasteTron suggests this when you turn sync on. Copies from your iPhone and iPad are then not recorded either.
+- **Universal Clipboard can get around ignored apps.** Something you copy from an ignored app on one Mac can reach another Mac through Universal Clipboard. That Mac doesn't know which app it came from, so it could record it and sync it to all your devices. To prevent this, turn off "Record copies from other devices" in Settings. PasteTron suggests this when you turn sync on. Copies from your iPhone and iPad are then not recorded either.
 - **Changes arrive when you look.** PasteTron asks iCloud for changes when you open history and every 15 seconds while it is open, and every five minutes otherwise. Large images take longer.
-- **Turning sync off keeps your history.** Each Mac keeps its own copy. You can also delete the copy in iCloud, which turns sync off on all your Macs.
-- **Deleting PasteTron's data in System Settings deletes it everywhere.** Each synced Mac then turns sync off and deletes its own history too. The same happens if you reset the encrypted data in your iCloud account. To keep the history on your Macs, use "Delete Data from iCloud" in PasteTron instead.
+- **Turning sync off keeps your history.** Each Mac keeps its own copy. You can also delete the copy in iCloud, which turns sync off on all your devices. Macs then keep their copies, while iPhones and iPads erase theirs.
+- **Deleting PasteTron's data in System Settings deletes it everywhere.** Each synced device then turns sync off and deletes its own history too. The same happens if you reset the encrypted data in your iCloud account. To keep the history on your Macs, use "Delete Data from iCloud" in PasteTron instead.
 - **Losing access to iCloud turns sync off.** This happens if you sign out, change your iCloud account, or turn iCloud off for PasteTron in System Settings. This Mac keeps its history, and you can turn sync on again later. PasteTron shows the steps to get access back, with a button that opens System Settings.
 
 ## Requirements

@@ -87,6 +87,28 @@ final class SyncedHistory {
             + deletions.map { $0.needsUpload ? .saveRecord(recordID($0.syncID)) : .deleteRecord(recordID($0.syncID)) }
     }
 
+    /// Adds the preview and the dimensions of an image. Must be called before `record(for:folder:)`. It is
+    /// separate because reading a large image takes a while, which must not block the main thread.
+    func prepareUpload(of id: CKRecord.ID) async {
+        guard let data = imageToPrepare(for: id), let thumbnail = await Thumbnail.make(from: data) else { return }
+        let preview = await thumbnail.preview()
+        // The item can have been removed in the meantime.
+        guard let item = item(id.recordName) else { return }
+        item.preview = preview
+        item.imageWidth = thumbnail.width
+        item.imageHeight = thumbnail.height
+        save()
+    }
+
+    /// Returns nil if the item has no image, or if nothing has to be added to it.
+    func imageToPrepare(for id: CKRecord.ID) -> Data? {
+        guard id.zoneID == zoneID else { return nil }
+        // A separate context gives the memory for images back.
+        let item = item(id.recordName, in: ModelContext(store.container))
+        guard let item, item.needsUpload, !item.isContentInCloud, item.imageWidth == nil else { return nil }
+        return item.imageData
+    }
+
     /// Returns nil if there is nothing left to upload.
     func record(for id: CKRecord.ID, folder: URL) -> CKRecord? {
         guard id.zoneID == zoneID else { return nil }

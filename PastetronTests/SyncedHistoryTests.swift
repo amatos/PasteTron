@@ -62,12 +62,54 @@ struct SyncedHistoryTests {
         try await turnOn()
         let image = CapturedContent(image: CapturedImage(data: Data(repeating: 7, count: 3_000_000), type: "public.png"))
         one.store.add(image, from: "com.example.app", at: start)
+        try await one.waitForUploads()
         await two.check()
         let item = try #require(try two.items().first)
         #expect(item.content == image)
         #expect(item.size == 3_000_000)
         #expect(item.sourceApp == "com.example.app")
         #expect(item.copiedAt == start)
+    }
+
+    /// The first image is there before sync is turned on, so it could also be from an earlier version.
+    @Test func imagesArriveWithTheirDetails() async throws {
+        let first = CapturedContent(image: CapturedImage(data: try image(.png, width: 1000), type: "public.png"))
+        one.store.add(first, from: "com.apple.finder", at: start)
+        #expect(try one.items().first?.preview == nil)
+        try await turnOn()
+        try await one.waitForUploads()
+        let second = CapturedContent(image: CapturedImage(data: try image(.jpeg, width: 30), type: "public.jpeg"))
+        two.store.add(second, from: "com.apple.finder", at: start + 1)
+        try await two.waitForUploads()
+        await syncBoth()
+
+        // Adding the details must not affect the full image.
+        try one.restart()
+        try two.restart()
+        for mac in [one, two] {
+            let items = try mac.items()
+            #expect(items.map(\.content) == [second, first])
+            #expect(items.map(\.imageWidth) == [30, 1000])
+            #expect(items.map(\.imageHeight) == [20, 20])
+            #expect(items.allSatisfy { $0.preview != nil && $0.sourceAppName == "Finder" && $0.sourceAppColor != nil })
+        }
+        #expect(try one.items().map(\.preview) == two.items().map(\.preview))
+        #expect(cloud.records.count { HistoryRecord.details(of: $0).preview != nil } == 2)
+    }
+
+    @Test func removingAnImageWhileItsPreviewIsMadeUploadsNothing() async throws {
+        let history = SyncedHistory(historyID: UUID(), store: one.store)
+        one.store.add(CapturedContent(image: CapturedImage(data: try image(.png), type: "public.png")))
+        try history.start()
+        history.finishFetching()
+        let item = try #require(try one.items().first)
+        let id = CKRecord.ID(recordName: try #require(item.syncID), zoneID: history.zoneID)
+        let preparation = Task { await history.prepareUpload(of: id) }
+        await Task.yield()
+        one.store.remove(item)
+        await preparation.value
+        #expect(try one.items().isEmpty)
+        #expect(history.record(for: id, folder: .temporaryDirectory) == nil)
     }
 
     @Test func anItemStaysTheSameObjectWhenOthersArrive() async throws {
@@ -82,11 +124,12 @@ struct SyncedHistoryTests {
 
     @Test func removingAnItemRemovesItEverywhere() async throws {
         try await turnOn()
-        one.copy("secret", at: start)
+        one.store.add(CapturedContent(text: "secret"), from: "com.apple.finder", at: start)
         await syncBoth()
         try two.remove("secret")
         await syncBoth()
         try expectBoth([])
+        #expect(cloud.records.map { $0.allKeys() } == [["deletedAt"]])
     }
 
     @Test func copyingAgainMovesAnItemUpEverywhere() async throws {

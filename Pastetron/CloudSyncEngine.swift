@@ -177,7 +177,8 @@ final class CloudSyncEngine: SyncEngine, CKSyncEngineDelegate {
         let changes = syncEngine.state.pendingRecordZoneChanges.filter(context.options.scope.contains)
         // Limits how many images are copied to files at a time.
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: Array(changes.prefix(100))) { id in
-            await self.record(for: id, syncEngine: syncEngine)
+            await self.history.prepareUpload(of: id)
+            return await self.record(for: id, syncEngine: syncEngine)
         }
     }
 

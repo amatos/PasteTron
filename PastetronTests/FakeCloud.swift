@@ -133,6 +133,8 @@ private final class FakeEngine: SyncEngine {
     private let onEvent: (SyncEvent) -> Void
     private var isStopped = false
     private var isSending = false
+    /// Each image is prepared once, even if it can't be read.
+    private var prepared: Set<CKRecord.ID> = []
     private var state: State {
         didSet { if !isStopped { history.engineState = try? JSONEncoder().encode(state) } }
     }
@@ -170,6 +172,18 @@ private final class FakeEngine: SyncEngine {
         guard !isStopped, !isSending else { return }
         guard (try? cloud.connect()) != nil else {
             onEvent(.disconnected)
+            return
+        }
+        let images = history.pendingChanges().compactMap { change -> CKRecord.ID? in
+            guard case .saveRecord(let id) = change, !prepared.contains(id) else { return nil }
+            return history.imageToPrepare(for: id) == nil ? nil : id
+        }
+        guard images.isEmpty else {
+            prepared.formUnion(images)
+            Task {
+                for id in images { await history.prepareUpload(of: id) }
+                send()
+            }
             return
         }
         isSending = true
@@ -266,6 +280,12 @@ final class FakeMac {
 
     func remove(_ text: String) throws {
         store.remove(try #require(try items().first { $0.text == text }))
+    }
+
+    /// Images are uploaded only after their preview was made.
+    func waitForUploads() async throws {
+        for _ in 0..<300 where try items().contains(where: \.needsUpload) { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(try items().allSatisfy { !$0.needsUpload })
     }
 
     func waitForDeletion() async throws {

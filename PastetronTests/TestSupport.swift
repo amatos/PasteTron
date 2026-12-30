@@ -1,5 +1,7 @@
 import AppKit
 import SwiftData
+import Testing
+import UniformTypeIdentifiers
 
 @testable import Pastetron
 
@@ -50,4 +52,29 @@ final class TestEnvironment {
         pasteboard.clearContents()
         pasteboard.writeObjects([item])
     }
+}
+
+enum ImagePattern { case solid, halfTransparent, noise }
+
+/// Draws an image. The right half of `halfTransparent` is empty.
+func image(
+    _ type: UTType, width: Int = 40, height: Int = 20, pattern: ImagePattern = .solid, orientation: Int = 1
+) throws -> Data {
+    let alpha: CGImageAlphaInfo = pattern == .halfTransparent ? .premultipliedLast : .noneSkipLast
+    let context = try #require(
+        CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: alpha.rawValue))
+    context.setFillColor(NSColor.systemRed.cgColor)
+    context.fill(CGRect(x: 0, y: 0, width: pattern == .halfTransparent ? width / 2 : width, height: height))
+    if pattern == .noise {
+        let pixels = try #require(context.data).bindMemory(to: UInt8.self, capacity: width * height * 4)
+        for index in 0..<width * height * 4 { pixels[index] = .random(in: 0...255) }
+    }
+    let data = NSMutableData()
+    let destination = try #require(CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
+    let properties = [kCGImagePropertyOrientation: orientation] as CFDictionary
+    CGImageDestinationAddImage(destination, try #require(context.makeImage()), properties)
+    #expect(CGImageDestinationFinalize(destination))
+    return data as Data
 }

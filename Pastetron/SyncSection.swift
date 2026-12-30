@@ -32,7 +32,7 @@ struct SyncSection: View {
         } header: {
             Text("iCloud (Beta)")
         } footer: {
-            Text("Keeps the same history on all your Macs. Removing an item also removes it from your other devices.")
+            Text("Keeps the same history on all your devices. Removing an item also removes it from your other devices.")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
         }
@@ -46,14 +46,14 @@ struct SyncSection: View {
             Button("Turn off iCloud sync, and remove iCloud data", role: .destructive, action: delete)
         } message: {
             Text(
-                "This Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices, which keep their own copies."
+                "This Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Macs keep their own copies, while iPhones and iPads erase theirs."
             )
         }
         .confirmationDialog("Delete your history from iCloud?", isPresented: $isDeleting) {
             Button("Delete from iCloud", role: .destructive, action: delete)
         } message: {
             Text(
-                "This turns sync off on all your devices. Each one keeps its own copy of the history. You can't undo this."
+                "This turns sync off on all your devices. Macs keep their own copies of the history, while iPhones and iPads erase theirs. You can't undo this."
             )
         }
     }
@@ -120,7 +120,7 @@ private struct SyncOfferView: View {
             Form {
                 Section("Sync history with iCloud?") {
                     Text(
-                        "Everything in your history is stored in your iCloud account and appears on all your Macs that sync. It counts toward your iCloud storage. This feature is in beta."
+                        "Everything in your history is stored in your iCloud account and appears on all your devices that sync. It counts toward your iCloud storage. This feature is in beta."
                     )
                 }
                 Section {
