@@ -61,6 +61,11 @@
 			path = PastetroniOSTests;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000071 /* PRIVACY_POLICY */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PRIVACY_POLICY;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,6 +105,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000009 /* Shared */,
+				A10000000000000000000071 /* PRIVACY_POLICY */,
 				A10000000000000000000004 /* Pastetron */,
 				A10000000000000000000005 /* PastetronTests */,
 				A10000000000000000000058 /* PastetroniOS */,
@@ -138,6 +144,7 @@
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000004 /* Pastetron */,
 				A10000000000000000000009 /* Shared */,
+				A10000000000000000000071 /* PRIVACY_POLICY */,
 			);
 			name = Pastetron;
 			packageProductDependencies = (
@@ -183,6 +190,7 @@
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000058 /* PastetroniOS */,
 				A10000000000000000000009 /* Shared */,
+				A10000000000000000000071 /* PRIVACY_POLICY */,
 			);
 			name = PastetroniOS;
 			productName = PastetroniOS;

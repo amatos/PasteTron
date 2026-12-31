@@ -91,6 +91,10 @@ final class AppModel {
         open(window: WindowID.about)
     }
 
+    func showPrivacyPolicy() {
+        open(window: WindowID.privacyPolicy)
+    }
+
     private func open(window id: String) {
         guard let windowActions else {
             windowToOpenOnceConnected = id
@@ -186,5 +190,6 @@ final class AppModel {
 enum WindowID {
     static let about = "about"
     static let history = "history"
+    static let privacyPolicy = "privacyPolicy"
     static let welcome = "welcome"
 }
