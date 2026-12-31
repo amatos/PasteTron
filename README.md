@@ -1,5 +1,7 @@
 # PasteTron
 
+[![CI](https://github.com/amatos/PasteTron/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/amatos/PasteTron/actions/workflows/ci.yml)
+
 An open source clipboard manager for macOS. It lives in the menu bar and keeps a searchable history of what you copy.
 
 **Status:** early development. PasteTron records text, rich text, links, colors and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [PLAN.md](PLAN.md) for the full requirements and version order.
@@ -130,6 +132,8 @@ Each pull request builds and tests only the apps that it affects, and the two ap
 | Anything else, such as `Shared/` or the Xcode project | Yes | Yes |
 
 The `Build and test` check sums up the result, and `main` requires it. The filters are in `.github/workflows/ci.yml`. If one app starts to use files from a folder that its filter ignores, update the filter.
+
+CI runs only on pull requests, not again after a merge. `main` accepts a pull request only when its branch is up to date and `Build and test` has passed, so a second run on `main` would test the same files again. The badge at the top therefore shows the latest pull request run, which can fail while `main` is fine.
 
 ## Contributing
 
