@@ -30,6 +30,8 @@ extension HistoryPanelTests {
             defer { window.close() }
             try await turnOffLongerHistory()
             try await answer("Cancel", itemCount: 2)
+            // New limits apply shortly after the dialog closes, so a wrong deletion would come late.
+            try await Task.sleep(for: .milliseconds(500))
             #expect(environment.settings.historyLimits.days == 30)
             #expect(try environment.items().map(\.text) == ["new", "two days", "ten days"])
             #expect(window.contentView?.first(NSSwitch.self)?.state == .on)
