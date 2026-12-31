@@ -17,7 +17,6 @@ final class HistoryStore {
     init(container: ModelContainer, settings: AppSettings) {
         self.container = container
         self.settings = settings
-        completeOldItems()
     }
 
     /// Adds an entry. If history already has identical content, that entry moves to the top instead.
@@ -138,17 +137,6 @@ final class HistoryStore {
             predicate: #Predicate { $0.size == size && $0.text == text }
         )
         return fetch(candidates).filter { $0.content == content }
-    }
-
-    /// Items recorded before v0.3.0 have no stored size, and before v0.6.0 no sync ID.
-    private func completeOldItems() {
-        let items = fetch(FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.size == 0 || $0.syncID == nil }))
-        guard !items.isEmpty else { return }
-        for item in items {
-            if item.size == 0 { item.size = item.content.size }
-            if item.syncID == nil { item.syncID = UUID().uuidString }
-        }
-        save()
     }
 
     private func fetch<Model>(_ descriptor: FetchDescriptor<Model>) -> [Model] {

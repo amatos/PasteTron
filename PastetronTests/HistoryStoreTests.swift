@@ -143,22 +143,4 @@ struct HistoryStoreTests {
         for _ in 0..<200 where try environment.items().count > 2 { try await Task.sleep(for: .milliseconds(10)) }
         #expect(try environment.items().map(\.text) == ["55555", "old"])
     }
-
-    @Test func measuresAndMergesItemsFromEarlierVersions() throws {
-        let environment = try TestEnvironment()
-        let context = environment.container.mainContext
-        for _ in 0..<2 {
-            let item = ClipboardItem(content: CapturedContent(text: "four"), sourceApp: nil, copiedAt: .now)
-            item.size = 0
-            item.syncID = nil
-            context.insert(item)
-        }
-        try context.save()
-
-        let store = HistoryStore(container: environment.container, settings: environment.settings)
-        #expect(try environment.items().map(\.size) == [4, 4])
-        #expect(Set(try environment.items().compactMap(\.syncID)).count == 2)
-        store.add(CapturedContent(text: "four"))
-        #expect(try environment.items().count == 1)
-    }
 }
