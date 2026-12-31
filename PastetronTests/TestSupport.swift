@@ -54,6 +54,23 @@ final class TestEnvironment {
     }
 }
 
+@MainActor
+func waitUntil(
+    _ condition: () throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation
+) async throws {
+    for _ in 0..<100 {
+        if try condition() { return }
+        try await Task.sleep(for: .milliseconds(50))
+    }
+    Issue.record("Timed out", sourceLocation: sourceLocation)
+}
+
+extension NSView {
+    func first<View: NSView>(_ type: View.Type) -> View? {
+        (self as? View) ?? subviews.lazy.compactMap { $0.first(type) }.first
+    }
+}
+
 enum ImagePattern { case solid, halfTransparent, noise }
 
 /// Draws an image. The right half of `halfTransparent` is empty.

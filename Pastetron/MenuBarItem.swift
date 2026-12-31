@@ -4,7 +4,7 @@ import AppKit
 /// SwiftUI's `MenuBarExtra` can't tell these clicks apart.
 final class MenuBarItem: NSObject {
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let model: AppModel
+    let model: AppModel
     private lazy var focusLoss = FocusLossTracker(
         tracks: { [model] in model.isHistory($0) },
         isIconPressed: { [statusItem] in

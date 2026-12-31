@@ -102,7 +102,7 @@ final class AppModel {
     /// Plain `activate()` can be refused when a window is opened from the menu bar, which would leave
     /// the window behind the current app's windows and without keyboard input. SwiftUI also creates the
     /// window only after this turn of the run loop.
-    private func bringForward(_ isTarget: @escaping (NSWindow) -> Bool) {
+    func bringForward(_ isTarget: @escaping (NSWindow) -> Bool) {
         NSApp.activate(ignoringOtherApps: true)
         Task {
             guard let window = NSApp.windows.first(where: isTarget) else { return }

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/amatos/PasteTron/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/amatos/PasteTron/actions/workflows/ci.yml)
 
-An open source clipboard manager for macOS. It lives in the menu bar and keeps a searchable history of what you copy.
+An open source clipboard manager for macOS. It lives in the menu bar, the Dock or both, and keeps a searchable history of what you copy.
 
 **Status:** early development. PasteTron records text, rich text, links, colors and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [docs/DESIGN.md](docs/DESIGN.md) for the full requirements and technical decisions, and the [milestones](https://github.com/amatos/Pastetron/milestones) for what comes next.
 
@@ -11,6 +11,7 @@ An open source clipboard manager for macOS. It lives in the menu bar and keeps a
 - Local history of copied text, rich text, links, colors and images, without duplicates
 - Search, and a global shortcut to open the history
 - A side panel or a standalone window, whichever you prefer
+- An icon in the menu bar, which is the default, in the Dock, or in both
 - Optional iCloud sync (beta), which keeps the same history on all your devices
 
 ### Privacy

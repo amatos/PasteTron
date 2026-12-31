@@ -11,6 +11,7 @@ struct AppSettingsTests {
     @Test func startsWithSafeDefaults() {
         let settings = AppSettings(defaults: defaults)
         #expect(!settings.hasCompletedOnboarding)
+        #expect(settings.placement == .menuBar)
         #expect(settings.interfaceMode == .sidePanel)
         #expect(settings.panelEdge == .right)
         #expect(settings.ignoredApps == AppSettings.defaultIgnoredApps)
@@ -20,10 +21,17 @@ struct AppSettingsTests {
         #expect(settings.syncedHistoryID == nil)
     }
 
+    @Test func showsTheMenuBarIconIfTheStoredPlacementIsNotValid() {
+        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+        defaults.set("nowhere", forKey: "placement")
+        #expect(AppSettings(defaults: defaults).placement == .menuBar)
+    }
+
     @Test func remembersChanges() {
         defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
         let settings = AppSettings(defaults: defaults)
         settings.hasCompletedOnboarding = true
+        settings.placement = .menuBarAndDock
         settings.interfaceMode = .window
         settings.panelEdge = .left
         settings.historyLimits = HistoryLimits(days: 90, size: 500_000_000)
@@ -40,6 +48,7 @@ struct AppSettingsTests {
         #expect(stored?["hasCompletedOnboarding"] as? Bool == true)
 
         let reloaded = AppSettings(defaults: defaults)
+        #expect(reloaded.placement == .menuBarAndDock)
         #expect(reloaded.interfaceMode == .window)
         #expect(reloaded.panelEdge == .left)
         #expect(reloaded.historyLimits == HistoryLimits(days: 90, size: 500_000_000))

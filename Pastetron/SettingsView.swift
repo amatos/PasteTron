@@ -24,6 +24,11 @@ struct SettingsView: View {
             HistoryLimitsSection(settings: settings, store: store, sync: sync)
             SyncSection(settings: settings, store: store, sync: sync)
             Section("General") {
+                Picker("Show PasteTron in", selection: $settings.placement) {
+                    Text("Menu bar").tag(AppPlacement.menuBar)
+                    Text("Dock").tag(AppPlacement.dock)
+                    Text("Menu bar and Dock").tag(AppPlacement.menuBarAndDock)
+                }
                 KeyboardShortcuts.Recorder("Show or hide history", name: .showHistory)
                 LaunchAtLoginToggle()
                 Toggle("Record copies from other devices", isOn: $settings.recordsOtherDevices)
