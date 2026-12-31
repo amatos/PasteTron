@@ -64,7 +64,9 @@ enum HistoryRecord {
     /// The fields to ask for to leave out content that can be large: images, and formatting that is stored in
     /// files. A record doesn't show what was left out. Only its size tells that something is missing.
     static let keysWithoutLargeContent =
-        ([Field.deletedAt] + Field.cleared + Field.content.map { Field.file($0) }).filter { !Field.largeContent.contains($0) }
+        ([Field.deletedAt] + Field.cleared + Field.content.map { Field.file($0) }).filter {
+            !Field.largeContent.contains($0)
+        }
 
     /// Writes long content to files in `folder`, which are needed until the record is uploaded.
     static func record(for item: ClipboardItem, id: CKRecord.ID, folder: URL) throws -> CKRecord {
@@ -122,7 +124,8 @@ enum HistoryRecord {
     static func details(of record: CKRecord) -> Details {
         let values = record.encryptedValues
         return Details(
-            imageType: values[Field.imageType] as? String, size: values[Field.size] as? Int, preview: values[Field.preview] as? Data,
+            imageType: values[Field.imageType] as? String, size: values[Field.size] as? Int,
+            preview: values[Field.preview] as? Data,
             imageWidth: values[Field.imageWidth] as? Int, imageHeight: values[Field.imageHeight] as? Int)
     }
 

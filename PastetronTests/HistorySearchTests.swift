@@ -40,7 +40,9 @@ struct HistorySearchTests {
         #expect(matches.map(\.id) == expected.map { items[$0].id })
     }
 
-    private static func item(_ content: CapturedContent, from sourceApp: String? = nil, name: String? = nil) -> ClipboardItem {
+    private static func item(_ content: CapturedContent, from sourceApp: String? = nil, name: String? = nil)
+        -> ClipboardItem
+    {
         let item = ClipboardItem(content: content, sourceApp: sourceApp, copiedAt: .now)
         item.sourceAppName = name
         return item

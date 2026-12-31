@@ -24,7 +24,9 @@ struct HistoryChangesTests {
     private static let image = CapturedContent(image: CapturedImage(data: Data(count: 500_000), type: "public.png"))
 
     /// An item that a Mac recorded and this device fetched.
-    private func fetched(_ content: CapturedContent, hoursAgo: Double = 1) async throws -> (mac: ClipboardItem, here: ClipboardItem) {
+    private func fetched(_ content: CapturedContent, hoursAgo: Double = 1) async throws -> (
+        mac: ClipboardItem, here: ClipboardItem
+    ) {
         let item = ClipboardItem(content: content, sourceApp: nil, copiedAt: .now.addingTimeInterval(-hoursAgo * 3600))
         try cloud.save(item)
         await mirror.refresh()
@@ -99,7 +101,8 @@ struct HistoryChangesTests {
 
     /// Only the size tells that something is missing, and earlier versions didn't store it.
     @Test func itemsWithoutASizeAreDownloadedOnce() async throws {
-        let record = CKRecord(recordType: HistoryRecord.type, recordID: CKRecord.ID(recordName: "old", zoneID: cloud.zone))
+        let record = CKRecord(
+            recordType: HistoryRecord.type, recordID: CKRecord.ID(recordName: "old", zoneID: cloud.zone))
         record.encryptedValues["copiedAt"] = Date.now.timeIntervalSinceReferenceDate
         record.encryptedValues["text"] = Data("text".utf8)
         cloud.save(record)
@@ -132,7 +135,8 @@ struct HistoryChangesTests {
         let pasteboard = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: pasteboard.name) }
         let rich = CapturedContent(
-            text: "https://example.com", urlString: "https://example.com", rtf: Data("rtf".utf8), html: Data("<b>html</b>".utf8))
+            text: "https://example.com", urlString: "https://example.com", rtf: Data("rtf".utf8),
+            html: Data("<b>html</b>".utf8))
         rich.write(to: pasteboard)
         #expect(pasteboard.numberOfItems == 1)
         #expect(pasteboard.string == rich.text)

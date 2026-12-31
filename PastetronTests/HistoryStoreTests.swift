@@ -100,7 +100,7 @@ struct HistoryStoreTests {
             CapturedContent(image: CapturedImage(data: Data("one".utf8), type: "public.png")),
             CapturedContent(image: CapturedImage(data: Data("two".utf8), type: "public.png")),
         ]
-        contents.forEach { environment.store.add($0) }
+        for content in contents { environment.store.add(content) }
         #expect(try environment.items().count == contents.count)
     }
 

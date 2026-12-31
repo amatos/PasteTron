@@ -103,13 +103,13 @@ final class HistoryStore {
             kept.source = latest.source
             kept.needsUpload = true
         }
-        duplicates.filter { $0 != kept }.forEach { delete($0, at: $0.copiedAt) }
+        for duplicate in duplicates where duplicate != kept { delete(duplicate, at: duplicate.copiedAt) }
         return kept
     }
 
     private func delete(_ items: [ClipboardItem]) {
         guard !items.isEmpty else { return }
-        items.forEach { delete($0, at: $0.copiedAt) }
+        for item in items { delete(item, at: item.copiedAt) }
         save()
     }
 

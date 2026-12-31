@@ -37,7 +37,9 @@ struct SettingsView: View {
                     if let errorMessage {
                         Text(errorMessage).foregroundStyle(.red)
                     } else if mirror.isDeletionPending, !isDeleting {
-                        Text("The deletion is not complete yet. PasteTron finishes it as soon as it can reach iCloud while it is open.")
+                        Text(
+                            "The deletion is not complete yet. PasteTron finishes it as soon as it can reach iCloud while it is open."
+                        )
                     }
                 } header: {
                     Text("iCloud")

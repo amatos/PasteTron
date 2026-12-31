@@ -16,7 +16,10 @@ struct SystemOwnerCheck: DeviceOwnerCheck {
         let context = LAContext()
         var error: NSError?
         if !context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error),
-            (error as? LAError)?.code == .passcodeNotSet { return nil }
+            (error as? LAError)?.code == .passcodeNotSet
+        {
+            return nil
+        }
         // Also tells whether the user turned Face ID off for this app.
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return .passcode }
         return switch context.biometryType {

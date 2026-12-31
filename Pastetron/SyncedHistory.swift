@@ -66,7 +66,9 @@ final class SyncedHistory {
 
     /// Items that were removed on this Mac, but are still in iCloud because it could not be reached.
     var hasUnsentRemovals: Bool {
-        fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload })).contains { $0.cloudRecord != nil }
+        fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload })).contains {
+            $0.cloudRecord != nil
+        }
     }
 
     private var progress: SyncProgress? { fetch(FetchDescriptor<SyncProgress>()).first }
@@ -93,7 +95,8 @@ final class SyncedHistory {
         var items = FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.needsUpload })
         items.propertiesToFetch = [\.syncID]
         let cutoff = now.addingTimeInterval(-Self.deletionLifetime)
-        let deletions = fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload || $0.date < cutoff }))
+        let deletions = fetch(
+            FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload || $0.date < cutoff }))
         return fetch(items).compactMap(\.syncID).map { .saveRecord(recordID($0)) }
             + deletions.map { $0.needsUpload ? .saveRecord(recordID($0.syncID)) : .deleteRecord(recordID($0.syncID)) }
     }

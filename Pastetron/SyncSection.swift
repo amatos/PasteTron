@@ -33,9 +33,11 @@ struct SyncSection: View {
         } header: {
             Text("iCloud (Beta)")
         } footer: {
-            Text("Keeps the same history on all your devices. Removing an item also removes it from your other devices.")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .multilineTextAlignment(.leading)
+            Text(
+                "Keeps the same history on all your devices. Removing an item also removes it from your other devices."
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading)
         }
         .sheet(isPresented: Binding(get: { offer != nil }, set: { if !$0 { offer = nil } })) {
             if let offer {

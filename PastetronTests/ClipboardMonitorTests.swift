@@ -33,7 +33,8 @@ struct ClipboardMonitorTests {
         environment.monitor.check()
         environment.copy([.string: "from this Mac"])
         environment.monitor.check()
-        #expect(try environment.items().map(\.text) == (isAllowed ? ["from this Mac", "from iPhone"] : ["from this Mac"]))
+        #expect(
+            try environment.items().map(\.text) == (isAllowed ? ["from this Mac", "from iPhone"] : ["from this Mac"]))
     }
 
     @Test func skipsIgnoredApps() throws {

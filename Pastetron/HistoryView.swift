@@ -11,7 +11,9 @@ struct HistoryView: View {
     @State private var state = HistoryListState()
 
     /// The items that match the search, or all of them if there is none.
-    private var matches: [ClipboardItem] { HistorySearch(state.searchText, installedAppName: { SourceApp.find($0)?.name }).matches(in: items) }
+    private var matches: [ClipboardItem] {
+        HistorySearch(state.searchText, installedAppName: { SourceApp.find($0)?.name }).matches(in: items)
+    }
 
     var body: some View {
         // Searching a long history takes a moment. The list is a separate view so that this runs only

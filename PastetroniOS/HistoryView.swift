@@ -61,7 +61,9 @@ private struct HistoryList: View {
                     .listRowSeparator(.hidden)
             }
             ForEach(matches) { item in
-                Button { copy(item) } label: {
+                Button {
+                    copy(item)
+                } label: {
                     HistoryRow(item: item, download: item.syncID.flatMap { mirror.progressOfDownloads[$0] })
                 }
                 .buttonStyle(.plain)
@@ -97,7 +99,10 @@ private struct HistoryList: View {
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { isShowingCopied = false }
         }
-        .alert("Something Went Wrong", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .alert(
+            "Something Went Wrong",
+            isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+        ) {
         } message: {
             Text(errorMessage ?? "")
         }
@@ -164,12 +169,14 @@ struct EmptyHistoryView: View {
             ContentUnavailableView(
                 "No Access to iCloud", systemImage: "icloud.slash",
                 description: Text(
-                    "In the Settings app, check that you are signed in to iCloud, and that iCloud is turned on for PasteTron."))
+                    "In the Settings app, check that you are signed in to iCloud, and that iCloud is turned on for PasteTron."
+                ))
         case .syncOff:
             ContentUnavailableView(
                 "Sync Is Off", systemImage: "arrow.triangle.2.circlepath",
                 description: Text(
-                    "None of your Mac computers syncs its history. Turn on iCloud sync in the settings of PasteTron on a Mac that uses the same iCloud account."))
+                    "None of your Mac computers syncs its history. Turn on iCloud sync in the settings of PasteTron on a Mac that uses the same iCloud account."
+                ))
         case .noConnection:
             ContentUnavailableView(
                 "No Connection", systemImage: "wifi.slash",

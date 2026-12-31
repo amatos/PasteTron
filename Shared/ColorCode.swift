@@ -48,7 +48,8 @@ nonisolated struct ColorCode: Equatable {
         }
         switch function {
         case "rgb", "rgba":
-            guard let red = number(0, percent: 0.01, plain: 1 / 255), let green = number(1, percent: 0.01, plain: 1 / 255),
+            guard let red = number(0, percent: 0.01, plain: 1 / 255),
+                let green = number(1, percent: 0.01, plain: 1 / 255),
                 let blue = number(2, percent: 0.01, plain: 1 / 255)
             else { return nil }
             color = RGBColor(red: red.clamped, green: green.clamped, blue: blue.clamped)
@@ -96,7 +97,9 @@ nonisolated struct ColorCode: Equatable {
         let isPercentage = text.hasSuffix("%")
         let digits = isPercentage ? text.dropLast() : Substring(text)
         // `Double` also accepts words such as "nan", and hexadecimal numbers.
-        guard digits.allSatisfy({ "0123456789.+-e".contains($0) }), let value = Double(digits), value.isFinite else { return nil }
+        guard digits.allSatisfy({ "0123456789.+-e".contains($0) }), let value = Double(digits), value.isFinite else {
+            return nil
+        }
         return value * (isPercentage ? percent : plain)
     }
 

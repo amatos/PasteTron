@@ -8,7 +8,8 @@ struct Checkerboard: View {
 
     var body: some View {
         Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: colorScheme == .dark ? 0.3 : 1)))
+            context.fill(
+                Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: colorScheme == .dark ? 0.3 : 1)))
             var squares = Path()
             for row in 0..<Int((size.height / Self.squareSize).rounded(.up)) {
                 for column in stride(from: row % 2, to: Int((size.width / Self.squareSize).rounded(.up)), by: 2) {

@@ -77,8 +77,8 @@ private struct HistoryLimitsSection: View {
                     ? "The oldest items are removed first. Copies over 50 MB are not recorded. These limits apply to all your synced devices."
                     : "The oldest items are removed first. Copies over 50 MB are not recorded."
             )
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading)
         }
         .confirmationDialog(
             "Delete older items?",

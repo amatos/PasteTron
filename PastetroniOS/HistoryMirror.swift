@@ -73,7 +73,11 @@ final class HistoryMirror {
         while !Task.isCancelled {
             if hasStarted {
                 let task = refreshTask()
-                await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+                await withTaskCancellationHandler {
+                    await task.value
+                } onCancel: {
+                    task.cancel()
+                }
             }
             try? await Task.sleep(for: .seconds(15))
         }
@@ -122,7 +126,8 @@ final class HistoryMirror {
             logger.error("Could not update history: \(error)")
             if case CloudError.noConnection = CloudError.readable(error) { return .noConnection }
             if (error as? CKError)?.code == .accountTemporarilyUnavailable {
-                return .failed(String(localized: "iCloud is temporarily unavailable. PasteTron will try again automatically."))
+                return .failed(
+                    String(localized: "iCloud is temporarily unavailable. PasteTron will try again automatically."))
             }
             return .failed(error.localizedDescription)
         }

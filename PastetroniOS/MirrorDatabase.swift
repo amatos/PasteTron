@@ -46,7 +46,8 @@ enum MirrorDatabase {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
-        let container = try open(ModelConfiguration(url: folder.appending(path: "History.store"), cloudKitDatabase: .none))
+        let container = try open(
+            ModelConfiguration(url: folder.appending(path: "History.store"), cloudKitDatabase: .none))
         try protectFiles(in: folder)
         return container
     }

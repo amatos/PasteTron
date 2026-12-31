@@ -109,6 +109,17 @@ The Makefile sets the build number to the date and time in UTC, such as `2026123
 - `make build-ios` and `make test-ios` build and test the iOS app in the simulator. These builds are signed locally, so they can't use iCloud. For that, run the `PastetroniOS` scheme from Xcode on a device. The tests use an iPhone 17 with iOS 27.0. To use another one, add for example `IOS_SIMULATOR='platform=iOS Simulator,name=iPhone Air'`.
 - `make clean` deletes the `build` folder.
 
+### Commit checks
+
+Git hooks check the formatting of Swift and Markdown files, the syntax of configuration files, and that no secrets are committed. To turn them on, install [pre-commit](https://pre-commit.com) and run this once per clone:
+
+```sh
+pre-commit install
+```
+
+- `pre-commit run --all-files` checks everything, not only what you commit.
+- `swift format -i <file>` fixes most Swift findings.
+
 ## Project layout
 
 - `Pastetron/`: the Mac app (SwiftUI, Swift 6)
@@ -123,11 +134,13 @@ All folders are synchronized with the Xcode project, so files added on disk join
 Each pull request builds and tests only the apps that it affects, and the two apps run in parallel:
 
 | Changed files | Mac app | iOS app |
-|---|---|---|
+| --- | --- | --- |
 | `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `ExportOptions.plist` | Yes | No |
 | `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
 | Markdown files in the top folder, `docs/`, `LICENSE` | No | No |
 | Anything else, such as `Shared/` or the Xcode project | Yes | Yes |
+
+The `Lint` job always runs the [commit checks](#commit-checks), except for the search for secrets, which GitHub does itself.
 
 The `Build and test` check sums up the result, and `main` requires it. The filters are in `.github/workflows/ci.yml`. If one app starts to use files from a folder that its filter ignores, update the filter.
 
