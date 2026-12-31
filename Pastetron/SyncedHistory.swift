@@ -35,9 +35,14 @@ final class SyncedHistory {
     var hasProgress: Bool { progress != nil }
 
     /// Prepares history on this Mac to be merged with the one in iCloud. All items get new IDs. Otherwise
-    /// items that other Macs deleted while sync was off would disappear from this one too.
+    /// items that other Macs deleted while sync was off would disappear from this one too. Deletions that
+    /// belong to another history, or to items that never were in iCloud, are forgotten.
     func start() throws {
         try clearProgress()
+        for deletion in try context.fetch(FetchDescriptor<ItemDeletion>())
+        where HistoryRecord.zoneID(in: deletion.cloudRecord) != zoneID {
+            context.delete(deletion)
+        }
         for item in try context.fetch(FetchDescriptor<ClipboardItem>()) {
             item.syncID = UUID().uuidString
             item.needsUpload = true
@@ -48,6 +53,8 @@ final class SyncedHistory {
         try context.save()
     }
 
+    /// Keeps the deletions, because those that iCloud doesn't know yet are sent when sync is turned on again.
+    /// The others are needed to clean up their records.
     func stop() throws {
         try clearProgress()
         try context.save()
@@ -55,7 +62,11 @@ final class SyncedHistory {
 
     private func clearProgress() throws {
         try context.fetch(FetchDescriptor<SyncProgress>()).forEach(context.delete)
-        try context.fetch(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
+    }
+
+    /// Items that were removed on this Mac, but are still in iCloud because it could not be reached.
+    var hasUnsentRemovals: Bool {
+        fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload })).contains { $0.cloudRecord != nil }
     }
 
     private var progress: SyncProgress? { fetch(FetchDescriptor<SyncProgress>()).first }

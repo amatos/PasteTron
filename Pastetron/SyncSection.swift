@@ -8,6 +8,7 @@ struct SyncSection: View {
 
     @State private var offer: SyncOffer?
     @State private var isTurningOff = false
+    @State private var hasUnsentRemovals = false
     @State private var isDeleting = false
     @State private var isLoading = false
     @State private var errorMessage: SyncMessage?
@@ -45,9 +46,15 @@ struct SyncSection: View {
             Button("Turn off iCloud sync, and keep iCloud data") { turnOff() }
             Button("Turn off iCloud sync, and remove iCloud data", role: .destructive, action: delete)
         } message: {
-            Text(
-                "This Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
-            )
+            if hasUnsentRemovals {
+                Text(
+                    "Some items that you removed are still in iCloud, because this Mac could not reach it. If you keep the iCloud data, they stay there and on your other devices until you turn sync on again on this Mac.\n\nThis Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
+                )
+            } else {
+                Text(
+                    "This Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
+                )
+            }
         }
         .confirmationDialog("Delete your history from iCloud?", isPresented: $isDeleting) {
             Button("Delete from iCloud", role: .destructive, action: delete)
@@ -63,6 +70,7 @@ struct SyncSection: View {
     private func setSync(_ isOn: Bool) {
         errorMessage = nil
         guard isOn else {
+            hasUnsentRemovals = sync.hasUnsentRemovals
             isTurningOff = true
             return
         }
