@@ -43,6 +43,19 @@ jobs:
               - '!Pastetron.entitlements'
               - '!ExportOptions.plist'
 
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx run pre-commit==4.7.0 run --all-files --show-diff-on-failure
+        env:
+          # It only looks at staged changes, so it would find nothing here. GitHub scans pushes for secrets.
+          SKIP: gitleaks
+
   macos:
     name: macOS
     needs: changes
@@ -72,7 +85,7 @@ jobs:
   # Main requires this check by name. It must always run, because GitHub counts a skipped check as passed.
   build-and-test:
     name: Build and test
-    needs: [changes, macos, ios]
+    needs: [changes, lint, macos, ios]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

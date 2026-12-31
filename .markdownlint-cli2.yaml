@@ -1,0 +1,6 @@
+config:
+  # Paragraphs are one line each.
+  MD013: false
+  # The release notes repeat headings such as "Changed" for each version.
+  MD024:
+    siblings_only: true
