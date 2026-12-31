@@ -10,7 +10,7 @@ struct HistoryErrorNotice: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let readError {
                     Label(
-                        "PasteTron can't read your history, so old items are not deleted. \(readError)",
+                        "PasteTron can't read all of your history. Old items may not be deleted, and changes from other devices may be missing. \(readError)",
                         systemImage: "exclamationmark.triangle")
                 }
                 if let saveError {

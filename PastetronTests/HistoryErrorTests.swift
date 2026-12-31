@@ -94,6 +94,31 @@ struct HistoryErrorTests {
         #expect(try mac.texts() == ["a"])
     }
 
+    @Test func anErrorInOtherDataIsNotHiddenByTheLimits() throws {
+        mac.copy("a")
+        try execute("ALTER TABLE ZITEMDELETION RENAME TO HIDDEN")
+        #expect(throws: (any Error).self) { try mac.store.read(FetchDescriptor<ItemDeletion>()) }
+        mac.store.enforceLimits()
+        #expect(mac.store.readError != nil)
+
+        try execute("ALTER TABLE HIDDEN RENAME TO ZITEMDELETION")
+        mac.store.enforceLimits()
+        #expect(mac.store.readError == nil)
+    }
+
+    /// The user deleted the data in System Settings, so this Mac must not claim that its copy is gone.
+    @Test func historyThatCannotBeDeletedIsReported() async throws {
+        try await mac.sync.turnOn(limits: mac.settings.historyLimits)
+        mac.copy("a")
+        try breakReading()
+        mac.cloud.accountEvent = .historyDeleted(.byUser)
+        await mac.check()
+        #expect(!mac.sync.isOn)
+        #expect(mac.sync.message?.text.contains("could not read its history") == true)
+        try repairReading()
+        #expect(try mac.texts() == ["a"])
+    }
+
     @Test func syncStaysOnIfItsProgressCannotBeReadAtLaunch() async throws {
         try await mac.sync.turnOn(limits: mac.settings.historyLimits)
         // Hidden after opening, because opening the file would add a missing table.

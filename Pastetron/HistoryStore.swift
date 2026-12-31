@@ -6,8 +6,9 @@ import os
 /// Adds and removes history entries, and keeps history within its limits.
 @Observable
 final class HistoryStore {
-    /// Why history could not be read. Stays until the history limits can be checked again.
-    private(set) var readError: String?
+    /// Why history could not be read. Stays until the same kind of data can be read again.
+    var readError: String? { readErrors.values.min() }
+    private var readErrors: [ObjectIdentifier: String] = [:]
     /// Why the latest changes are not saved. They are kept in memory, and saved as soon as that works again.
     private(set) var saveError: String?
 
@@ -51,18 +52,22 @@ final class HistoryStore {
     }
 
     /// Deletes everything from this Mac only.
-    func removeAll() {
-        try? read(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
-        try? read(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
-        save()
+    func removeAll() throws {
+        defer { save() }
+        try read(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
+        try read(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
     }
 
     /// Removes everything outside the limits the user chose. While history syncs, this happens once
     /// iCloud has confirmed the limits, and not at all without a connection.
     func enforceLimits(now: Date = .now) {
         if saveError != nil { save() }
+        if readError != nil {
+            // Otherwise these are only read while history syncs, so an error could stay for too long.
+            _ = try? read(FetchDescriptor<ItemDeletion>())
+            _ = try? read(FetchDescriptor<SyncProgress>())
+        }
         guard let outside = try? items(outside: settings.historyLimits, now: now) else { return }
-        if readError != nil { readError = nil }
         guard !outside.isEmpty else { return }
         guard let confirmLimits else {
             delete(outside)
@@ -155,12 +160,15 @@ final class HistoryStore {
 
     /// Reads history, by default from the main context. A failure is also shown to the user.
     func read<Model>(_ descriptor: FetchDescriptor<Model>, in other: ModelContext? = nil) throws -> [Model] {
+        let kind = ObjectIdentifier(Model.self)
         do {
-            return try (other ?? context).fetch(descriptor)
+            let models = try (other ?? context).fetch(descriptor)
+            if readErrors[kind] != nil { readErrors[kind] = nil }
+            return models
         } catch {
             logger.error("Could not read history: \(error)")
             let message = error.localizedDescription
-            if readError != message { readError = message }
+            if readErrors[kind] != message { readErrors[kind] = message }
             throw error
         }
     }

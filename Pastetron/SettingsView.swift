@@ -117,6 +117,7 @@ private struct HistoryLimitsSection: View {
     }
 
     private func request(_ newLimits: HistoryLimits) {
+        errorMessage = nil
         // Clears out what the current limits already remove, so that it isn't counted.
         store.enforceLimits()
         do {
