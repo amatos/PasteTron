@@ -93,13 +93,20 @@ Git ignores `Local.xcconfig`, and Xcode uses its values too.
 
 ### Release build
 
-Only for the maintainer. This build installs on any Mac and uses the production iCloud environment.
+Only for the maintainer. These builds use the production iCloud environment, except for the free version, which has no iCloud access. None of them publishes anything by itself.
 
-1. Store the credentials for notarization in the keychain, once: `xcrun notarytool store-credentials Pastetron`. Never put them in the repository.
-2. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release without it can't sync.
-3. Run `make release`. If Xcode says that a provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
+| Command | Builds | Result |
+|---|---|---|
+| `make release-free` | The free Mac app for GitHub, notarized | `build/free/Pastetron.zip` |
+| `make release-paid` | The Mac and iOS apps for the App Store | Uploaded to App Store Connect, but not submitted for review |
+| `make release` | The Mac app with iCloud sync, notarized. It will be removed once `make release-paid` works | `build/Pastetron.zip` |
 
-The notarized app is in `build/Pastetron.zip`. `make package` does the same without notarizing.
+1. For `make release-free` and `make release`, store the credentials for notarization in the keychain, once: `xcrun notarytool store-credentials Pastetron`. Never put them in the repository.
+2. For `make release-paid`, sign in to Xcode with an account that can upload to App Store Connect. The app also needs a record there, for both platforms.
+3. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release with sync can't sync without it.
+4. Run the command. If Xcode says that a certificate or provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
+
+To only build, use `make package-free` or `make package`, which don't notarize, or `make archive-paid`, which doesn't upload.
 
 ### Build number
 
