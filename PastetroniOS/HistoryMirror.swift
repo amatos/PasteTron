@@ -183,8 +183,9 @@ final class HistoryMirror {
                     try save()
                     try await fetchChanges(in: zone, from: cloud, progress: progress)
                 }
-                let areEntriesSent = try await sendEntries(in: zone, to: cloud)
+                // Deletions go first: they free space, and a failed entry would stop them otherwise.
                 let areDeletionsSent = try await sendDeletions(in: zone, to: cloud)
+                let areEntriesSent = try await sendEntries(in: zone, to: cloud)
                 if areEntriesSent, areDeletionsSent { break }
             }
         } catch let error as CKError where [.zoneNotFound, .userDeletedZone].contains(error.code) {
