@@ -44,7 +44,10 @@ each version changed since v0.6.1. When a decision changes, update it here.
 5. **Age limit.** History is kept for 24 hours by default. Keeping it longer is opt-in, because
    clipboard history is sensitive. Configurable in the settings window.
    - After opting in, the user chooses 7, 14, 30, 90, 180 or 365 days, with 30 preselected.
-   - Turning longer history off deletes items older than 24 hours, after a confirmation.
+   - Turning longer history off deletes items older than 24 hours, after a confirmation. So does choosing a
+     shorter period, for items older than that. While history syncs, the confirmation says that the items are
+     deleted on all synced devices. Automated tests click through this in the real settings view
+     ([issue #16](https://github.com/amatos/Pastetron/issues/16)).
 6. **Copy from history.** Choosing an item makes it the current clipboard item. The app does not
    record its own copy as a new entry.
 7. **Clipboard permission.** On first run, the app explains why it needs to read the clipboard

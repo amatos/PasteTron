@@ -107,7 +107,7 @@ The Makefile sets the build number to the date and time in UTC, such as `2026123
 
 ### Other commands
 
-- `make test` runs the tests of the Mac app, signed locally.
+- `make test` runs the tests of the Mac app, signed locally. Some tests open windows and need the focus, so don't use the Mac until they finish.
 - `make build-ios` and `make test-ios` build and test the iOS app in the simulator. These builds are signed locally, so they can't use iCloud. For that, run the `PastetroniOS` scheme from Xcode on a device. The tests use an iPhone 17 with iOS 27.0. To use another one, add for example `IOS_SIMULATOR='platform=iOS Simulator,name=iPhone Air'`.
 - `make clean` deletes the `build` folder.
 
