@@ -30,6 +30,7 @@ jobs:
             macos:
               - '**'
               - '!*.md'
+              - '!docs/**'
               - '!LICENSE'
               - '!PastetroniOS/**'
               - '!PastetroniOSTests/**'
@@ -37,6 +38,7 @@ jobs:
             ios:
               - '**'
               - '!*.md'
+              - '!docs/**'
               - '!LICENSE'
               - '!Pastetron/**'
               - '!PastetronTests/**'
