@@ -117,13 +117,18 @@ private struct HistoryLimitsSection: View {
     }
 
     private func request(_ newLimits: HistoryLimits) {
+        errorMessage = nil
         // Clears out what the current limits already remove, so that it isn't counted.
         store.enforceLimits()
-        let itemCount = store.items(outside: newLimits).count
-        if itemCount == 0 {
-            apply(newLimits)
-        } else {
-            pending = PendingLimits(limits: newLimits, itemCount: itemCount)
+        do {
+            let itemCount = try store.items(outside: newLimits).count
+            if itemCount == 0 {
+                apply(newLimits)
+            } else {
+                pending = PendingLimits(limits: newLimits, itemCount: itemCount)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 

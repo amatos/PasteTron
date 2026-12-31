@@ -52,7 +52,8 @@ final class SyncController {
             let history = SyncedHistory(historyID: id, store: store)
             // A history file that was moved aside or deleted has no sync progress, so nothing would ever be
             // uploaded. Sync has to be turned on again then.
-            if history.hasProgress { startEngine(for: history) } else { forgetSync() }
+            // If that can't be read right now, sync stays on.
+            if (try? history.hasProgress) ?? true { startEngine(for: history) } else { forgetSync() }
         }
         updateStore()
         if settings.isCloudDeletionPending { finishDeletion() }
@@ -221,7 +222,15 @@ final class SyncController {
                         localized:
                             "PasteTron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, and this Mac deleted its history too."
                     )))
-            store.removeAll()
+            do {
+                try store.removeAll()
+            } catch {
+                notice = SyncMessage(
+                    text: String(
+                        localized:
+                            "PasteTron's data was deleted from iCloud in System Settings, or your encrypted data was reset. Sync was turned off, but this Mac could not read its history to delete it, so items may still be here."
+                    ))
+            }
         case .accessLost:
             stop(because: .accessLost)
         case .accountChanged:

@@ -154,7 +154,10 @@ private struct SyncOfferView: View {
                     Text("Limits on all your devices")
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        if deletedItemCount > 0 {
+                        if deletedItemCount == nil {
+                            Text("PasteTron can't read your history to check what will be deleted from this Mac.")
+                                .foregroundStyle(.red)
+                        } else if let deletedItemCount, deletedItemCount > 0 {
                             Text("Items that will be deleted from this Mac: \(deletedItemCount).")
                         }
                         if offer.lowersCloudLimits {
@@ -197,7 +200,7 @@ private struct SyncOfferView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var deletedItemCount: Int { store.items(outside: offer.chosen).count }
+    private var deletedItemCount: Int? { try? store.items(outside: offer.chosen).count }
 
     private static func days(_ days: Int) -> String {
         days == AppSettings.defaultHistoryDays ? String(localized: "24 hours") : String(localized: "\(days) days")

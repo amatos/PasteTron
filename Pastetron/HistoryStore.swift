@@ -1,28 +1,39 @@
 import Foundation
+import Observation
 import SwiftData
 import os
 
 /// Adds and removes history entries, and keeps history within its limits.
+@Observable
 final class HistoryStore {
+    /// Why history could not be read. Stays until the same kind of data can be read again.
+    var readError: String? { readErrors.values.min() }
+    private var readErrors: [ObjectIdentifier: String] = [:]
+    /// Why the latest changes are not saved. They are kept in memory, and saved as soon as that works again.
+    private(set) var saveError: String?
+
     let container: ModelContainer
     var context: ModelContext { container.mainContext }
     /// Runs after history was changed on this Mac.
-    var onChange: () -> Void = {}
+    @ObservationIgnored var onChange: () -> Void = {}
     /// Set while history syncs. Checks that the limits are the ones all Macs share.
-    var confirmLimits: (() async -> Bool)?
-    private var isConfirmingLimits = false
-    private let settings: AppSettings
-    private let logger = Logger(subsystem: "Pastetron", category: "history")
+    @ObservationIgnored var confirmLimits: (() async -> Bool)?
+    @ObservationIgnored private var isConfirmingLimits = false
+    @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "history")
 
     init(container: ModelContainer, settings: AppSettings) {
         self.container = container
         self.settings = settings
+        // All changes are saved right away, and `saveQuietly` has to handle every failure.
+        container.mainContext.autosaveEnabled = false
     }
 
     /// Adds an entry. If history already has identical content, that entry moves to the top instead.
     func add(_ content: CapturedContent, from sourceApp: String? = nil, at date: Date = .now) {
         let source = sourceApp.map(SourceApp.source)
-        if let item = merge(duplicates(of: content)) {
+        // If history can't be read, a duplicate is better than losing the copy.
+        if let item = merge((try? duplicates(of: content)) ?? []) {
             item.copiedAt = date
             item.source = source
             item.needsUpload = true
@@ -41,16 +52,22 @@ final class HistoryStore {
     }
 
     /// Deletes everything from this Mac only.
-    func removeAll() {
-        fetch(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
-        fetch(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
-        save()
+    func removeAll() throws {
+        defer { save() }
+        try read(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
+        try read(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
     }
 
     /// Removes everything outside the limits the user chose. While history syncs, this happens once
     /// iCloud has confirmed the limits, and not at all without a connection.
     func enforceLimits(now: Date = .now) {
-        let outside = items(outside: settings.historyLimits, now: now)
+        if saveError != nil { save() }
+        if readError != nil {
+            // Otherwise these are only read while history syncs, so an error could stay for too long.
+            _ = try? read(FetchDescriptor<ItemDeletion>())
+            _ = try? read(FetchDescriptor<SyncProgress>())
+        }
+        guard let outside = try? items(outside: settings.historyLimits, now: now) else { return }
         guard !outside.isEmpty else { return }
         guard let confirmLimits else {
             delete(outside)
@@ -65,7 +82,8 @@ final class HistoryStore {
             // Duplicates count twice toward the total size.
             mergeDuplicates()
             // Items that arrived in the meantime may come with newer limits, so they wait for next time.
-            delete(items(outside: settings.historyLimits, now: now).filter { ids.contains($0.persistentModelID) })
+            guard let stillOutside = try? items(outside: settings.historyLimits, now: now) else { return }
+            delete(stillOutside.filter { ids.contains($0.persistentModelID) })
         }
     }
 
@@ -74,7 +92,8 @@ final class HistoryStore {
         var descriptor = FetchDescriptor<ClipboardItem>()
         // Images are only read if another item has the same size.
         descriptor.propertiesToFetch = [\.size, \.text]
-        let sameSizeAndText = Dictionary(grouping: fetch(descriptor)) { "\($0.size) \($0.text)" }
+        guard let items = try? read(descriptor) else { return }
+        let sameSizeAndText = Dictionary(grouping: items) { "\($0.size) \($0.text)" }
         var hasMerged = false
         for var candidates in sameSizeAndText.values {
             while candidates.count > 1 {
@@ -122,38 +141,54 @@ final class HistoryStore {
     }
 
     /// The items that are too old, and the oldest ones that don't fit in the total size.
-    func items(outside limits: HistoryLimits, now: Date = .now) -> [ClipboardItem] {
+    func items(outside limits: HistoryLimits, now: Date = .now) throws -> [ClipboardItem] {
         var newestFirst = FetchDescriptor<ClipboardItem>(sortBy: [SortDescriptor(\.copiedAt, order: .reverse)])
         // Without this, every check would read all the images in history.
         newestFirst.propertiesToFetch = [\.copiedAt, \.size]
-        return limits.itemsOutside(fetch(newestFirst), now: now)
+        return limits.itemsOutside(try read(newestFirst), now: now)
     }
 
-    private func duplicates(of content: CapturedContent) -> [ClipboardItem] {
+    private func duplicates(of content: CapturedContent) throws -> [ClipboardItem] {
         let text = content.text
         let size = content.size
         // Images have no text to compare, so the size avoids reading every image in history.
         let candidates = FetchDescriptor<ClipboardItem>(
             predicate: #Predicate { $0.size == size && $0.text == text }
         )
-        return fetch(candidates).filter { $0.content == content }
+        return try read(candidates).filter { $0.content == content }
     }
 
-    private func fetch<Model>(_ descriptor: FetchDescriptor<Model>) -> [Model] {
+    /// Reads history, by default from the main context. A failure is also shown to the user.
+    func read<Model>(_ descriptor: FetchDescriptor<Model>, in other: ModelContext? = nil) throws -> [Model] {
+        let kind = ObjectIdentifier(Model.self)
         do {
-            return try context.fetch(descriptor)
+            let models = try (other ?? context).fetch(descriptor)
+            if readErrors[kind] != nil { readErrors[kind] = nil }
+            return models
         } catch {
             logger.error("Could not read history: \(error)")
-            return []
+            let message = error.localizedDescription
+            if readErrors[kind] != message { readErrors[kind] = message }
+            throw error
+        }
+    }
+
+    /// Saves history without announcing a change on this Mac. A failure is shown to the user.
+    func saveQuietly() {
+        do {
+            // SwiftData would add new items again with each retry, unless something was read since the failure.
+            if saveError != nil { _ = try context.fetchCount(FetchDescriptor<SyncProgress>()) }
+            try context.save()
+            if saveError != nil { saveError = nil }
+        } catch {
+            logger.error("Could not save history: \(error)")
+            let message = error.localizedDescription
+            if saveError != message { saveError = message }
         }
     }
 
     private func save() {
-        do {
-            try context.save()
-        } catch {
-            logger.error("Could not save history: \(error)")
-        }
+        saveQuietly()
         onChange()
     }
 }
