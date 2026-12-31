@@ -27,6 +27,7 @@ final class AppModel {
             settings: settings, store: store,
             cloud: CloudKitStore.containerIdentifier.map(CloudKitStore.init))
         monitor = ClipboardMonitor(settings: settings, store: store)
+        sidePanel.onCancel = { [unowned self] in closeSidePanel() }
         sync.isHistoryOpen = { [unowned self] in isHistoryOpen }
         KeyboardShortcuts.onKeyDown(for: .showHistory) { [unowned self] in toggleHistory() }
 
@@ -113,7 +114,17 @@ final class AppModel {
 
     func closeHistoryWindow() {
         windowActions?.dismissWindow(id: WindowID.history)
-        // Hiding the app gives focus back to the app the user was in, unless another window is open.
+        giveFocusBack()
+    }
+
+    /// Clicking the Dock icon activates the app, which the side panel alone doesn't.
+    private func closeSidePanel() {
+        sidePanel.close()
+        if NSApp.isActive { giveFocusBack() }
+    }
+
+    /// Hiding the app gives focus back to the app the user was in, unless another window is open.
+    private func giveFocusBack() {
         let isOtherWindowOpen = NSApp.windows.contains {
             $0.isVisible && $0.styleMask.contains(.titled) && $0.identifier?.rawValue != WindowID.history
         }
@@ -138,7 +149,7 @@ final class AppModel {
     func toggleHistory(windowLosingFocus: NSWindow? = nil) {
         let frontWindow = windowLosingFocus ?? NSApp.keyWindow
         if sidePanel.panel.isVisible {
-            sidePanel.close()
+            closeSidePanel()
         } else if windowLosingFocus === sidePanel.panel {
             // Losing focus has already closed the panel.
         } else if let frontWindow, frontWindow.isVisible, isHistory(frontWindow) {
@@ -155,7 +166,7 @@ final class AppModel {
         case .sidePanel:
             windowActions?.dismissWindow(id: WindowID.history)
             sidePanel.show(
-                historyView(onChoose: sidePanel.close),
+                historyView(onChoose: closeSidePanel),
                 edge: settings.panelEdge,
                 onShowAbout: showAbout,
                 onShowSettings: showSettings

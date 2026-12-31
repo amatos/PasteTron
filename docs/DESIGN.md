@@ -21,7 +21,8 @@ each version changed since v0.6.1. When a decision changes, update it here.
      and Quit.
    - The user chooses in settings whether the app shows its icon in the menu bar, the Dock or both. The
      default is the menu bar. The change applies right away. Clicking the Dock icon shows the history, and
-     the app's own menus hold Settings, About and Quit.
+     the app's own menus hold Settings, About and Quit. Clicking it also activates the app, so closing the
+     side panel then returns the user to the app they were in.
 2. **Ignored apps.** Users can select apps whose copies are never recorded. The list comes
    pre-populated with the built-in macOS password tools, which are on by default and removable:
    - Passwords (`com.apple.Passwords`)

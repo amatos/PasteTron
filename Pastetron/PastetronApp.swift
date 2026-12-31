@@ -44,6 +44,8 @@ struct PastetronApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About PasteTron", action: model.showAbout)
             }
+            // There is no help book, so the default item would only show an error.
+            CommandGroup(replacing: .help) {}
         }
 
         Settings {

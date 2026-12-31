@@ -26,10 +26,10 @@ struct WelcomeView: View {
             } else {
                 Text("To see your history, click PasteTron in the Dock.")
             }
-            Text("In Settings, you can choose to show PasteTron in the menu bar, the Dock or both.")
             if let shortcut = KeyboardShortcuts.getShortcut(for: .showHistory) {
                 Text("You can also press \(shortcut.description) in any app.")
             }
+            Text("In Settings, you can choose to show PasteTron in the menu bar, the Dock or both.")
 
             if monitor.access == .setupNeeded {
                 Button("Continue") {

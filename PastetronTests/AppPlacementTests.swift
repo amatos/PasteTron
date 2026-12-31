@@ -7,8 +7,7 @@ import Testing
 /// `HistoryPanelTests` because both need keyboard focus, so they can't run at the same time.
 extension HistoryPanelTests {
     @Test func appliesEachPlacementRightAwayAndKeepsSettingsOpen() async throws {
-        let buttons = NSApp.windows.compactMap { $0.contentView?.first(NSStatusBarButton.self) }
-        let menuBarItem = try #require(buttons.first?.target as? MenuBarItem)
+        let menuBarItem = try runningMenuBarItem()
         let settings = menuBarItem.model.settings
         #expect(NSApp.activationPolicy() == .accessory)
         #expect(menuBarItem.statusItem.isVisible)
@@ -36,6 +35,37 @@ extension HistoryPanelTests {
             #expect(settingsWindow != nil)
             #expect(NSApp.isActive)
         }
+    }
+
+    /// A click on the Dock icon activates the app, unlike a click on the menu bar icon.
+    @Test func closingTheSidePanelGivesFocusBackAfterADockClick() async throws {
+        let model = try runningMenuBarItem().model
+        let panel = model.sidePanel.panel
+        defer {
+            model.sidePanel.close()
+            NSApp.unhide(nil)
+        }
+        // The test host opens it at launch, and another open window keeps the focus.
+        NSApp.windows.first { $0.identifier?.rawValue == WindowID.welcome }?.close()
+        NSApp.activate(ignoringOtherApps: true)
+        try await waitUntil { NSApp.isActive }
+        model.showHistory()
+        try await waitUntil { panel.isKeyWindow }
+        panel.cancelOperation(nil)
+        try await waitUntil { !NSApp.isActive }
+
+        // The app is hidden now, which must not keep the panel off the screen.
+        #expect(NSApp.isHidden)
+        model.showHistory()
+        try await waitUntil {
+            let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[CFString: Any]]
+            return windows?.contains { $0[kCGWindowNumber] as? Int == panel.windowNumber } == true
+        }
+    }
+
+    private func runningMenuBarItem() throws -> MenuBarItem {
+        let buttons = NSApp.windows.compactMap { $0.contentView?.first(NSStatusBarButton.self) }
+        return try #require(buttons.first?.target as? MenuBarItem)
     }
 
     private var settingsWindow: NSWindow? {
