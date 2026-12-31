@@ -29,4 +29,11 @@ struct HistoryDatabaseTests {
         let moved = try HistoryDatabase.open(ModelConfiguration(url: movedFile, cloudKitDatabase: .none))
         #expect(try moved.mainContext.fetch(FetchDescriptor<ClipboardItem>()).first?.rtf == rtf)
     }
+
+    /// Checks the attribute that Time Machine reads. `isExcludedFromBackup` reads back false on the CI runner even
+    /// when the attribute is set.
+    @Test func historyIsLeftOutOfBackups() throws {
+        let mac = try FakeMac()
+        #expect(getxattr(mac.folder.path, "com.apple.metadata:com_apple_backup_excludeItem", nil, 0, 0, 0) > 0)
+    }
 }

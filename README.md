@@ -17,7 +17,7 @@ An open source clipboard manager for macOS. It lives in the menu bar and keeps a
 
 Clipboard history is sensitive, so the defaults are cautious:
 
-- History is kept locally for 24 hours unless you choose to keep it longer.
+- History is kept locally for 24 hours unless you choose to keep it longer. It is left out of Time Machine backups, so they don't keep it any longer.
 - iCloud sync is off until you turn it on. See [iCloud sync](#icloud-sync) for what it changes.
 - Items that apps mark as concealed or transient, as password managers can do, are never recorded.
 - You can choose apps to ignore. The built-in macOS password apps are ignored from the start.
@@ -149,6 +149,10 @@ CI runs only on pull requests, not again after a merge. `main` accepts a pull re
 ## Contributing
 
 PasteTron is built around my own preferences for what a clipboard manager should do. Input is welcome, whether as suggestions, ideas, thoughts or pull requests.
+
+## Use of AI
+
+AI agents are used for some of the research and code review. Code review uses [ponytail](https://github.com/DietrichGebert/ponytail) by Dietrich Gebert.
 
 ## License
 
