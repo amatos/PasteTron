@@ -5,6 +5,10 @@ enum AppInfo {
     static let author = String(localized: "By Alberth Matos")
     static let copyright = String(localized: "Copyright © 2026 Alberth Matos")
 
+    /// The latest version. The app also contains the one from when it was built.
+    static let privacyPolicy = URL(
+        string: "https://github.com/amatos/PasteTron/blob/main/PRIVACY_POLICY/POLICY-en.md")!
+
     /// The README shows the same text.
     static let trademarkNotice = String(
         localized:

@@ -18,6 +18,10 @@ struct SharedCodeTests {
         #expect(AppInfo.version() != nil)
     }
 
+    @Test func containsThePrivacyPolicy() {
+        #expect(PrivacyPolicyView.blocks.first?.kind == .title)
+    }
+
     @Test func itemsSurviveTheTripThroughARecord() throws {
         let container = try ModelContainer(
             for: ClipboardItem.self, ItemDeletion.self,

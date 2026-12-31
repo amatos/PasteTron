@@ -24,6 +24,8 @@ Clipboard history is sensitive, so the defaults are cautious:
 - Items that apps mark as concealed or transient, as password managers can do, are never recorded.
 - You can choose apps to ignore. The built-in macOS password apps are ignored from the start.
 
+The [privacy policy](PRIVACY_POLICY/POLICY-en.md) says who your data belongs to and where it is stored. The apps include it too.
+
 ### iCloud sync
 
 Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
@@ -127,6 +129,7 @@ pre-commit install
 - `Pastetron/`: the Mac app (SwiftUI, Swift 6)
 - `PastetroniOS/`: the iOS app
 - `Shared/`: code that belongs to both apps
+- `PRIVACY_POLICY/`: the privacy policy, which both apps include, with one file per language
 - `PastetronTests/` and `PastetroniOSTests/`: unit tests (Swift Testing). The Mac tests also cover `Shared/`.
 
 All folders are synchronized with the Xcode project, so files added on disk join the matching target automatically.
@@ -140,7 +143,7 @@ Each pull request builds and tests only the apps that it affects, and the two ap
 | `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `ExportOptions.plist` | Yes | No |
 | `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
 | Markdown files in the top folder, `docs/`, `LICENSE` | No | No |
-| Anything else, such as `Shared/` or the Xcode project | Yes | Yes |
+| Anything else, such as `Shared/`, `PRIVACY_POLICY/` or the Xcode project | Yes | Yes |
 
 The `Lint` job always runs the [commit checks](#commit-checks), except for the search for secrets, which GitHub does itself.
 

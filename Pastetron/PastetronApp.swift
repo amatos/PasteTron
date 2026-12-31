@@ -43,10 +43,21 @@ struct PastetronApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About PasteTron", action: model.showAbout)
+                Button("Privacy Policy", action: model.showPrivacyPolicy)
             }
             // There is no help book, so the default item would only show an error.
             CommandGroup(replacing: .help) {}
         }
+
+        Window("Privacy Policy", id: WindowID.privacyPolicy) {
+            PrivacyPolicyView()
+                .frame(minWidth: 360, minHeight: 300)
+        }
+        .defaultSize(width: 560, height: 640)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        // The app menu already opens it.
+        .commandsRemoved()
 
         Settings {
             SettingsView(settings: model.settings, store: model.store, sync: model.sync)

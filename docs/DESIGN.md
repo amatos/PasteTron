@@ -17,12 +17,12 @@ each version changed since v0.6.1. When a decision changes, update it here.
      or when an item is chosen, which returns the user to the app they were in.
    - Clicking the menu bar icon shows the history. Clicking it again closes it. If the window is open
      behind another app, clicking brings it to the front instead.
-   - Right-clicking or Control-clicking the icon opens a menu with Show History, Settings, About
-     and Quit.
+   - Right-clicking or Control-clicking the icon opens a menu with Show History, Settings, About,
+     Privacy Policy and Quit.
    - The user chooses in settings whether the app shows its icon in the menu bar, the Dock or both. The
      default is the menu bar. The change applies right away. Clicking the Dock icon shows the history, and
-     the app's own menus hold Settings, About and Quit. Clicking it also activates the app, so closing the
-     side panel then returns the user to the app they were in.
+     the app's own menus hold Settings, About, Privacy Policy and Quit. Clicking it also activates the app,
+     so closing the side panel then returns the user to the app they were in.
 2. **Ignored apps.** Users can select apps whose copies are never recorded. The list comes
    pre-populated with the built-in macOS password tools, which are on by default and removable:
    - Passwords (`com.apple.Passwords`)
@@ -153,6 +153,11 @@ each version changed since v0.6.1. When a decision changes, update it here.
     - Removed items and added entries are queued on the device. Deleting all data is never queued.
     - Pasted files are refused, as on the Mac, except for images.
     - The history is hidden whenever the app is not in front. The app lock is optional.
+18. **Privacy policy in every language.** Both apps include the policy from `PRIVACY_POLICY/` and link to the
+    latest version on GitHub. Every language that the apps are offered in
+    ([issue #82](https://github.com/amatos/Pastetron/issues/82)) also needs a translation of the policy,
+    reviewed by a native speaker, in `PRIVACY_POLICY/POLICY-<language>.md`. Each translation says that the
+    English version applies if the two differ.
 
 ## Technical decisions
 
