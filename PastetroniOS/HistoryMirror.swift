@@ -31,6 +31,8 @@ final class HistoryMirror {
     private(set) var lostEntryCount = 0
     /// Whether the user turned the app lock on.
     private(set) var isLockOn = false
+    /// Whether copies made in this app can reach other devices through Universal Clipboard.
+    private(set) var sharesCopies = false
     /// Set while the user deletes the history from iCloud.
     @ObservationIgnored var deletionTask: Task<Void, any Error>?
 
@@ -336,11 +338,16 @@ final class HistoryMirror {
         if isDeletionPending != isPending { isDeletionPending = isPending }
         if lostEntryCount != lost { lostEntryCount = lost }
         if isLockOn != (progress?.isLockOn ?? false) { isLockOn.toggle() }
+        if sharesCopies != (progress?.sharesCopies ?? false) { sharesCopies.toggle() }
     }
 
-    func setLock(_ isOn: Bool) throws {
+    func setLock(_ isOn: Bool) throws { try set(\.isLockOn, to: isOn) }
+
+    func setSharesCopies(_ isOn: Bool) throws { try set(\.sharesCopies, to: isOn) }
+
+    private func set(_ setting: ReferenceWritableKeyPath<MirrorProgress, Bool>, to isOn: Bool) throws {
         do {
-            try progress().isLockOn = isOn
+            try progress()[keyPath: setting] = isOn
             try save()
         } catch {
             context.rollback()

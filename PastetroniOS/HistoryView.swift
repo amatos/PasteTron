@@ -112,7 +112,7 @@ private struct HistoryList: View {
     private func copy(_ item: ClipboardItem) {
         Task {
             do {
-                try await mirror.content(of: item).write(to: .general)
+                try await mirror.content(of: item).write(to: .general, options: mirror.copyOptions)
                 copyCount += 1
             } catch {
                 errorMessage = error.localizedDescription

@@ -45,7 +45,8 @@ Sync is in beta, and has not been tested between two physical Mac computers yet.
 The iOS app is [in development](https://github.com/amatos/Pastetron/issues/46) and not released yet. It shows the history that your Mac computers sync through iCloud, on an iPhone or iPad with iOS 27 or later. At least one Mac must have sync turned on.
 
 - **It doesn't record what you copy on the device**, because iOS doesn't let apps watch the clipboard in the background. You can add entries by hand, by writing or pasting them.
-- **Tap an item to copy it.** Large images and formatting are downloaded when you need them. What you copy stays on the device and doesn't reach your other devices through Universal Clipboard.
+- **Tap an item to copy it.** Large images and formatting are downloaded when you need them. What you copy stays on the device, unless you turn on "Share Copies with Other Devices" in the app's settings.
+- **Sharing copies uses Universal Clipboard.** The setting only affects copies made in PasteTron on that device. If a Mac has "Record copies from other devices" turned on, it can record the copy again. The item then moves to the top on all devices, and shows the app that was in front on that Mac as its source. To prevent this, turn that setting off on the Mac.
 - **Removing an item removes it from all your devices.** Without a connection, removed items and added entries wait on the device until you open the app with a connection.
 - **The copy on the device is protected.** It can't be read while the device is locked, and is left out of device backups. The app needs a device passcode for this. It can also lock itself with Face ID, Touch ID or the passcode as soon as you leave it.
 - **The copy is erased** if the history is deleted from iCloud, or if you sign out, change your iCloud account or turn iCloud off for PasteTron.

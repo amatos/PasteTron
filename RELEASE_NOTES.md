@@ -1,5 +1,15 @@
 # Release notes
 
+## PasteTron 0.7.3
+
+### Added
+
+- **Share copies from an iPhone or iPad.** A new setting in the iPhone and iPad app lets what you copy in PasteTron reach your other devices through Universal Clipboard. It is off by default.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.7.2
 
 ### Added

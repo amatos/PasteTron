@@ -137,16 +137,33 @@ struct HistoryChangesTests {
         let rich = CapturedContent(
             text: "https://example.com", urlString: "https://example.com", rtf: Data("rtf".utf8),
             html: Data("<b>html</b>".utf8))
-        rich.write(to: pasteboard)
+        rich.write(to: pasteboard, options: mirror.copyOptions)
         #expect(pasteboard.numberOfItems == 1)
         #expect(pasteboard.string == rich.text)
         #expect(pasteboard.url == URL(string: "https://example.com"))
         #expect(pasteboard.data(forPasteboardType: UTType.rtf.identifier) == rich.rtf)
         #expect(pasteboard.data(forPasteboardType: UTType.html.identifier) == rich.html)
 
-        Self.image.write(to: pasteboard)
+        Self.image.write(to: pasteboard, options: mirror.copyOptions)
         #expect(pasteboard.types == ["public.png"])
         #expect(pasteboard.data(forPasteboardType: "public.png") == Self.image.image?.data)
+    }
+
+    @Test func copiesStayOnThisDeviceUnlessTheUserSharesThem() async throws {
+        #expect(mirror.copyOptions[.localOnly] as? Bool == true)
+        try mirror.setSharesCopies(true)
+        #expect(mirror.copyOptions[.localOnly] as? Bool == false)
+
+        // The choice survives a restart, and the end of the history.
+        let reopened = try HistoryMirror(container: container, cloud: cloud)
+        #expect(reopened.sharesCopies)
+        await reopened.refresh()
+        cloud.accountID = nil
+        await reopened.refresh()
+        #expect(reopened.sharesCopies)
+
+        try reopened.setSharesCopies(false)
+        #expect(reopened.copyOptions[.localOnly] as? Bool == true)
     }
 
     // MARK: Removing

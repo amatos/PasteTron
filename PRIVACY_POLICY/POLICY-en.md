@@ -19,7 +19,7 @@ PasteTron has no ads, analytics or tracking. We can't see your history, and we n
 
 iCloud sync is the only reason PasteTron sends your clipboard history off your device. Apple runs iCloud, and handles the data there under [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 
-If you use Apple's Universal Clipboard, items you copy on a Mac, including from PasteTron, can also reach your other Apple devices. Apple provides this feature, and you can turn it off in System Settings.
+If you use Apple's Universal Clipboard, items you copy on a Mac, including from PasteTron, can also reach your other Apple devices. Items you copy in PasteTron on an iPhone or iPad stay on that device, unless you turn on "Share Copies with Other Devices" in PasteTron's settings. Apple provides Universal Clipboard, and you can turn it off in the settings of your device.
 
 ## When PasteTron connects to the internet
 

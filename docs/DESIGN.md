@@ -152,6 +152,8 @@ each version changed since v0.6.1. When a decision changes, update it here.
     - Images and formatting stored in files are downloaded when they are needed.
     - Removed items and added entries are queued on the device. Deleting all data is never queued.
     - Pasted files are refused, as on the Mac, except for images.
+    - Copies stay on the device, unless a setting lets them reach other devices through Universal Clipboard. It is
+      off by default and doesn't sync ([issue #48](https://github.com/amatos/Pastetron/issues/48)).
     - The history is hidden whenever the app is not in front. The app lock is optional.
 18. **Privacy policy in every language.** Both apps include the policy from `PRIVACY_POLICY/` and link to the
     latest version on GitHub. Every language that the apps are offered in
