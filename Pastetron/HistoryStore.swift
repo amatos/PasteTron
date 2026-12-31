@@ -44,6 +44,7 @@ final class HistoryStore {
     /// Deletes everything from this Mac only.
     func removeAll() {
         fetch(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
+        fetch(FetchDescriptor<ItemDeletion>()).forEach(context.delete)
         save()
     }
 
@@ -150,7 +151,7 @@ final class HistoryStore {
         save()
     }
 
-    private func fetch(_ descriptor: FetchDescriptor<ClipboardItem>) -> [ClipboardItem] {
+    private func fetch<Model>(_ descriptor: FetchDescriptor<Model>) -> [Model] {
         do {
             return try context.fetch(descriptor)
         } catch {

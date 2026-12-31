@@ -133,6 +133,10 @@ plan is finalized.
       ([issue #31](https://github.com/amatos/Pastetron/issues/31)).
     - Turning sync on gives all local items new sync IDs. Otherwise, items that other Macs deleted while
       sync was off would also be deleted from this one.
+    - Items removed without a connection are removed from iCloud once it is back. If sync is turned off first,
+      that happens when it is turned on again on the same Mac, unless the history in iCloud was replaced or the
+      item was copied again. The dialog for turning sync off says so if there are such items
+      ([issue #64](https://github.com/amatos/Pastetron/issues/64)).
     - While history syncs, items outside the limits are deleted only after iCloud confirmed the limits.
       Without a connection, they stay until it is back.
     - macOS does not announce every change from other Macs, so the app doesn't depend on that. It asks
@@ -215,7 +219,7 @@ plan is finalized.
   - Each history has its own zone, named after its ID. Uploads to a deleted history fail, so an outdated Mac
     can't bring it back. The shared limits are in a separate zone that survives the deletion.
   - A deleted item leaves a record without content, with the date of the deletion. The Mac that deleted
-    the item removes the record after 30 days.
+    the item removes the record after 30 days, or later if sync is off at that time.
   - What still has to be uploaded is saved together with each change, so nothing is lost if the app quits.
 - Development and testing use the development iCloud environment, and automated tests use a separate bundle
   ID. The schema is deployed to production just before the release, and only once it is approved. The

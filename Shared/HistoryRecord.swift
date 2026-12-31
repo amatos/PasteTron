@@ -155,12 +155,18 @@ enum HistoryRecord {
         return coder.encodedData
     }
 
+    /// The history that the record with this metadata belongs to.
+    static func zoneID(in metadata: Data?) -> CKRecordZone.ID? { record(from: metadata)?.recordID.zoneID }
+
     private static func record(from metadata: Data?, id: CKRecord.ID) -> CKRecord {
-        if let metadata, let coder = try? NSKeyedUnarchiver(forReadingFrom: metadata) {
-            coder.requiresSecureCoding = true
-            if let record = CKRecord(coder: coder), record.recordID == id { return record }
-        }
+        if let record = record(from: metadata), record.recordID == id { return record }
         return CKRecord(recordType: type, recordID: id)
+    }
+
+    private static func record(from metadata: Data?) -> CKRecord? {
+        guard let metadata, let coder = try? NSKeyedUnarchiver(forReadingFrom: metadata) else { return nil }
+        coder.requiresSecureCoding = true
+        return CKRecord(coder: coder)
     }
 
     private static func file(with data: Data, in folder: URL) throws -> CKAsset {

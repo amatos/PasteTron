@@ -167,7 +167,10 @@ struct SyncControllerTests {
     @Test func dataDeletedInSystemSettingsIsAlsoDeletedFromThisMac() async throws {
         let mac = try FakeMac()
         mac.copy("text")
+        mac.copy("removed")
         try await mac.sync.turnOn(limits: month)
+        await mac.check()
+        try mac.remove("removed")
         mac.cloud.zones = [:]
         mac.cloud.state = nil
         mac.cloud.deletionReason = .byUser
@@ -175,6 +178,7 @@ struct SyncControllerTests {
         #expect(!mac.sync.isOn)
         #expect(mac.sync.message?.text.contains("System Settings") == true)
         #expect(try mac.texts().isEmpty)
+        #expect(try mac.store.context.fetch(FetchDescriptor<ItemDeletion>()).isEmpty)
         #expect(mac.cloud.zones.isEmpty)
 
         mac.copy("new")

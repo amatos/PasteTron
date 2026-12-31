@@ -14,6 +14,8 @@ final class SyncController {
 
     var isAvailable: Bool { cloud != nil }
     var isOn: Bool { isAvailable && settings.isSyncOn }
+    /// Items that were removed on this Mac are still in iCloud, and stay there while sync is off.
+    var hasUnsentRemovals: Bool { history?.hasUnsentRemovals ?? false }
 
     /// While the user looks at history, iCloud is asked for changes more often.
     @ObservationIgnored var isHistoryOpen: () -> Bool = { false }

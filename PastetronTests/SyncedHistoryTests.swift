@@ -266,6 +266,79 @@ struct SyncedHistoryTests {
         #expect(try one.store.context.fetch(FetchDescriptor<ItemDeletion>()).isEmpty)
     }
 
+    @Test func recordsOfDeletedItemsAreCleanedUpAfterSyncWasOff() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        try one.remove("a")
+        await syncBoth()
+        one.sync.turnOff()
+        try await one.sync.turnOn(limits: one.settings.historyLimits)
+        await syncBoth()
+        #expect(cloud.records.count == 1)
+        let deletion = try #require(try one.store.context.fetch(FetchDescriptor<ItemDeletion>()).first)
+        deletion.date = .now.addingTimeInterval(-31 * 24 * 3600)
+        await one.check()
+        #expect(cloud.records.isEmpty)
+    }
+
+    @Test func removalsMadeOfflineAreSentAfterSyncWasOff() async throws {
+        try await turnOn()
+        one.copy("keep", at: start)
+        one.copy("secret", at: start + 1)
+        await syncBoth()
+        #expect(!one.sync.hasUnsentRemovals)
+        setOffline(true)
+        try one.remove("secret")
+        #expect(one.sync.hasUnsentRemovals)
+        one.sync.turnOff()
+        setOffline(false)
+        try one.restart()
+        await syncBoth()
+        #expect(try two.texts() == ["secret", "keep"])
+
+        try await one.sync.turnOn(limits: one.settings.historyLimits)
+        await syncBoth()
+        try expectBoth(["keep"])
+        #expect(!one.sync.hasUnsentRemovals)
+    }
+
+    @Test func anItemCopiedAgainSurvivesARemovalSentAfterSyncWasOff() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        await syncBoth()
+        setOffline(true)
+        try one.remove("a")
+        one.sync.turnOff()
+        setOffline(false)
+        two.copy("a", at: .now.addingTimeInterval(60))
+        try await one.sync.turnOn(limits: one.settings.historyLimits)
+        await syncBoth()
+        try expectBoth(["a"])
+    }
+
+    @Test func removalsFromAnotherHistoryAreNotSent() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        await syncBoth()
+        setOffline(true)
+        try one.remove("a")
+        one.sync.turnOff()
+        setOffline(false)
+        try await two.sync.deleteFromCloud()
+        try await turnOn()
+        #expect(try one.store.context.fetch(FetchDescriptor<ItemDeletion>()).isEmpty)
+        await syncBoth()
+        try expectBoth(["a"])
+    }
+
+    @Test func anItemThatWasNeverUploadedNeedsNoRemoval() async throws {
+        try await turnOn()
+        setOffline(true)
+        one.copy("a", at: start)
+        try one.remove("a")
+        #expect(!one.sync.hasUnsentRemovals)
+    }
+
     @Test func aRecordMissingInICloudIsCreatedAgain() async throws {
         let history = SyncedHistory(historyID: UUID(), store: one.store)
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
