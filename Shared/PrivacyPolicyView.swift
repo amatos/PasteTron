@@ -35,7 +35,7 @@ struct PrivacyPolicyView: View {
 }
 
 /// One line of the policy. `Text` shows bold text and links from Markdown, but not headings or lists.
-struct MarkdownBlock: Equatable {
+struct MarkdownBlock {
     enum Kind { case title, heading, bullet, paragraph }
 
     let kind: Kind
