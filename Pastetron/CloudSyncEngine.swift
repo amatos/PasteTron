@@ -136,23 +136,18 @@ final class CloudSyncEngine: SyncEngine, CKSyncEngineDelegate {
         var needsRetry = !changes.savedRecords.isEmpty
         var failure: CKError?
         for failed in changes.failedRecordSaves {
-            switch failed.error.code {
-            case .serverRecordChanged:
+            switch Self.response(to: failed.error.code) {
+            case .takeNewerRecord:
                 if let record = failed.error.serverRecord { newerRecords.append(record) }
-            case .unknownItem:
+            case .createAgain:
                 history.forgetRecord(failed.record.recordID)
                 needsRetry = true
-            case .zoneNotFound, .userDeletedZone:
-                // The next fetch tells why the history is gone.
+            case .report:
                 failure = failed.error
-            case .networkFailure, .networkUnavailable:
+            case .waitForConnection:
                 onEvent(.disconnected)
-            case .notAuthenticated, .accountTemporarilyUnavailable, .requestRateLimited, .serviceUnavailable,
-                .zoneBusy, .operationCancelled, .batchRequestFailed:
-                // Temporary, so the next check tries again.
+            case .tryAtNextCheck:
                 break
-            default:
-                failure = failed.error
             }
         }
         if !newerRecords.isEmpty {
@@ -166,6 +161,26 @@ final class CloudSyncEngine: SyncEngine, CKSyncEngineDelegate {
         }
         // Not after other failures, which would repeat immediately.
         if needsRetry, failure == nil { queueChanges() }
+    }
+
+    enum UploadResponse: Equatable {
+        case takeNewerRecord, createAgain, report, waitForConnection, tryAtNextCheck
+    }
+
+    /// What to do about a record that iCloud refused. Separate from `handle` so that tests can call it.
+    static func response(to code: CKError.Code) -> UploadResponse {
+        switch code {
+        case .serverRecordChanged: .takeNewerRecord
+        case .unknownItem: .createAgain
+        // The next fetch tells why the history is gone.
+        case .zoneNotFound, .userDeletedZone: .report
+        case .networkFailure, .networkUnavailable: .waitForConnection
+        // Temporary, so the next check tries again.
+        case .notAuthenticated, .accountTemporarilyUnavailable, .requestRateLimited, .serviceUnavailable,
+            .zoneBusy, .operationCancelled, .batchRequestFailed:
+            .tryAtNextCheck
+        default: .report
+        }
     }
 
     func nextRecordZoneChangeBatch(
