@@ -1,5 +1,15 @@
 # Release notes
 
+## PasteTron 0.7.2
+
+### Added
+
+- **A privacy policy.** Open it from the app menu or the menu of the menu bar icon, or in Settings on an iPhone or iPad. It works offline and links to the latest version.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.7.1
 
 There was no public 0.7.0, so this lists everything since 0.6.5.
