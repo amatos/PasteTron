@@ -294,15 +294,6 @@ struct HistoryPanelTests {
         window.performKeyEquivalent(with: event(.keyDown, key, code: code, modifiers: .command, in: window))
     }
 
-    private func click(_ point: CGPoint, in window: NSWindow) {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            window.sendEvent(
-                NSEvent.mouseEvent(
-                    with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
-        }
-    }
-
     private func press(_ key: Character, code: UInt16, in window: NSWindow) {
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             window.sendEvent(event(type, key, code: code, in: window))
@@ -335,22 +326,12 @@ struct HistoryPanelTests {
             return table?.numberOfRows == count && table?.selectedRow == 0
         }
     }
-
-    private func waitUntil(
-        _ condition: () throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation
-    ) async throws {
-        for _ in 0..<100 {
-            if try condition() { return }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        Issue.record("Timed out", sourceLocation: sourceLocation)
-    }
 }
 
 extension NSView {
     fileprivate var firstTable: NSTableView? { first(NSTableView.self) }
 
-    fileprivate func first<View: NSView>(_ type: View.Type) -> View? {
+    func first<View: NSView>(_ type: View.Type) -> View? {
         (self as? View) ?? subviews.lazy.compactMap { $0.first(type) }.first
     }
 }
