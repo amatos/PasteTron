@@ -1,32 +1,9 @@
-# PasteTron plan
+# PasteTron design
 
-**Status:** complete. Everything up to v0.6.5 is done or has an open issue. The remaining work is tracked in
-[issue #62](https://github.com/amatos/Pastetron/issues/62) for the Mac app and
-[issue #46](https://github.com/amatos/Pastetron/issues/46) for the iOS app. v0.6.0 is not released to the public,
-so v0.6.1 is the first release with sync.
-
-## Versions
-
-This plan targets **v0.7.0**, reached in stages. Additional targets will be added before the v1.0.0
-plan is finalized.
-
-| Version | Requirements | Adds |
-| --- | --- | --- |
-| v0.1.0 | 1, 2, 3, 4 (text, rich text, links), 5 (fixed 24 hours), 6, 7, 8, 9 | Capture, storage and history in a side panel or window |
-| v0.2.0 | 4 (images), 10 (single-item limit) | Remaining content types |
-| v0.3.0 | 5 (longer periods), 10 (total size), 11, 16 | Deduplication, configurable limits and new item layout |
-| v0.4.0 | 12 | Search |
-| v0.5.0 | 14 | Global shortcut |
-| v0.6.0 | 15 | iCloud sync, only in test builds |
-| v0.6.1 | 15 | iCloud sync with `CKSyncEngine`, which fetches changes while history is open |
-| v0.6.2 | 15 | Steps for turning on iCloud for PasteTron, when it has no access, and the name styled as PasteTron |
-| v0.6.5 | - | Support for macOS 26 |
-| v0.7.0 | 4 (colors), 15, 17 | Colors, the iOS app, and app names, image previews and sizes in iCloud for it ([issue #46](https://github.com/amatos/Pastetron/issues/46)) |
-
-- v0.1.0 also includes the storage layer, designed to be CloudKit-compatible, and a settings window
-  for ignored apps, the interface mode and launch at login.
-- Until v0.5.0 adds the global shortcut, the history opens from the menu bar item.
-- Handling duplicates that arrive through sync (part of requirement 11) comes with sync in v0.6.0.
+What PasteTron does and why it is built this way. Open work is tracked in
+[issues](https://github.com/amatos/Pastetron/issues) and
+[milestones](https://github.com/amatos/Pastetron/milestones), and [RELEASE_NOTES.md](../RELEASE_NOTES.md) lists what
+each version changed since v0.6.1. When a decision changes, update it here.
 
 ## Requirements
 
@@ -56,7 +33,7 @@ plan is finalized.
      clipboard history, not a tool for general synchronization.
    - A color is text that contains only a color code ([issue #58](https://github.com/amatos/Pastetron/issues/58)).
      The item shows a swatch next to the text, which stays as it is. Color objects, which hold no text, are not
-     recorded for now.
+     recorded for now ([issue #97](https://github.com/amatos/Pastetron/issues/97)).
    - These codes count: hex with 6 or 8 digits, hex with 3 digits if at least one is a letter, `rgb(…)`, `rgba(…)`,
      `hsl(…)`, `hsla(…)` and `oklch(…)`. With 8 digits, the opacity comes last, as in CSS. The rule for 3 digits
      will be reviewed after real use ([issue #71](https://github.com/amatos/Pastetron/issues/71)).
@@ -170,12 +147,6 @@ plan is finalized.
     - Pasted files are refused, as on the Mac, except for images.
     - The history is hidden whenever the app is not in front. The app lock is optional.
 
-### After v0.7.0
-
-- Pinned items
-- Unlimited age, once real memory and storage use is known
-- Review the size cap values in requirement 10 against real use
-
 ## Technical decisions
 
 - macOS 26 or later, Xcode 27, Swift 6, SwiftUI, with AppKit for the side panel.
@@ -224,42 +195,8 @@ plan is finalized.
 - Development and testing use the development iCloud environment, and automated tests use a separate bundle
   ID. The schema is deployed to production just before the release, and only once it is approved. The
   development schema must have all fields first, which takes a small and a large item of each content type.
-
-## Checks before the v0.6.1 release
-
-Checked by hand on 2026-12-29 with the production-signed build 20261230.0038, on a Mac and a virtual Mac:
-
-- [x] History syncs in both directions through the production iCloud environment.
-- [x] Deleting PasteTron's data in System Settings, under iCloud storage, turns sync off and deletes the
-      history on the synced Mac. The Mac with sync turned off kept its history.
-- [x] Turning PasteTron off in the iCloud section of System Settings turns sync off. In development builds the
-      switch has no effect.
-
-## Checks before the v0.6.2 release
-
-Checked by hand on 2026-12-29 with the production-signed build 20261230.015126:
-
-- [x] With iCloud turned off for PasteTron, and when signed out of iCloud, the steps appear when sync stops,
-      when turning it on fails and when deleting data from iCloud fails. They match System Settings.
-- [x] The button opens System Settings.
-- [x] After turning iCloud back on for PasteTron, sync can be turned on without restarting the app.
-
-The new name, checked with the notarized build 20261230.021741:
-
-- [x] iCloud > See All in System Settings shows `PasteTron`, after quitting and opening System Settings again.
-- [x] Login Items in System Settings shows `PasteTron`.
-- The clipboard prompt and the Paste from Other Apps list could not be checked. On macOS 27.3.1 the list is
-  empty and missing from Privacy & Security, so the name has to be checked if macOS starts asking.
-
-## Checks before the v0.6.5 release
-
-Checked by hand on a Mac with macOS 26, with the notarized build 20261230.030948:
-
-- [x] New copies are recorded.
-- [x] The side panel and the window open from the menu bar icon and with the global shortcut.
-- [x] iCloud sync works.
-- macOS 26 showed no clipboard prompt, so the notices for denied access and for asking every time, and their
-  button that opens System Settings, could not be checked.
+  - In development builds, turning PasteTron off in the iCloud section of System Settings has no effect, so check
+    that with a production-signed build.
 
 ## Constraints
 
