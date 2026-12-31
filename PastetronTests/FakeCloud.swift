@@ -247,8 +247,7 @@ final class FakeMac {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         self.cloud = cloud
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
-        store = HistoryStore(
-            container: try HistoryDatabase.open(settings: settings, folder: folder), settings: settings)
+        store = HistoryStore(container: try HistoryDatabase.open(folder: folder), settings: settings)
         sync = SyncController(settings: settings, store: store, cloud: cloud, deletionRetryInterval: .milliseconds(10))
     }
 
@@ -260,8 +259,7 @@ final class FakeMac {
     /// Quits and opens Pastetron again.
     func restart() throws {
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
-        store = HistoryStore(
-            container: try HistoryDatabase.open(settings: settings, folder: folder), settings: settings)
+        store = HistoryStore(container: try HistoryDatabase.open(folder: folder), settings: settings)
         sync = SyncController(settings: settings, store: store, cloud: cloud, deletionRetryInterval: .milliseconds(10))
     }
 

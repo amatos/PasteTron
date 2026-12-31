@@ -53,7 +53,7 @@ final class AppModel {
     /// A menu bar app that crashes at launch shows nothing, so the user decides what happens instead.
     private static func openHistory(settings: AppSettings) -> ModelContainer {
         do {
-            return try HistoryDatabase.open(settings: settings)
+            return try HistoryDatabase.open()
         } catch {
             let alert = NSAlert()
             alert.alertStyle = .critical
@@ -66,7 +66,7 @@ final class AppModel {
             NSApplication.shared.activate()
             guard alert.runModal() == .alertFirstButtonReturn else { exit(1) }
             do {
-                try HistoryDatabase.moveAside(settings: settings)
+                try HistoryDatabase.moveAside()
             } catch {
                 Logger(subsystem: "Pastetron", category: "history").error("Could not move history aside: \(error)")
             }

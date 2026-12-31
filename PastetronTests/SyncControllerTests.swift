@@ -269,16 +269,6 @@ struct SyncControllerTests {
         #expect(try other.texts() == ["from the other Mac", "copied offline"])
     }
 
-    @Test func syncFromTestBuildsOfVersion060IsTurnedOff() throws {
-        let mac = try FakeMac(cloud: FakeCloud(state: CloudState(historyID: UUID(), limits: month)))
-        mac.copy("text")
-        mac.settings.isSyncOn = true
-        mac.settings.syncedHistoryID = mac.cloud.state?.historyID
-        try mac.restart()
-        #expect(!mac.sync.isOn)
-        #expect(try mac.texts() == ["text"])
-    }
-
     @Test func checksMoreOftenWhileHistoryIsOpen() async throws {
         let mac = try FakeMac()
         try await mac.sync.turnOn(limits: month)

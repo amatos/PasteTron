@@ -48,11 +48,7 @@ final class SyncController {
         self.cloud = cloud
         self.deletionRetryInterval = deletionRetryInterval
         store.onChange = { [weak self] in self?.engine?.send() }
-        if isOn, let id = settings.syncedHistoryID {
-            let history = SyncedHistory(historyID: id, store: store)
-            // Test builds of v0.6.0 synced in another way. Sync has to be turned on again after those.
-            if history.hasProgress { startEngine(for: history) } else { forgetSync() }
-        }
+        if isOn, let id = settings.syncedHistoryID { startEngine(for: SyncedHistory(historyID: id, store: store)) }
         updateStore()
         if settings.isCloudDeletionPending { finishDeletion() }
     }
