@@ -9,19 +9,18 @@ extension HistoryPanelTests {
     /// Clicks through the real settings, with items that are 0, 2 and 10 days old.
     @MainActor
     struct LimitConfirmationTests {
-        private let environment: TestEnvironment
+        private let mac: FakeMac
         private let window: NSWindow
 
         init() async throws {
-            environment = try TestEnvironment()
-            environment.settings.historyLimits.days = 30
+            mac = try FakeMac()
+            mac.settings.historyLimits.days = 30
             for (text, age) in [("ten days", 10.0), ("two days", 2), ("new", 0)] {
-                environment.store.add(CapturedContent(text: text), at: .now.addingTimeInterval(-age * 24 * 60 * 60))
+                mac.copy(text, at: .now.addingTimeInterval(-age * 24 * 60 * 60))
             }
-            let sync = SyncController(settings: environment.settings, store: environment.store, cloud: nil)
             window = NSWindow(
                 contentViewController: NSHostingController(
-                    rootView: SettingsView(settings: environment.settings, store: environment.store, sync: sync)))
+                    rootView: SettingsView(settings: mac.settings, store: mac.store, sync: mac.sync)))
             window.isReleasedWhenClosed = false
             window.makeKeyAndOrderFront(nil)
         }
@@ -32,8 +31,8 @@ extension HistoryPanelTests {
             try await answer("Cancel", itemCount: 2)
             // New limits apply shortly after the dialog closes, so a wrong deletion would come late.
             try await Task.sleep(for: .milliseconds(500))
-            #expect(environment.settings.historyLimits.days == 30)
-            #expect(try environment.items().map(\.text) == ["new", "two days", "ten days"])
+            #expect(mac.settings.historyLimits.days == 30)
+            #expect(try mac.texts() == ["new", "two days", "ten days"])
             #expect(window.contentView?.first(NSSwitch.self)?.state == .on)
         }
 
@@ -41,16 +40,25 @@ extension HistoryPanelTests {
             defer { window.close() }
             try await turnOffLongerHistory()
             try await answer("Delete", itemCount: 2)
-            try await waitUntil { try environment.items().map(\.text) == ["new"] }
-            #expect(environment.settings.historyLimits.days == AppSettings.defaultHistoryDays)
+            try await waitUntil { try mac.texts() == ["new"] }
+            #expect(mac.settings.historyLimits.days == AppSettings.defaultHistoryDays)
         }
 
         @Test func shorterPeriodRemovesOnlyItemsOlderThanIt() async throws {
             defer { window.close() }
             try await choosePeriod("7 days")
             try await answer("Delete", itemCount: 1)
-            try await waitUntil { try environment.items().map(\.text) == ["new", "two days"] }
-            #expect(environment.settings.historyLimits.days == 7)
+            try await waitUntil { try mac.texts() == ["new", "two days"] }
+            #expect(mac.settings.historyLimits.days == 7)
+        }
+
+        @Test func confirmationMentionsAllDevicesWhileHistorySyncs() async throws {
+            defer { window.close() }
+            try await mac.sync.turnOn(limits: mac.settings.historyLimits)
+            try await turnOffLongerHistory()
+            try await answer("Delete", itemCount: 2, consequence: "deleted from history on all your synced devices")
+            try await waitUntil { try mac.texts() == ["new"] }
+            #expect(mac.cloud.state?.limits?.days == AppSettings.defaultHistoryDays)
         }
 
         private func turnOffLongerHistory() async throws {
@@ -92,13 +100,15 @@ extension HistoryPanelTests {
         }
 
         /// Checks what the confirmation says, that nothing was deleted yet, and presses one of its buttons.
-        private func answer(_ title: String, itemCount: Int) async throws {
+        private func answer(
+            _ title: String, itemCount: Int, consequence: String = "deleted from history"
+        ) async throws {
             try await waitUntil { window.attachedSheet != nil }
             let dialog = try #require(window.attachedSheet?.contentView)
             let texts = dialog.all(NSTextField.self).map(\.stringValue)
-            #expect(texts.contains("Items outside the new limit: \(itemCount). They will be deleted from history."))
-            #expect(try environment.items().count == 3)
-            #expect(environment.settings.historyLimits.days == 30)
+            #expect(texts.contains("Items outside the new limit: \(itemCount). They will be \(consequence)."))
+            #expect(try mac.items().count == 3)
+            #expect(mac.settings.historyLimits.days == 30)
             try #require(dialog.all(NSButton.self).first { $0.title == title }).performClick(nil)
             try await waitUntil { window.attachedSheet == nil }
         }
