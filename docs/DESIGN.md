@@ -187,6 +187,9 @@ each version changed since v0.6.1. When a decision changes, update it here.
   `iCloud.cc.matos.Pastetron` ([issue #37](https://github.com/amatos/Pastetron/issues/37)).
   - The folder with the history file is excluded from backups, so they don't keep items past the age limit
     ([issue #100](https://github.com/amatos/Pastetron/issues/100)).
+  - If the Mac app can't read or save history, a notice above the list says so. It tries again every minute, and
+    keeps unsaved changes in memory until then
+    ([issue #110](https://github.com/amatos/Pastetron/issues/110)).
   - Each item is one record. Everything about it is encrypted, except for its random sync ID. Content over
     100 KB is stored in files, because the rest of a record must fit in 1 MB.
   - Each history has its own zone, named after its ID. Uploads to a deleted history fail, so an outdated Mac

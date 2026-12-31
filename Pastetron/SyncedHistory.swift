@@ -19,6 +19,8 @@ final class SyncedHistory {
     let zoneID: CKRecordZone.ID
     private let store: HistoryStore
     private var context: ModelContext { store.context }
+    /// Changes from iCloud could not be applied, because history could not be read.
+    private var hasMissedChanges = false
     private let logger = Logger(subsystem: "Pastetron", category: "sync")
 
     /// How long the record of a deleted item stays in iCloud. A Mac that was offline for longer can bring
@@ -32,7 +34,9 @@ final class SyncedHistory {
 
     // MARK: Starting and stopping
 
-    var hasProgress: Bool { progress != nil }
+    var hasProgress: Bool {
+        get throws { try !store.read(FetchDescriptor<SyncProgress>()).isEmpty }
+    }
 
     /// Prepares history on this Mac to be merged with the one in iCloud. All items get new IDs. Otherwise
     /// items that other Macs deleted while sync was off would disappear from this one too. Deletions that
@@ -66,18 +70,19 @@ final class SyncedHistory {
 
     /// Items that were removed on this Mac, but are still in iCloud because it could not be reached.
     var hasUnsentRemovals: Bool {
-        fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload })).contains {
-            $0.cloudRecord != nil
-        }
+        let unsent = try? store.read(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload }))
+        return unsent?.contains { $0.cloudRecord != nil } ?? false
     }
 
-    private var progress: SyncProgress? { fetch(FetchDescriptor<SyncProgress>()).first }
+    private var progress: SyncProgress? { try? store.read(FetchDescriptor<SyncProgress>()).first }
 
     var engineState: Data? {
         get { progress?.engineState }
         set {
-            progress?.engineState = newValue
-            save()
+            // Without a state, everything is fetched again.
+            // shortcut: that happens at the next launch, restart the engine if missed changes turn out to be common
+            progress?.engineState = hasMissedChanges ? nil : newValue
+            store.saveQuietly()
         }
     }
 
@@ -85,7 +90,7 @@ final class SyncedHistory {
     func finishFetching() {
         guard let progress, !progress.hasFetched else { return }
         progress.hasFetched = true
-        save()
+        store.saveQuietly()
         store.mergeDuplicates()
     }
 
@@ -96,9 +101,10 @@ final class SyncedHistory {
         var items = FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.needsUpload })
         items.propertiesToFetch = [\.syncID]
         let cutoff = now.addingTimeInterval(-Self.deletionLifetime)
-        let deletions = fetch(
-            FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload || $0.date < cutoff }))
-        return fetch(items).compactMap(\.syncID).map { .saveRecord(recordID($0)) }
+        let deletions = FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.needsUpload || $0.date < cutoff })
+        // What can't be read now is still marked for upload, so it is sent later.
+        guard let items = try? store.read(items), let deletions = try? store.read(deletions) else { return [] }
+        return items.compactMap(\.syncID).map { .saveRecord(recordID($0)) }
             + deletions.map { $0.needsUpload ? .saveRecord(recordID($0.syncID)) : .deleteRecord(recordID($0.syncID)) }
     }
 
@@ -108,18 +114,18 @@ final class SyncedHistory {
         guard let data = imageToPrepare(for: id), let thumbnail = await Thumbnail.make(from: data) else { return }
         let preview = await thumbnail.preview()
         // The item can have been removed in the meantime.
-        guard let item = item(id.recordName) else { return }
+        guard let item = try? item(id.recordName) else { return }
         item.preview = preview
         item.imageWidth = thumbnail.width
         item.imageHeight = thumbnail.height
-        save()
+        store.saveQuietly()
     }
 
     /// Returns nil if the item has no image, or if nothing has to be added to it.
     func imageToPrepare(for id: CKRecord.ID) -> Data? {
         guard id.zoneID == zoneID else { return nil }
         // A separate context gives the memory for images back.
-        let item = item(id.recordName, in: ModelContext(store.container))
+        let item = try? item(id.recordName, in: ModelContext(store.container))
         guard let item, item.needsUpload, !item.isContentInCloud, item.imageWidth == nil else { return nil }
         return item.imageData
     }
@@ -129,7 +135,7 @@ final class SyncedHistory {
         guard id.zoneID == zoneID else { return nil }
         // A separate context gives the memory for images back.
         let context = ModelContext(store.container)
-        if let item = item(id.recordName, in: context) {
+        if let item = try? item(id.recordName, in: context) {
             guard item.needsUpload else { return nil }
             do {
                 return try HistoryRecord.record(for: item, id: id, folder: folder)
@@ -138,7 +144,7 @@ final class SyncedHistory {
                 return nil
             }
         }
-        guard let deletion = deletion(id.recordName, in: context), deletion.needsUpload else { return nil }
+        guard let deletion = try? deletion(id.recordName, in: context), deletion.needsUpload else { return nil }
         return HistoryRecord.record(for: deletion, id: id)
     }
 
@@ -147,27 +153,27 @@ final class SyncedHistory {
         let id = record.recordID.recordName
         let change = HistoryRecord.change(in: record)
         let metadata = HistoryRecord.metadata(of: record)
-        if let item = item(id) {
+        if let item = try? item(id) {
             item.cloudRecord = metadata
             if case .copied(let date, _) = change {
                 item.isContentInCloud = true
                 if item.copiedAt == date { item.needsUpload = false }
             }
-        } else if let deletion = deletion(id) {
+        } else if let deletion = try? deletion(id) {
             deletion.cloudRecord = metadata
             if change == .deleted(deletion.date) { deletion.needsUpload = false }
         }
-        save()
+        store.saveQuietly()
     }
 
     /// The record is not in iCloud any more, so it has to be created again.
     func forgetRecord(_ id: CKRecord.ID) {
-        if let item = item(id.recordName) {
+        if let item = try? item(id.recordName) {
             item.cloudRecord = nil
             item.isContentInCloud = false
         }
-        deletion(id.recordName)?.cloudRecord = nil
-        save()
+        (try? deletion(id.recordName))?.cloudRecord = nil
+        store.saveQuietly()
     }
 
     // MARK: Receiving
@@ -176,24 +182,31 @@ final class SyncedHistory {
     func apply(_ records: [CKRecord], removed: [CKRecord.ID] = []) {
         for record in records where record.recordID.zoneID == zoneID {
             // Images can add up to gigabytes.
-            autoreleasepool { apply(record) }
+            autoreleasepool { applyIfReadable { try apply(record) } }
         }
-        for id in removed where id.zoneID == zoneID { applyRemoval(of: id.recordName) }
-        save()
+        for id in removed where id.zoneID == zoneID {
+            applyIfReadable { try applyRemoval(of: id.recordName) }
+        }
+        store.saveQuietly()
         // While history first arrives, this would read every item after each batch. `finishFetching` merges once.
         if progress?.hasFetched == true { store.mergeDuplicates() }
         store.enforceLimits()
     }
 
-    private func apply(_ record: CKRecord) {
+    /// An item that can't be read is not a missing one. Adding it again would give two items the same ID.
+    private func applyIfReadable(_ change: () throws -> Void) {
+        do { try change() } catch { hasMissedChanges = true }
+    }
+
+    private func apply(_ record: CKRecord) throws {
         let id = record.recordID.recordName
         guard let change = HistoryRecord.change(in: record) else {
             logger.error("Could not read an item from iCloud")
             return
         }
         let metadata = HistoryRecord.metadata(of: record)
-        let item = item(id)
-        let deletion = deletion(id)
+        let item = try item(id)
+        let deletion = try deletion(id)
         switch change {
         case .copied(let date, let source):
             if let item {
@@ -244,9 +257,9 @@ final class SyncedHistory {
     }
 
     /// Another Mac cleaned up the record of an item that was deleted long ago.
-    private func applyRemoval(of id: String) {
-        if let deletion = deletion(id) { context.delete(deletion) }
-        guard let item = item(id) else { return }
+    private func applyRemoval(of id: String) throws {
+        if let deletion = try deletion(id) { context.delete(deletion) }
+        guard let item = try item(id) else { return }
         if item.needsUpload {
             item.cloudRecord = nil
             item.isContentInCloud = false
@@ -259,28 +272,11 @@ final class SyncedHistory {
 
     private func recordID(_ syncID: String) -> CKRecord.ID { CKRecord.ID(recordName: syncID, zoneID: zoneID) }
 
-    private func item(_ id: String, in other: ModelContext? = nil) -> ClipboardItem? {
-        fetch(FetchDescriptor<ClipboardItem>(predicate: #Predicate { $0.syncID == id }), in: other).first
+    private func item(_ id: String, in other: ModelContext? = nil) throws -> ClipboardItem? {
+        try store.read(FetchDescriptor(predicate: #Predicate { $0.syncID == id }), in: other).first
     }
 
-    private func deletion(_ id: String, in other: ModelContext? = nil) -> ItemDeletion? {
-        fetch(FetchDescriptor<ItemDeletion>(predicate: #Predicate { $0.syncID == id }), in: other).first
-    }
-
-    private func fetch<Model>(_ descriptor: FetchDescriptor<Model>, in other: ModelContext? = nil) -> [Model] {
-        do {
-            return try (other ?? context).fetch(descriptor)
-        } catch {
-            logger.error("Could not read history: \(error)")
-            return []
-        }
-    }
-
-    private func save() {
-        do {
-            try context.save()
-        } catch {
-            logger.error("Could not save history: \(error)")
-        }
+    private func deletion(_ id: String, in other: ModelContext? = nil) throws -> ItemDeletion? {
+        try store.read(FetchDescriptor(predicate: #Predicate { $0.syncID == id }), in: other).first
     }
 }

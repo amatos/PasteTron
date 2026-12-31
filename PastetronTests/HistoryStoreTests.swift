@@ -52,7 +52,7 @@ struct HistoryStoreTests {
         environment.settings.historyLimits.days = 30
         environment.store.add(CapturedContent(text: "old"), at: .now.addingTimeInterval(-10 * 24 * 3600))
         environment.store.add(CapturedContent(text: "new"))
-        let outside = environment.store.items(outside: HistoryLimits(days: 7, size: 1000))
+        let outside = try environment.store.items(outside: HistoryLimits(days: 7, size: 1000))
         #expect(outside.map(\.text) == ["old"])
         #expect(try environment.items().count == 2)
     }

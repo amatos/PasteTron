@@ -62,6 +62,7 @@ private struct HistoryList: View {
         let selection = state.selectedItem(in: items)?.id
         VStack(spacing: 0) {
             ClipboardAccessNotice(access: monitor.access)
+            HistoryErrorNotice(readError: store.readError, saveError: store.saveError)
             SearchField(
                 text: $state.searchText, focus: searchFocus, onMove: moveSelection,
                 onSubmit: { if let item = state.selectedItem(in: currentItems()) { choose(item) } }
@@ -95,7 +96,9 @@ private struct HistoryList: View {
                 }
                 .overlay {
                     if items.isEmpty {
-                        if state.searchText.isEmpty {
+                        if store.readError != nil {
+                            // The notice explains why the list is empty.
+                        } else if state.searchText.isEmpty {
                             ContentUnavailableView("No Clipboard Items", systemImage: "clipboard")
                         } else {
                             ContentUnavailableView.search(text: state.searchText)

@@ -19,6 +19,7 @@ Clipboard history is sensitive, so the defaults are cautious:
 
 - History is kept locally for 24 hours unless you choose to keep it longer. It is left out of Time Machine backups, so they don't keep it any longer.
 - iCloud sync is off until you turn it on. See [iCloud sync](#icloud-sync) for what it changes.
+- If your history can't be read, items may stay longer than the limits allow. PasteTron then shows a notice above the list. It also does if history can't be saved, and tries again every minute.
 - Items that apps mark as concealed or transient, as password managers can do, are never recorded.
 - You can choose apps to ignore. The built-in macOS password apps are ignored from the start.
 
