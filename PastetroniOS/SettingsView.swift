@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var isDeleting = false
     @State private var errorMessage: String?
     @State private var lockError: String?
+    @State private var sharingError: String?
 
     var body: some View {
         NavigationStack {
@@ -20,6 +21,18 @@ struct SettingsView: View {
                     if let message = lockError ?? lock.errorMessage { Text(message).foregroundStyle(.red) }
                 } footer: {
                     Text("PasteTron locks as soon as you leave it. You can always unlock it with the device passcode.")
+                }
+                Section {
+                    Toggle(
+                        "Share Copies with Other Devices",
+                        isOn: Binding(get: { mirror.sharesCopies }, set: setSharesCopies))
+                    if let sharingError { Text(sharingError).foregroundStyle(.red) }
+                } header: {
+                    Text("Universal Clipboard")
+                } footer: {
+                    Text(
+                        "What you copy in PasteTron can then be pasted on your other devices. If a Mac has “Record copies from other devices” turned on, it can record the copy again. The item then moves to the top on all devices, and shows the app that was in front on that Mac as its source. To prevent this, turn that setting off on the Mac."
+                    )
                 }
                 Section {
                     Button("Delete Data from iCloud…", role: .destructive) { isConfirming = true }
@@ -69,6 +82,15 @@ struct SettingsView: View {
             } catch {
                 lockError = error.localizedDescription
             }
+        }
+    }
+
+    private func setSharesCopies(_ isOn: Bool) {
+        sharingError = nil
+        do {
+            try mirror.setSharesCopies(isOn)
+        } catch {
+            sharingError = error.localizedDescription
         }
     }
 

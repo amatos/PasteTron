@@ -18,6 +18,8 @@ final class MirrorProgress {
     var lostEntryCount: Int = 0
     /// Whether the user turned the app lock on.
     var isLockOn: Bool = false
+    /// Whether copies made in this app can reach other devices through Universal Clipboard.
+    var sharesCopies: Bool = false
 
     init() {}
 
