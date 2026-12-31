@@ -4,11 +4,9 @@
 
 An open source clipboard manager for macOS. It lives in the menu bar and keeps a searchable history of what you copy.
 
-**Status:** early development. PasteTron records text, rich text, links, colors and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [PLAN.md](PLAN.md) for the full requirements and version order.
+**Status:** early development. PasteTron records text, rich text, links, colors and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [docs/DESIGN.md](docs/DESIGN.md) for the full requirements and technical decisions, and the [milestones](https://github.com/amatos/Pastetron/milestones) for what comes next.
 
 ## Features
-
-These arrive in stages, from v0.1.0 to v0.7.0. [PLAN.md](PLAN.md) lists what each version adds.
 
 - Local history of copied text, rich text, links, colors and images, without duplicates
 - Search, and a global shortcut to open the history
@@ -139,7 +137,7 @@ Each pull request builds and tests only the apps that it affects, and the two ap
 | --- | --- | --- |
 | `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `ExportOptions.plist` | Yes | No |
 | `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
-| Markdown files in the top folder, `LICENSE` | No | No |
+| Markdown files in the top folder, `docs/`, `LICENSE` | No | No |
 | Anything else, such as `Shared/` or the Xcode project | Yes | Yes |
 
 The `Lint` job always runs the [commit checks](#commit-checks), except for the search for secrets, which GitHub does itself.
