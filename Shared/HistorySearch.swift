@@ -13,12 +13,7 @@ struct HistorySearch {
         self.installedAppName = installedAppName
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         self.query = query
-        // The names `ClipboardItem.typeName` returns.
-        let typeNames = [
-            String(localized: "Image"), String(localized: "Link"), String(localized: "Color"),
-            String(localized: "Rich Text"), String(localized: "Text"),
-        ]
-        isTypeQuery = typeNames.contains { Self.isSameName($0, query) }
+        isTypeQuery = ClipboardItem.typeNames.contains { Self.isSameName($0, query) }
     }
 
     /// All items match an empty search.

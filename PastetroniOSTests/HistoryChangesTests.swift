@@ -178,6 +178,20 @@ struct HistoryChangesTests {
         #expect(try deletions().map(\.needsUpload) == [false])
     }
 
+    @Test func aRefusedRemovalDoesNotBlockEntries() async throws {
+        let item = try await fetched(CapturedContent(text: "old")).here
+        cloud.isOffline = true
+        try await mirror.add(CapturedContent(text: "new"))
+        try mirror.remove(item)
+        await mirror.refresh()
+        cloud.refused = [item.syncID!: CKError(.quotaExceeded)]
+        cloud.isOffline = false
+        await mirror.refresh()
+        #expect(mirror.status.problem != nil)
+        #expect(try items().map(\.needsUpload) == [false])
+        #expect(try deletions().map(\.needsUpload) == [true])
+    }
+
     @Test func removingWithoutAConnectionSurvivesARestart() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

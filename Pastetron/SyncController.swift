@@ -48,7 +48,12 @@ final class SyncController {
         self.cloud = cloud
         self.deletionRetryInterval = deletionRetryInterval
         store.onChange = { [weak self] in self?.engine?.send() }
-        if isOn, let id = settings.syncedHistoryID { startEngine(for: SyncedHistory(historyID: id, store: store)) }
+        if isOn, let id = settings.syncedHistoryID {
+            let history = SyncedHistory(historyID: id, store: store)
+            // A history file that was moved aside or deleted has no sync progress, so nothing would ever be
+            // uploaded. Sync has to be turned on again then.
+            if history.hasProgress { startEngine(for: history) } else { forgetSync() }
+        }
         updateStore()
         if settings.isCloudDeletionPending { finishDeletion() }
     }

@@ -22,7 +22,7 @@ final class AppModel {
 
     init() {
         settings = AppSettings()
-        store = HistoryStore(container: Self.openHistory(settings: settings), settings: settings)
+        store = HistoryStore(container: Self.openHistory(), settings: settings)
         sync = SyncController(
             settings: settings, store: store,
             cloud: CloudKitStore.containerIdentifier.map(CloudKitStore.init))
@@ -51,7 +51,7 @@ final class AppModel {
     }
 
     /// A menu bar app that crashes at launch shows nothing, so the user decides what happens instead.
-    private static func openHistory(settings: AppSettings) -> ModelContainer {
+    private static func openHistory() -> ModelContainer {
         do {
             return try HistoryDatabase.open()
         } catch {
@@ -70,7 +70,7 @@ final class AppModel {
             } catch {
                 Logger(subsystem: "Pastetron", category: "history").error("Could not move history aside: \(error)")
             }
-            return openHistory(settings: settings)
+            return openHistory()
         }
     }
 

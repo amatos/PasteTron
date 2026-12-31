@@ -183,10 +183,13 @@ final class HistoryMirror {
                     try save()
                     try await fetchChanges(in: zone, from: cloud, progress: progress)
                 }
-                // Deletions go first: they free space, and a failed entry would stop them otherwise.
-                let areDeletionsSent = try await sendDeletions(in: zone, to: cloud)
+                // A failure in one must not stop the other, so it is thrown after both ran.
+                let areDeletionsSent: Result<Bool, any Error>
+                do { areDeletionsSent = .success(try await sendDeletions(in: zone, to: cloud)) } catch {
+                    areDeletionsSent = .failure(error)
+                }
                 let areEntriesSent = try await sendEntries(in: zone, to: cloud)
-                if areEntriesSent, areDeletionsSent { break }
+                if try areDeletionsSent.get(), areEntriesSent { break }
             }
         } catch let error as CKError where [.zoneNotFound, .userDeletedZone].contains(error.code) {
             // Deleted a moment ago, or a Mac that turns sync on has not created it yet. The next

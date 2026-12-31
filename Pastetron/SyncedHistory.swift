@@ -32,6 +32,8 @@ final class SyncedHistory {
 
     // MARK: Starting and stopping
 
+    var hasProgress: Bool { progress != nil }
+
     /// Prepares history on this Mac to be merged with the one in iCloud. All items get new IDs. Otherwise
     /// items that other Macs deleted while sync was off would disappear from this one too. Deletions that
     /// belong to another history, or to items that never were in iCloud, are forgotten.

@@ -75,6 +75,12 @@ final class ClipboardItem {
     /// The color, if the whole text is a color code. It is worked out from the text on each device, not synced.
     var colorCode: ColorCode? { imageType == nil && urlString == nil ? ColorCode(text) : nil }
 
+    /// Every name `typeName` can return.
+    static let typeNames = [
+        String(localized: "Image"), String(localized: "Link"), String(localized: "Color"),
+        String(localized: "Rich Text"), String(localized: "Text"),
+    ]
+
     var typeName: String {
         if imageType != nil { return String(localized: "Image") }
         if urlString != nil { return String(localized: "Link") }
