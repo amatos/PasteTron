@@ -6,7 +6,12 @@ enum HistoryDatabase {
     static func open(
         settings: AppSettings, folder: URL = ModelConfiguration().url.deletingLastPathComponent()
     ) throws -> ModelContainer {
-        try open(ModelConfiguration(url: folder.appending(path: settings.historyFile), cloudKitDatabase: .none))
+        // Backups would keep items past the history limit. The folder setting also covers the -wal and -shm files.
+        var folder = folder
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        return try open(ModelConfiguration(url: folder.appending(path: settings.historyFile), cloudKitDatabase: .none))
     }
 
     static func open(_ configuration: ModelConfiguration) throws -> ModelContainer {
