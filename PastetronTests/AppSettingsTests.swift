@@ -18,13 +18,6 @@ struct AppSettingsTests {
         #expect(settings.recordsOtherDevices)
         #expect(!settings.isSyncOn)
         #expect(settings.syncedHistoryID == nil)
-        #expect(settings.historyFile == "default.store")
-    }
-
-    @Test func findsHistoryThatATestBuildOfVersion060Moved() {
-        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
-        defaults.set("history-1.store", forKey: "historyFile")
-        #expect(AppSettings(defaults: defaults).historyFile == "history-1.store")
     }
 
     @Test func remembersChanges() {

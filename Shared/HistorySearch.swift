@@ -3,13 +3,17 @@ import Foundation
 /// Finds history items by their text, link, source app or content type, ignoring case and accents.
 struct HistorySearch {
     private let query: String
+    /// Reading an item's type can load its formatting from disk, so it is only read for a type name.
+    private let isTypeQuery: Bool
 
     /// The name of an app that is installed on this device, for a bundle ID.
     private let installedAppName: (String) -> String?
 
     init(_ text: String, installedAppName: @escaping (String) -> String? = { _ in nil }) {
         self.installedAppName = installedAppName
-        query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.query = query
+        isTypeQuery = ClipboardItem.typeNames.contains { Self.isSameName($0, query) }
     }
 
     /// All items match an empty search.
@@ -19,7 +23,7 @@ struct HistorySearch {
         let installedApps = Set(items.compactMap(\.sourceApp)).reduce(into: [:]) { $0[$1] = installedAppName($1) }
         return items.filter { item in
             (item.sourceApp.flatMap { installedApps[$0] } ?? item.sourceAppName).map(contains) ?? false
-                || isTypeName(item.typeName)
+                || isTypeQuery && Self.isSameName(item.typeName, query)
                 || contains(item.text)
                 || item.urlString.map(contains) ?? false
         }
@@ -31,7 +35,7 @@ struct HistorySearch {
 
     /// Only the full name counts. Otherwise the first letters of any word starting with "te" would
     /// match every text item.
-    private func isTypeName(_ name: String) -> Bool {
+    private static func isSameName(_ name: String, _ query: String) -> Bool {
         name.compare(query, options: [.caseInsensitive, .diacriticInsensitive], locale: .current) == .orderedSame
     }
 }

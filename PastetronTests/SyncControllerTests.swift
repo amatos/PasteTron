@@ -269,7 +269,7 @@ struct SyncControllerTests {
         #expect(try other.texts() == ["from the other Mac", "copied offline"])
     }
 
-    @Test func syncFromTestBuildsOfVersion060IsTurnedOff() throws {
+    @Test func syncWithoutProgressInHistoryIsTurnedOff() throws {
         let mac = try FakeMac(cloud: FakeCloud(state: CloudState(historyID: UUID(), limits: month)))
         mac.copy("text")
         mac.settings.isSyncOn = true

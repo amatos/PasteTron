@@ -163,6 +163,35 @@ struct HistoryChangesTests {
         #expect(cloud.sent.count == 1)
     }
 
+    @Test func aRefusedEntryDoesNotBlockRemovals() async throws {
+        let item = try await fetched(CapturedContent(text: "old")).here
+        cloud.isOffline = true
+        try await mirror.add(CapturedContent(text: "new"))
+        try mirror.remove(item)
+        await mirror.refresh()
+        let entry = try #require(try items().first { $0.text == "new" })
+        cloud.refused = [entry.syncID!: CKError(.quotaExceeded)]
+        cloud.isOffline = false
+        await mirror.refresh()
+        #expect(mirror.status.problem != nil)
+        #expect(isDeleted(cloud.sent.first))
+        #expect(try deletions().map(\.needsUpload) == [false])
+    }
+
+    @Test func aRefusedRemovalDoesNotBlockEntries() async throws {
+        let item = try await fetched(CapturedContent(text: "old")).here
+        cloud.isOffline = true
+        try await mirror.add(CapturedContent(text: "new"))
+        try mirror.remove(item)
+        await mirror.refresh()
+        cloud.refused = [item.syncID!: CKError(.quotaExceeded)]
+        cloud.isOffline = false
+        await mirror.refresh()
+        #expect(mirror.status.problem != nil)
+        #expect(try items().map(\.needsUpload) == [false])
+        #expect(try deletions().map(\.needsUpload) == [true])
+    }
+
     @Test func removingWithoutAConnectionSurvivesARestart() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

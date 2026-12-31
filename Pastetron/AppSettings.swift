@@ -55,8 +55,6 @@ final class AppSettings {
     var isCloudDeletionPending: Bool {
         didSet { defaults.set(isCloudDeletionPending, forKey: Key.isCloudDeletionPending) }
     }
-    /// The name of the database file. Test builds of v0.6.0 moved history to a new file for iCloud sync.
-    let historyFile: String
     /// Bundle IDs of apps whose copies are never recorded.
     private(set) var ignoredApps: [String] {
         didSet { defaults.set(ignoredApps, forKey: Key.ignoredApps) }
@@ -75,7 +73,6 @@ final class AppSettings {
         static let isSyncOn = "isSyncOn"
         static let syncedHistoryID = "syncedHistoryID"
         static let isCloudDeletionPending = "isCloudDeletionPending"
-        static let historyFile = "historyFile"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -93,7 +90,6 @@ final class AppSettings {
         isSyncOn = defaults.bool(forKey: Key.isSyncOn)
         syncedHistoryID = defaults.string(forKey: Key.syncedHistoryID).flatMap(UUID.init)
         isCloudDeletionPending = defaults.bool(forKey: Key.isCloudDeletionPending)
-        historyFile = defaults.string(forKey: Key.historyFile) ?? "default.store"
         ignoredApps = defaults.stringArray(forKey: Key.ignoredApps) ?? Self.defaultIgnoredApps
     }
 

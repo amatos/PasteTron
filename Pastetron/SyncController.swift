@@ -50,7 +50,8 @@ final class SyncController {
         store.onChange = { [weak self] in self?.engine?.send() }
         if isOn, let id = settings.syncedHistoryID {
             let history = SyncedHistory(historyID: id, store: store)
-            // Test builds of v0.6.0 synced in another way. Sync has to be turned on again after those.
+            // A history file that was moved aside or deleted has no sync progress, so nothing would ever be
+            // uploaded. Sync has to be turned on again then.
             if history.hasProgress { startEngine(for: history) } else { forgetSync() }
         }
         updateStore()
