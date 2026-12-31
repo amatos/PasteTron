@@ -70,10 +70,12 @@ extension HistoryMirror {
             guard let entry = try item(name), entry.needsUpload else { continue }
             let folder = Self.uploadFolder.appending(path: UUID().uuidString)
             try FileManager.default.createDirectory(
-                at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
+                at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete]
+            )
             defer { try? FileManager.default.removeItem(at: folder) }
             let id = CKRecord.ID(recordName: name, zoneID: zone)
-            let results = try await cloud.send([try HistoryRecord.record(for: entry, id: id, folder: folder)], removing: [])
+            let results = try await cloud.send(
+                [try HistoryRecord.record(for: entry, id: id, folder: folder)], removing: [])
             try Task.checkCancellation()
 
             switch results.saved[id] {

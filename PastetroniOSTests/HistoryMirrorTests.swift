@@ -98,7 +98,9 @@ struct HistoryMirrorTests {
     }
 
     @Test func laterChangesAreFetchedFromWhereTheLastFetchEnded() async throws {
-        let (first, second, third) = (item("first", hoursAgo: 3), item("second", hoursAgo: 2), item("third", hoursAgo: 1))
+        let (first, second, third) = (
+            item("first", hoursAgo: 3), item("second", hoursAgo: 2), item("third", hoursAgo: 1)
+        )
         for item in [first, second, third] { try cloud.save(item) }
         cloud.pageSize = 2
         await mirror.refresh()
@@ -243,7 +245,9 @@ struct HistoryMirrorTests {
 
     @Test func itemsOutsideTheLimitsAreDeletedFromThisDevice() async throws {
         cloud.state?.limits = HistoryLimits(days: 1, size: 9)
-        for item in [item("four", hoursAgo: 1), item("five5", hoursAgo: 2), item("6", hoursAgo: 3)] { try cloud.save(item) }
+        for item in [item("four", hoursAgo: 1), item("five5", hoursAgo: 2), item("6", hoursAgo: 3)] {
+            try cloud.save(item)
+        }
         try cloud.save(item("", hoursAgo: 25))
         await mirror.refresh()
         #expect(try texts() == ["four", "five5"])

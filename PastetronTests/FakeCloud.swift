@@ -93,7 +93,8 @@ final class FakeCloud: SyncingCloudStore {
     fileprivate func save(_ upload: CKRecord) throws {
         version += 1
         let id = upload.recordID
-        let stored = zones[id.zoneID]?.records[id.recordName]?.record ?? CKRecord(recordType: upload.recordType, recordID: id)
+        let stored =
+            zones[id.zoneID]?.records[id.recordName]?.record ?? CKRecord(recordType: upload.recordType, recordID: id)
         let encrypted = Set(upload.encryptedValues.changedKeys())
         for key in encrypted { stored.encryptedValues[key] = upload.encryptedValues[key] }
         for key in upload.changedKeys() where !encrypted.contains(key) {
@@ -246,7 +247,8 @@ final class FakeMac {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         self.cloud = cloud
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
-        store = HistoryStore(container: try HistoryDatabase.open(settings: settings, folder: folder), settings: settings)
+        store = HistoryStore(
+            container: try HistoryDatabase.open(settings: settings, folder: folder), settings: settings)
         sync = SyncController(settings: settings, store: store, cloud: cloud, deletionRetryInterval: .milliseconds(10))
     }
 
@@ -258,7 +260,8 @@ final class FakeMac {
     /// Quits and opens Pastetron again.
     func restart() throws {
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
-        store = HistoryStore(container: try HistoryDatabase.open(settings: settings, folder: folder), settings: settings)
+        store = HistoryStore(
+            container: try HistoryDatabase.open(settings: settings, folder: folder), settings: settings)
         sync = SyncController(settings: settings, store: store, cloud: cloud, deletionRetryInterval: .milliseconds(10))
     }
 
@@ -284,7 +287,9 @@ final class FakeMac {
 
     /// Images are uploaded only after their preview was made.
     func waitForUploads() async throws {
-        for _ in 0..<300 where try items().contains(where: \.needsUpload) { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<300 where try items().contains(where: \.needsUpload) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         #expect(try items().allSatisfy { !$0.needsUpload })
     }
 

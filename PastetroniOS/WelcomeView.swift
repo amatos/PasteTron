@@ -29,7 +29,8 @@ struct WelcomeView: View {
                     Toggle(isOn: $isLockOn) {
                         Text(method.lockTitle)
                         Text(
-                            "Locks PasteTron as soon as you leave it. You can change this later in its settings. Either way, you confirm once that it's you before your history is downloaded.")
+                            "Locks PasteTron as soon as you leave it. You can change this later in its settings. Either way, you confirm once that it's you before your history is downloaded."
+                        )
                     }
                 }
             }

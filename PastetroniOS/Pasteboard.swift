@@ -37,7 +37,9 @@ extension CapturedContent {
             guard size <= Self.maximumSize else { throw EntryError.tooLarge }
             return
         }
-        let url = await provider.data(for: .url).flatMap { URL(dataRepresentation: $0, relativeTo: nil)?.absoluteString }
+        let url = await provider.data(for: .url).flatMap {
+            URL(dataRepresentation: $0, relativeTo: nil)?.absoluteString
+        }
         let text = await provider.data(for: .utf8PlainText).map { String(decoding: $0, as: UTF8.self) } ?? ""
         self.init()
         // Copies such as spreadsheet cells also offer a picture of their text, so text comes first.

@@ -1,33 +1,35 @@
-# PasteTron 0.6.5
+# Release notes
 
-## Changed
+## PasteTron 0.6.5
+
+### Changed
 
 - **PasteTron now runs on macOS 26**, not only on macOS 27.
 
-## Requirements
+### Requirements
 
 macOS 26 or later
 
-# PasteTron 0.6.2
+## PasteTron 0.6.2
 
-## Improved
+### Improved
 
 - **Help when PasteTron can't use iCloud.** Settings now shows the steps to turn on iCloud for PasteTron, with a button that opens System Settings.
 - **Deleting data from iCloud changes nothing if iCloud is not available.** PasteTron now checks this first.
 
-## Changed
+### Changed
 
 - **The name is now written PasteTron**, with a capital T. Your history, settings and synced data stay as they are.
 
-## Requirements
+### Requirements
 
 macOS 27
 
-# Pastetron 0.6.1
+## Pastetron 0.6.1
 
 This version adds iCloud sync, so you can have the same clipboard history on all your Macs. There was no public 0.6.0.
 
-## New: iCloud sync (beta)
+### New: iCloud sync (beta)
 
 Sync is off by default. Turn it on in Settings on each Mac.
 
@@ -45,15 +47,15 @@ Good to know:
 - **Universal Clipboard can get around ignored apps.** A copy from an ignored app on one Mac can reach another Mac, which could record and sync it. To prevent this, turn off "Record copies from other devices" in Settings.
 - **Sync is in beta** because it has not been tested between two physical Macs yet.
 
-## Also new
+### Also new
 
 - A setting for whether Pastetron records copies from your other devices.
 - An About window, and a header and footer in the side panel.
 
-## Changed
+### Changed
 
 - History now takes up to 250 MB by default instead of 1 GB. You can choose up to 5 GB in Settings.
 
-## Requirements
+### Requirements
 
 macOS 27

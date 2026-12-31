@@ -125,7 +125,7 @@ All folders are synchronized with the Xcode project, so files added on disk join
 Each pull request builds and tests only the apps that it affects, and the two apps run in parallel:
 
 | Changed files | Mac app | iOS app |
-|---|---|---|
+| --- | --- | --- |
 | `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `ExportOptions.plist` | Yes | No |
 | `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
 | Markdown files in the top folder, `LICENSE` | No | No |

@@ -60,7 +60,8 @@ struct SyncedHistoryTests {
 
     @Test func newItemsAndImagesArrive() async throws {
         try await turnOn()
-        let image = CapturedContent(image: CapturedImage(data: Data(repeating: 7, count: 3_000_000), type: "public.png"))
+        let image = CapturedContent(
+            image: CapturedImage(data: Data(repeating: 7, count: 3_000_000), type: "public.png"))
         one.store.add(image, from: "com.example.app", at: start)
         try await one.waitForUploads()
         await two.check()

@@ -65,7 +65,9 @@ struct CloudKitHistory: HistoryCloud {
     func deleteUnusedHistories() async throws { try await store.deleteUnusedHistories() }
 
     func changes(in zone: CKRecordZone.ID, since token: Data?) async throws -> HistoryChanges {
-        let token = try token.flatMap { try NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0) }
+        let token = try token.flatMap {
+            try NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0)
+        }
         let answer = try await store.database.recordZoneChanges(
             inZoneWith: zone, since: token, desiredKeys: HistoryRecord.keysWithoutLargeContent)
         var changes = HistoryChanges(

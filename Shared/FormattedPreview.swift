@@ -1,7 +1,7 @@
 #if canImport(AppKit)
-import AppKit
+    import AppKit
 #else
-import UIKit
+    import UIKit
 #endif
 
 /// The start of a rich text item, styled for the history list. Only bold, italics, underline and

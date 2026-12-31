@@ -225,7 +225,9 @@ struct EntryTests {
         let text = Data("text".utf8)
         #expect(try await CapturedContent(pasting: [provider([.utf8PlainText: text])]) == CapturedContent(text: "text"))
         #expect(
-            try await CapturedContent(pasting: [provider([.utf8PlainText: text, .rtf: Data("r".utf8), .html: Data("h".utf8)])])
+            try await CapturedContent(pasting: [
+                provider([.utf8PlainText: text, .rtf: Data("r".utf8), .html: Data("h".utf8)])
+            ])
                 == CapturedContent(text: "text", rtf: Data("r".utf8), html: Data("h".utf8)))
         // A picture of the text, and the address of an image.
         #expect(try await CapturedContent(pasting: [provider([.utf8PlainText: text, .png: png])]).image == nil)
@@ -243,7 +245,9 @@ struct EntryTests {
             try await CapturedContent(pasting: [provider([.pdf: Data("pdf".utf8)])])
         }
         await #expect(throws: EntryError.tooLarge) {
-            try await CapturedContent(pasting: [provider([.utf8PlainText: Data(count: CapturedContent.maximumSize + 1)])])
+            try await CapturedContent(pasting: [
+                provider([.utf8PlainText: Data(count: CapturedContent.maximumSize + 1)])
+            ])
         }
     }
 
