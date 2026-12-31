@@ -1,6 +1,7 @@
 import KeyboardShortcuts
 import SwiftData
 import SwiftUI
+import os
 
 /// Creates the app's parts and keeps capture and the history limits running.
 final class AppModel {
@@ -21,11 +22,7 @@ final class AppModel {
 
     init() {
         settings = AppSettings()
-        do {
-            store = HistoryStore(container: try HistoryDatabase.open(settings: settings), settings: settings)
-        } catch {
-            fatalError("Could not open the history database: \(error)")
-        }
+        store = HistoryStore(container: Self.openHistory(settings: settings), settings: settings)
         sync = SyncController(
             settings: settings, store: store,
             cloud: CloudKitStore.containerIdentifier.map(CloudKitStore.init))
@@ -50,6 +47,30 @@ final class AppModel {
                 await sync.checkIfDue()
                 try? await Task.sleep(for: .seconds(15), tolerance: .seconds(5))
             }
+        }
+    }
+
+    /// A menu bar app that crashes at launch shows nothing, so the user decides what happens instead.
+    private static func openHistory(settings: AppSettings) -> ModelContainer {
+        do {
+            return try HistoryDatabase.open(settings: settings)
+        } catch {
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = String(localized: "PasteTron can't open its history")
+            let advice = String(
+                localized: "You can start over with an empty history. The current one is kept in “Damaged History”.")
+            alert.informativeText = "\(error.localizedDescription)\n\n\(advice)"
+            alert.addButton(withTitle: String(localized: "Start with Empty History"))
+            alert.addButton(withTitle: String(localized: "Quit"))
+            NSApplication.shared.activate()
+            guard alert.runModal() == .alertFirstButtonReturn else { exit(1) }
+            do {
+                try HistoryDatabase.moveAside(settings: settings)
+            } catch {
+                Logger(subsystem: "Pastetron", category: "history").error("Could not move history aside: \(error)")
+            }
+            return openHistory(settings: settings)
         }
     }
 
