@@ -4,6 +4,7 @@ import SwiftData
 /// An item that was deleted on this device while history syncs.
 @Model
 final class ItemDeletion {
+    #Index<ItemDeletion>([\.syncID])
     var syncID: String = ""
     /// Copies made after this date are not affected.
     var date: Date = Date.distantPast

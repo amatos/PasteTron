@@ -86,6 +86,7 @@ final class SyncedHistory {
         guard let progress, !progress.hasFetched else { return }
         progress.hasFetched = true
         save()
+        store.mergeDuplicates()
     }
 
     // MARK: Sending
@@ -179,7 +180,8 @@ final class SyncedHistory {
         }
         for id in removed where id.zoneID == zoneID { applyRemoval(of: id.recordName) }
         save()
-        store.mergeDuplicates()
+        // While history first arrives, this would read every item after each batch. `finishFetching` merges once.
+        if progress?.hasFetched == true { store.mergeDuplicates() }
         store.enforceLimits()
     }
 

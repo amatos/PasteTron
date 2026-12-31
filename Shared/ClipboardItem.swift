@@ -14,6 +14,7 @@ struct ItemSource: Equatable {
 /// `HistoryRecord` decides what is stored in iCloud.
 @Model
 final class ClipboardItem {
+    #Index<ClipboardItem>([\.syncID])
     /// The same on all synced devices, and the name of the record in iCloud.
     var syncID: String?
     var text: String = ""
