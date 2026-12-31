@@ -78,3 +78,24 @@ func image(
     #expect(CGImageDestinationFinalize(destination))
     return data as Data
 }
+
+@MainActor
+func waitUntil(
+    _ condition: () throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation
+) async throws {
+    for _ in 0..<100 {
+        if try condition() { return }
+        try await Task.sleep(for: .milliseconds(50))
+    }
+    Issue.record("Timed out", sourceLocation: sourceLocation)
+}
+
+@MainActor
+func click(_ point: CGPoint, in window: NSWindow) {
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        window.sendEvent(
+            NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+    }
+}
