@@ -179,7 +179,17 @@ plan is finalized.
     `NSHostingSceneRepresentation`, which needs macOS 26.
 - The iOS app ([issue #29](https://github.com/amatos/Pastetron/issues/29)) is in the same Xcode project and needs
   iOS 27. `Shared/` holds the code that belongs to both apps.
-- App sandbox stays on for now. The distribution channel is undecided.
+- Two versions of the Mac app from v1.0.0 on ([issue #57](https://github.com/amatos/Pastetron/issues/57)). Until
+  then, no zip file with the app is published on GitHub.
+  - **Paid, on the App Store:** the Mac app with iCloud sync, and the iOS app. One purchase covers both.
+  - **Free, on GitHub:** the Mac app without iCloud sync. It updates itself with Sparkle
+    ([issue #89](https://github.com/amatos/Pastetron/issues/89)), which the App Store doesn't allow. Its settings
+    say that sync requires the App Store version.
+  - Only the signature decides whether a build has sync, so there is no license check. Anyone with an Apple
+    Developer account can build the app with sync in their own iCloud container.
+  - Both use the same bundle ID, so that history and settings carry over from the free version. They can't be
+    used side by side on one Mac.
+- App sandbox stays on in both versions. The App Store requires it.
 - The name people see is `PasteTron`. Identifiers, file names and code keep `Pastetron`, so that settings,
   history and iCloud data carry over.
   - **Exception:** the storage list under iCloud > Manage in System Settings shows `Pastetron`, from the iCloud
