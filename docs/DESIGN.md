@@ -8,7 +8,7 @@ each version changed since v0.6.1. When a decision changes, update it here.
 ## Requirements
 
 1. **Side panel or window.** The user chooses in settings whether history opens in a side panel or a
-   standalone window. Both show the same history and open from the menu bar item.
+   standalone window. Both show the same history and open from the menu bar icon or the Dock icon.
    - Side panel: slides in from a screen edge without taking focus from the current app. The edge
      is selectable, left or right, and defaults to right. The corners facing away from that edge are
      rounded. A header shows the app's name, which opens the About window when clicked. A footer shows
@@ -19,6 +19,10 @@ each version changed since v0.6.1. When a decision changes, update it here.
      behind another app, clicking brings it to the front instead.
    - Right-clicking or Control-clicking the icon opens a menu with Show History, Settings, About
      and Quit.
+   - The user chooses in settings whether the app shows its icon in the menu bar, the Dock or both. The
+     default is the menu bar. The change applies right away. Clicking the Dock icon shows the history, and
+     the app's own menus hold Settings, About and Quit. Clicking it also activates the app, so closing the
+     side panel then returns the user to the app they were in.
 2. **Ignored apps.** Users can select apps whose copies are never recorded. The list comes
    pre-populated with the built-in macOS password tools, which are on by default and removable:
    - Passwords (`com.apple.Passwords`)
@@ -53,7 +57,7 @@ each version changed since v0.6.1. When a decision changes, update it here.
 8. **Remove an item.** Users can remove a single item from history, with the Delete key or the
    item's context menu, in both the side panel and the window.
 9. **Launch at login.** An opt-in setting, off by default.
-   - When macOS starts the app at login, it starts silently in the menu bar.
+   - When macOS starts the app at login, it starts silently, without opening a window.
    - When the user opens the app, it shows the history, whether or not it was already running.
 10. **Size cap.** History has a maximum total size, configurable in the settings window. The oldest
     items are removed first.

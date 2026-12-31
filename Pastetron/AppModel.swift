@@ -27,6 +27,7 @@ final class AppModel {
             settings: settings, store: store,
             cloud: CloudKitStore.containerIdentifier.map(CloudKitStore.init))
         monitor = ClipboardMonitor(settings: settings, store: store)
+        sidePanel.onCancel = { [unowned self] in closeSidePanel() }
         sync.isHistoryOpen = { [unowned self] in isHistoryOpen }
         KeyboardShortcuts.onKeyDown(for: .showHistory) { [unowned self] in toggleHistory() }
 
@@ -102,7 +103,7 @@ final class AppModel {
     /// Plain `activate()` can be refused when a window is opened from the menu bar, which would leave
     /// the window behind the current app's windows and without keyboard input. SwiftUI also creates the
     /// window only after this turn of the run loop.
-    private func bringForward(_ isTarget: @escaping (NSWindow) -> Bool) {
+    func bringForward(_ isTarget: @escaping (NSWindow) -> Bool) {
         NSApp.activate(ignoringOtherApps: true)
         Task {
             guard let window = NSApp.windows.first(where: isTarget) else { return }
@@ -113,7 +114,17 @@ final class AppModel {
 
     func closeHistoryWindow() {
         windowActions?.dismissWindow(id: WindowID.history)
-        // Hiding the app gives focus back to the app the user was in, unless another window is open.
+        giveFocusBack()
+    }
+
+    /// Clicking the Dock icon activates the app, which the side panel alone doesn't.
+    private func closeSidePanel() {
+        sidePanel.close()
+        if NSApp.isActive { giveFocusBack() }
+    }
+
+    /// Hiding the app gives focus back to the app the user was in, unless another window is open.
+    private func giveFocusBack() {
         let isOtherWindowOpen = NSApp.windows.contains {
             $0.isVisible && $0.styleMask.contains(.titled) && $0.identifier?.rawValue != WindowID.history
         }
@@ -137,10 +148,9 @@ final class AppModel {
     /// pressed, and shows it otherwise. The press may already have taken focus from `windowLosingFocus`.
     func toggleHistory(windowLosingFocus: NSWindow? = nil) {
         let frontWindow = windowLosingFocus ?? NSApp.keyWindow
-        if sidePanel.panel.isVisible {
-            sidePanel.close()
-        } else if windowLosingFocus === sidePanel.panel {
-            // Losing focus has already closed the panel.
+        // Losing focus has already closed the panel, but the app can still be in front.
+        if sidePanel.panel.isVisible || windowLosingFocus === sidePanel.panel {
+            closeSidePanel()
         } else if let frontWindow, frontWindow.isVisible, isHistory(frontWindow) {
             closeHistoryWindow()
         } else {
@@ -155,7 +165,7 @@ final class AppModel {
         case .sidePanel:
             windowActions?.dismissWindow(id: WindowID.history)
             sidePanel.show(
-                historyView(onChoose: sidePanel.close),
+                historyView(onChoose: closeSidePanel),
                 edge: settings.panelEdge,
                 onShowAbout: showAbout,
                 onShowSettings: showSettings

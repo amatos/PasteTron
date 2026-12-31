@@ -1,5 +1,26 @@
 # Release notes
 
+## PasteTron 0.7.1
+
+There was no public 0.7.0, so this lists everything since 0.6.5.
+
+### Added
+
+- **Choose where PasteTron shows its icon**: in the menu bar, the Dock or both. The menu bar stays the default.
+- **Colors.** Copied color codes, such as hex or `rgb(…)`, show a swatch and can be found by searching for "color".
+- **Synced items show where they came from**, also on a Mac without the source app. This doesn't change items that synced before.
+
+### Improved
+
+- **PasteTron tells you when history can't be read or saved**, and tries again every minute. If the history can't be opened at launch, you can start over and keep the old file.
+- **History is left out of Time Machine backups.** Backups made before this version still contain it.
+- **Items removed without a connection stay removed** if you turn sync off and on again on the same Mac.
+- **Keys pressed while history opens** are no longer lost.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.6.5
 
 ### Changed

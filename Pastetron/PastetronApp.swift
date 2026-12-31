@@ -24,9 +24,11 @@ struct PastetronApp: App {
         .defaultSize(width: 420, height: 560)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
+        // The Window menu would open this window even if the user chose the side panel.
+        .commandsRemoved()
 
         Window("Welcome to PasteTron", id: WindowID.welcome) {
-            WelcomeView(monitor: model.monitor, onFinish: model.showHistory)
+            WelcomeView(monitor: model.monitor, settings: model.settings, onFinish: model.showHistory)
         }
         .windowResizability(.contentSize)
         .defaultLaunchBehavior(.suppressed)
@@ -42,6 +44,8 @@ struct PastetronApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About PasteTron", action: model.showAbout)
             }
+            // There is no help book, so the default item would only show an error.
+            CommandGroup(replacing: .help) {}
         }
 
         Settings {
@@ -52,6 +56,7 @@ struct PastetronApp: App {
                 .init(openWindow: openWindow, dismissWindow: dismissWindow, openSettings: openSettings)
             )
         }
+        .onChange(of: model.settings.placement, appDelegate.applyPlacement)
     }
 }
 
@@ -62,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows history when the user opens the app, but not when macOS starts it at login.
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBarItem = MenuBarItem(model: model)
+        applyPlacement()
         if !model.settings.hasCompletedOnboarding {
             model.showWelcome()
         } else if !Self.isLoginLaunch(NSAppleEventManager.shared().currentAppleEvent) {
@@ -69,7 +75,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Pastetron keeps recording from the menu bar when its windows are closed.
+    func applyPlacement() {
+        let placement = model.settings.placement
+        menuBarItem?.statusItem.isVisible = placement.showsMenuBarIcon
+        guard NSApp.activationPolicy() != placement.activationPolicy else { return }
+        let window = NSApp.keyWindow
+        NSApp.setActivationPolicy(placement.activationPolicy)
+        guard let window else { return }
+        // Losing the Dock icon deactivates the app, which would leave Settings behind other windows.
+        Task {
+            // shortcut: macOS doesn't say when it is done, and undoes an earlier activation. Raise this if focus is lost.
+            try? await Task.sleep(for: .milliseconds(200))
+            model.bringForward { $0 === window }
+        }
+    }
+
+    /// Pastetron keeps recording when its windows are closed.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// macOS marks the "open application" event it sends to login items.
@@ -84,7 +105,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { await model.sync.refresh() }
     }
 
-    /// Opening the app again shows history, in case the menu bar icon is hidden or hard to find.
+    /// Opening the app again or clicking its Dock icon shows history, in case the menu bar icon is hidden
+    /// or hard to find.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         model.showHistory()
         return false

@@ -1,8 +1,16 @@
-import Foundation
+import AppKit
 import Observation
 
 enum InterfaceMode: String {
     case sidePanel, window
+}
+
+/// Where the app's icon is shown.
+enum AppPlacement: String {
+    case menuBar, dock, menuBarAndDock
+
+    var showsMenuBarIcon: Bool { self != .dock }
+    var activationPolicy: NSApplication.ActivationPolicy { self == .menuBar ? .accessory : .regular }
 }
 
 enum PanelEdge: String {
@@ -27,6 +35,9 @@ final class AppSettings {
 
     var hasCompletedOnboarding: Bool {
         didSet { defaults.set(hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding) }
+    }
+    var placement: AppPlacement {
+        didSet { defaults.set(placement.rawValue, forKey: Key.placement) }
     }
     var interfaceMode: InterfaceMode {
         didSet { defaults.set(interfaceMode.rawValue, forKey: Key.interfaceMode) }
@@ -64,6 +75,7 @@ final class AppSettings {
 
     private enum Key {
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
+        static let placement = "placement"
         static let interfaceMode = "interfaceMode"
         static let panelEdge = "panelEdge"
         static let historyDays = "historyDays"
@@ -78,6 +90,7 @@ final class AppSettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         hasCompletedOnboarding = defaults.bool(forKey: Key.hasCompletedOnboarding)
+        placement = defaults.string(forKey: Key.placement).flatMap(AppPlacement.init) ?? .menuBar
         interfaceMode = defaults.string(forKey: Key.interfaceMode).flatMap(InterfaceMode.init) ?? .sidePanel
         panelEdge = defaults.string(forKey: Key.panelEdge).flatMap(PanelEdge.init) ?? .right
         let days = defaults.integer(forKey: Key.historyDays)

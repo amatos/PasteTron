@@ -6,6 +6,9 @@ import SwiftUI
 final class SidePanelController: NSObject, NSWindowDelegate {
     static let width: CGFloat = 340
 
+    /// Runs when the user presses Esc.
+    lazy var onCancel: () -> Void = { [unowned self] in close() }
+
     let panel: NSPanel = SidePanel(
         contentRect: .zero,
         styleMask: [.borderless, .nonactivatingPanel],
@@ -77,6 +80,6 @@ private final class SidePanel: NSPanel {
     override var canBecomeKey: Bool { true }
 
     override func cancelOperation(_ sender: Any?) {
-        (delegate as? SidePanelController)?.close()
+        (delegate as? SidePanelController)?.onCancel()
     }
 }
