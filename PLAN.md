@@ -109,8 +109,7 @@ plan is finalized.
     - After that, the latest change to a limit applies to all synced Macs.
     - A Mac that turns sync on uploads nothing until it knows whether iCloud already has limits and has
       fetched everything once.
-    - The interface mode, the screen edge and the ignored apps list stay separate on each Mac. Whether
-      the ignored apps list should sync is undecided
+    - The interface mode, the screen edge and the ignored apps list stay separate on each Mac
       ([issue #27](https://github.com/amatos/Pastetron/issues/27)).
     - When sync is turned off, the app asks whether to delete the copy in iCloud. A button in the
       settings window does the same at any time
