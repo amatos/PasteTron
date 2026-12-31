@@ -17,7 +17,7 @@ An open source clipboard manager for macOS. It lives in the menu bar and keeps a
 
 Clipboard history is sensitive, so the defaults are cautious:
 
-- History is kept locally for 24 hours unless you choose to keep it longer.
+- History is kept locally for 24 hours unless you choose to keep it longer. It is left out of Time Machine backups, so they don't keep it any longer.
 - iCloud sync is off until you turn it on. See [iCloud sync](#icloud-sync) for what it changes.
 - Items that apps mark as concealed or transient, as password managers can do, are never recorded.
 - You can choose apps to ignore. The built-in macOS password apps are ignored from the start.
