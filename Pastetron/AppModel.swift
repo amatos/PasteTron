@@ -148,10 +148,9 @@ final class AppModel {
     /// pressed, and shows it otherwise. The press may already have taken focus from `windowLosingFocus`.
     func toggleHistory(windowLosingFocus: NSWindow? = nil) {
         let frontWindow = windowLosingFocus ?? NSApp.keyWindow
-        if sidePanel.panel.isVisible {
+        // Losing focus has already closed the panel, but the app can still be in front.
+        if sidePanel.panel.isVisible || windowLosingFocus === sidePanel.panel {
             closeSidePanel()
-        } else if windowLosingFocus === sidePanel.panel {
-            // Losing focus has already closed the panel.
         } else if let frontWindow, frontWindow.isVisible, isHistory(frontWindow) {
             closeHistoryWindow()
         } else {

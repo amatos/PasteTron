@@ -54,6 +54,13 @@ extension HistoryPanelTests {
         panel.cancelOperation(nil)
         try await waitUntil { !NSApp.isActive }
 
+        // The menu bar icon takes the focus first, which closes the panel.
+        NSApp.activate(ignoringOtherApps: true)
+        try await waitUntil { NSApp.isActive }
+        model.sidePanel.close()
+        model.toggleHistory(windowLosingFocus: panel)
+        try await waitUntil { !NSApp.isActive }
+
         // The app is hidden now, which must not keep the panel off the screen.
         #expect(NSApp.isHidden)
         model.showHistory()
