@@ -13,7 +13,7 @@ An open source clipboard manager for macOS. It lives in the menu bar, the Dock o
 - Remove single items, bring the last one back with Command-Z for up to a minute, or clear the whole history in Settings
 - A side panel or a standalone window, whichever you prefer
 - An icon in the menu bar, which is the default, in the Dock, or in both
-- Optional iCloud sync, which keeps the same history on all your devices
+- Optional iCloud sync in the App Store release, which keeps the same history on all your devices
 
 ### Privacy
 
@@ -56,6 +56,8 @@ The folder is in `~/Library/Containers/cc.matos.Pastetron/Data/Library/Applicati
 macOS may ask whether Terminal can access data from other apps. Allow it, or use Finder instead.
 
 ### iCloud sync
+
+iCloud sync is part of the App Store release of PasteTron, which is not released yet. The free version on GitHub will not include it. If you build PasteTron yourself, you can [enable sync in your own build](#enable-icloud-sync-in-your-build), which needs a paid Apple Developer Program membership.
 
 Turn sync on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
 
@@ -103,7 +105,7 @@ No Apple Developer account needed:
 make build-local
 ```
 
-iCloud sync does not work in a locally signed build, because it needs a developer team.
+iCloud sync does not work in a locally signed build, because it needs a developer team. To use sync, sign with your own team and [enable it](#enable-icloud-sync-in-your-build).
 
 #### Signed with your own team
 
@@ -122,6 +124,19 @@ make build
 ```
 
 Git ignores `Local.xcconfig`, and Xcode uses its values too.
+
+#### Enable iCloud sync in your build
+
+You need a paid [Apple Developer Program](https://developer.apple.com/programs/) membership, because Apple doesn't offer iCloud access to free accounts. Your build uses its own iCloud container, so it can't sync with the App Store release.
+
+1. Create `Local.xcconfig` as described above. The bundle ID and the iCloud container must be your own.
+2. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register an iCloud container with the ID from `ICLOUD_CONTAINER_IDENTIFIER`.
+3. Register an App ID with the bundle ID from `APP_BUNDLE_IDENTIFIER`. Turn on Push Notifications and iCloud with CloudKit support for it, and assign the container to it.
+4. Sign in to Xcode with your developer account. Open `Pastetron.xcodeproj`, choose the `Pastetron` scheme and My Mac, then build once. Xcode then creates the provisioning profile. If it asks to register your Mac, allow it.
+5. Run `make build`, and open the app from `build/Build/Products/Release`.
+6. Turn on "Sync history with iCloud" in the settings of PasteTron. If they say that this copy was built without iCloud access, the app was signed without it, for example with `make build-local`.
+
+To sync several Mac computers, repeat steps 4 to 6 on each one with the same `Local.xcconfig` and the same iCloud account. These builds use the development environment of your container, so you don't have to deploy a schema.
 
 ### Release build
 

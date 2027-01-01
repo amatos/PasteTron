@@ -10,7 +10,7 @@
 
 ### Improved
 
-- **iCloud sync is out of beta.**
+- **iCloud sync is out of beta.** It is only available in the App Store release of PasteTron.
 
 ### Requirements
 
