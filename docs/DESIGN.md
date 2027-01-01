@@ -187,7 +187,9 @@ each version changed since v0.6.1. When a decision changes, update it here.
   - **Paid, on the App Store:** the Mac app with iCloud sync, and the iOS app. One purchase covers both.
   - **Free, on GitHub:** the Mac app without iCloud sync. It updates itself with Sparkle
     ([issue #89](https://github.com/amatos/Pastetron/issues/89)), which the App Store doesn't allow. Its settings
-    say that sync requires the App Store release.
+    say that sync requires the App Store release. If sync was on there, it is paused: items that the free version
+    removes because of the limits stay on the other devices, and the settings warn about what happens when sync
+    continues.
   - Only the signature decides whether a build has sync, so there is no license check. Anyone with an Apple
     Developer account can build the app with sync in their own iCloud container.
   - Both use the same bundle ID, so that history and settings carry over from the free version. They can't be

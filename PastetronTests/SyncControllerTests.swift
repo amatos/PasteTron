@@ -269,6 +269,96 @@ struct SyncControllerTests {
         #expect(try other.texts() == ["from the other Mac", "copied offline"])
     }
 
+    @Test func syncContinuesAfterUsingTheFreeVersion() async throws {
+        let mac = try FakeMac()
+        let other = try FakeMac(cloud: mac.cloud)
+        try await mac.sync.turnOn(limits: month)
+        try await other.sync.turnOn(limits: month)
+        mac.copy("keep")
+        mac.copy("remove")
+        await other.check()
+
+        try mac.restart(asFreeVersion: true)
+        #expect(!mac.sync.isAvailable)
+        #expect(mac.sync.isPaused)
+        #expect(try mac.texts() == ["remove", "keep"])
+        #expect(mac.settings.historyLimits == month)
+        try mac.remove("remove")
+        mac.copy("from the free version")
+        other.copy("from the other Mac")
+
+        try mac.restart()
+        #expect(mac.sync.isOn)
+        #expect(!mac.sync.isPaused)
+        await mac.check()
+        await other.check()
+        #expect(mac.sync.message == nil)
+        #expect(try mac.texts() == ["from the other Mac", "from the free version", "keep"])
+        #expect(try other.texts() == ["from the other Mac", "from the free version", "keep"])
+    }
+
+    @Test func theFreeVersionKeepsSyncTurnedOff() async throws {
+        let mac = try FakeMac()
+        let other = try FakeMac(cloud: mac.cloud)
+        try await mac.sync.turnOn(limits: month)
+        try await other.sync.turnOn(limits: month)
+        mac.copy("keep")
+        mac.copy("remove")
+        await other.check()
+        mac.sync.turnOff()
+
+        try mac.restart(asFreeVersion: true)
+        #expect(!mac.sync.isPaused)
+        try mac.remove("remove")
+        mac.copy("from the free version")
+        try mac.restart()
+        #expect(!mac.sync.isOn)
+        #expect(try mac.texts() == ["from the free version", "keep"])
+        await other.check()
+        #expect(try other.texts() == ["remove", "keep"])
+    }
+
+    @Test func limitsRaisedElsewhereApplyAfterTheFreeVersion() async throws {
+        let mac = try FakeMac()
+        let other = try FakeMac(cloud: mac.cloud)
+        try await mac.sync.turnOn(limits: week)
+        try await other.sync.turnOn(limits: week)
+        mac.copy("old", at: .now.addingTimeInterval(-5 * 24 * 3600))
+        mac.copy("new")
+        await other.check()
+        try mac.restart(asFreeVersion: true)
+        // Another device raises the limit, and time passes on this one.
+        try await other.sync.changeLimits(to: month)
+        mac.store.enforceLimits(now: .now.addingTimeInterval(3 * 24 * 3600))
+        #expect(try mac.texts() == ["new"])
+        try mac.restart()
+        await mac.check()
+        await other.check()
+        #expect(mac.settings.historyLimits == month)
+        #expect(try other.texts() == ["new", "old"])
+        #expect(try mac.texts() == ["new", "old"])
+    }
+
+    @Test func limitsLoweredInTheFreeVersionDoNotAffectOtherMacs() async throws {
+        let mac = try FakeMac()
+        let other = try FakeMac(cloud: mac.cloud)
+        try await mac.sync.turnOn(limits: month)
+        try await other.sync.turnOn(limits: month)
+        mac.copy("old", at: .now.addingTimeInterval(-10 * 24 * 3600))
+        mac.copy("new")
+        await other.check()
+        try mac.restart(asFreeVersion: true)
+        try await mac.sync.changeLimits(to: week)
+        mac.store.enforceLimits()
+        #expect(try mac.texts() == ["new"])
+        try mac.restart()
+        await mac.check()
+        await other.check()
+        #expect(mac.settings.historyLimits == month)
+        #expect(try other.texts() == ["new", "old"])
+        #expect(try mac.texts() == ["new", "old"])
+    }
+
     @Test func syncWithoutProgressInHistoryIsTurnedOff() throws {
         let mac = try FakeMac(cloud: FakeCloud(state: CloudState(historyID: UUID(), limits: month)))
         mac.copy("text")

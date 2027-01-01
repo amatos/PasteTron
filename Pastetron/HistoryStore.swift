@@ -115,7 +115,8 @@ final class HistoryStore {
     }
 
     /// Removes everything outside the limits the user chose. While history syncs, this happens once
-    /// iCloud has confirmed the limits, and not at all without a connection.
+    /// iCloud has confirmed the limits, and not at all without a connection. While sync is paused, it only
+    /// affects this Mac.
     func enforceLimits(now: Date = .now) {
         if saveError != nil { save() }
         if readError != nil {
@@ -126,7 +127,11 @@ final class HistoryStore {
         guard let outside = try? items(outside: settings.historyLimits, now: now) else { return }
         guard !outside.isEmpty else { return }
         guard let confirmLimits else {
-            delete(outside)
+            // The free version can't confirm the limits while sync is paused, so other Macs must keep these items.
+            outside.forEach(context.delete)
+            // Once sync continues, this fetches everything again, also what the shared limits still allow.
+            (try? read(FetchDescriptor<SyncProgress>()))?.first?.engineState = nil
+            save()
             return
         }
         guard !isConfirmingLimits else { return }

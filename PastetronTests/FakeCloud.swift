@@ -256,11 +256,12 @@ final class FakeMac {
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
     }
 
-    /// Quits and opens Pastetron again.
-    func restart() throws {
+    /// Quits and opens Pastetron again. The free version has no iCloud access.
+    func restart(asFreeVersion isFree: Bool = false) throws {
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
         store = HistoryStore(container: try HistoryDatabase.open(folder: folder), settings: settings)
-        sync = SyncController(settings: settings, store: store, cloud: cloud, deletionRetryInterval: .milliseconds(10))
+        sync = SyncController(
+            settings: settings, store: store, cloud: isFree ? nil : cloud, deletionRetryInterval: .milliseconds(10))
     }
 
     /// Lets five minutes pass.

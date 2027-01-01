@@ -14,6 +14,9 @@ final class SyncController {
 
     var isAvailable: Bool { cloud != nil }
     var isOn: Bool { isAvailable && settings.isSyncOn }
+    /// Sync was on in the App Store release, which shares its history and settings with the free version.
+    /// It continues when that release is opened again.
+    var isPaused: Bool { !isAvailable && settings.isSyncOn }
     /// Items that were removed on this Mac are still in iCloud, and stay there while sync is off.
     var hasUnsentRemovals: Bool { history?.hasUnsentRemovals ?? false }
 
