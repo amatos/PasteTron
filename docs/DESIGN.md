@@ -144,7 +144,7 @@ each version changed since v0.6.1. When a decision changes, update it here.
     - Images sync with their dimensions and a preview: HEIC, up to 480 pixels on the longer side and up to
       100,000 bytes. They are made just before the upload, so that no image is uploaded without them. Items
       synced before v0.7.0 don't have these details and are not uploaded again.
-    - Sync is labeled as beta until it has been tested on two physical Macs.
+    - Sync between Macs is tested by hand with one physical Mac and one virtual Mac.
 16. **Item layout and number shortcuts.** Each history item shows where it came from, and the most
     recent items are quick to reach from the keyboard. Details are in
     [issue #3](https://github.com/amatos/Pastetron/issues/3).
