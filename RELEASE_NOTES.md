@@ -1,5 +1,15 @@
 # Release notes
 
+## PasteTron 0.8.1
+
+### Improved
+
+- **Clearer message about iCloud sync in the free version.** Its settings now say that iCloud sync requires the App Store release of PasteTron.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.8.0
 
 ### Added
