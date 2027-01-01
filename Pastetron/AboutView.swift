@@ -2,9 +2,12 @@ import SwiftUI
 
 /// Credits, the licenses of third-party libraries, and the trademark notice.
 struct AboutView: View {
-    /// Every library the app uses must be listed in this file, with its license.
-    static let thirdPartyLicenses = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt")
-        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    /// Every library the app uses must be listed in one of these files, with its license. Only the free version
+    /// has the one for Sparkle.
+    static let thirdPartyLicenses = ["ThirdPartyLicenses", "SparkleLicense"]
+        .compactMap { Bundle.main.url(forResource: $0, withExtension: "txt") }
+        .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+        .joined(separator: "\n\n")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -22,10 +25,10 @@ struct AboutView: View {
                     Text(AppInfo.copyright).foregroundStyle(.secondary)
                 }
             }
-            if let licenses = Self.thirdPartyLicenses {
+            if !Self.thirdPartyLicenses.isEmpty {
                 section("Third-Party Software") {
                     ScrollView {
-                        Text(licenses)
+                        Text(Self.thirdPartyLicenses)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(8)

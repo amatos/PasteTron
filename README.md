@@ -153,9 +153,16 @@ Only for the maintainer. These builds use the production iCloud environment, exc
 3. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release with sync can't sync without it.
 4. Run the command. If Xcode says that a certificate or provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
 
-To only build, use `make package-free`, which doesn't notarize, or `make archive-paid`, which doesn't upload.
+To only build, use `make package-free`, which doesn't notarize, or `make archive-paid`, which doesn't upload. `make archive-paid` stops if the Mac app contains anything from Sparkle, which the App Store doesn't allow.
 
 To give both versions the same build number, build them together with `make release-free release-paid`. If the free version fails, nothing is uploaded to App Store Connect.
+
+#### Update feed
+
+The free version updates itself with [Sparkle](https://sparkle-project.org). The feed is at <https://pastetron.matos.cc/appcast.xml>, on GitHub Pages. When a release is published, the `Pages` workflow copies the `appcast.xml` of the latest release there. Until the first one, it serves the empty feed in `site/`.
+
+1. Create the key that signs the updates, once: `build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys`. It stores the private key in the keychain and prints the public one. Back up the private key, and never put it in the repository.
+2. `make draft-release` creates the feed and attaches it to the release. To only create it, run `make appcast` after `make release-free`. It writes `build/free/updates/appcast.xml`, with the notes for the version from `RELEASE_NOTES.md`.
 
 #### Draft release on GitHub
 
@@ -164,7 +171,7 @@ Until v1.0.0, releases on GitHub stay drafts, which only people with write acces
 1. Add a section for the version to `RELEASE_NOTES.md` before the build. It becomes the text of the release.
 2. Run `make release-free`.
 3. Tag the commit that the app was built from with its version and its build number, such as `v0.8.1` and `build-20270101.70304`, and push both tags.
-4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` to a new draft release, and stops if the app isn't notarized, the tags are missing or don't match, or the version already has a release.
+4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` and the update feed to a new draft release, and stops if the app isn't notarized, the tags are missing or don't match, or the version already has a release.
 
 GitHub adds the source code of the tag by itself.
 
@@ -175,6 +182,7 @@ The Makefile sets the build number to the date and time in UTC, such as `2026123
 ### Other commands
 
 - `make test` runs the tests of the Mac app, signed locally. Some tests open windows and need the focus, so don't use the Mac until they finish.
+- `make build-free-local` builds the free version of the Mac app with Sparkle, signed locally and without the hardened runtime. The app is in `build/free-local/Pastetron.xcarchive/Products/Applications`. It uses the same history and settings as an installed PasteTron.
 - `make build-ios` and `make test-ios` build and test the iOS app in the simulator. These builds are signed locally, so they can't use iCloud. For that, run the `PastetroniOS` scheme from Xcode on a device. The tests use an iPhone 17 with iOS 27.0. To use another one, add for example `IOS_SIMULATOR='platform=iOS Simulator,name=iPhone Air'`.
 - `make clean` deletes the `build` folder.
 
@@ -192,12 +200,14 @@ pre-commit install
 ## Project layout
 
 - `Pastetron/`: the Mac app (SwiftUI, Swift 6)
+- `PastetronFree/`: updates with Sparkle, only in the free version of the Mac app
 - `PastetroniOS/`: the iOS app
 - `Shared/`: code that belongs to both apps
+- `site/`: the files on <https://pastetron.matos.cc>
 - `PRIVACY_POLICY/`: the privacy policy, which both apps include, with one file per language
 - `PastetronTests/` and `PastetroniOSTests/`: unit tests (Swift Testing). The Mac tests also cover `Shared/`.
 
-All folders are synchronized with the Xcode project, so files added on disk join the matching target automatically.
+All folders except `site/` are synchronized with the Xcode project, so files added on disk join the matching target automatically.
 
 ## Continuous integration
 
@@ -205,9 +215,9 @@ Each pull request builds and tests only the apps that it affects, and the two ap
 
 | Changed files | Mac app | iOS app |
 | --- | --- | --- |
-| `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `ExportOptions.plist` | Yes | No |
+| `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `PastetronFree/`, `PastetronFree.entitlements`, `PastetronFree-Info.plist`, `ExportOptions.plist` | Yes | No |
 | `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
-| Markdown files in the top folder, `docs/`, `LICENSE` | No | No |
+| Markdown files in the top folder, `docs/`, `site/`, `LICENSE` | No | No |
 | Anything else, such as `Shared/`, `PRIVACY_POLICY/` or the Xcode project | Yes | Yes |
 
 The `Lint` job always runs the [commit checks](#commit-checks), except for the search for secrets, which GitHub does itself.
@@ -228,7 +238,7 @@ AI agents are used for some of the research and code review. Code review uses [p
 
 PasteTron is available under the [MIT License](LICENSE).
 
-PasteTron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt).
+PasteTron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt). The free version also uses [Sparkle](https://sparkle-project.org) to update itself, and includes its [license](PastetronFree/SparkleLicense.txt).
 
 The PasteTron license does not cover the PasteTron name or icon. If you distribute a modified version, give it your own name and icon.
 

@@ -43,6 +43,9 @@ struct PastetronApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About PasteTron", action: model.showAbout)
+                #if SPARKLE
+                    CheckForUpdatesButton()
+                #endif
                 Button("Privacy Policy", action: model.showPrivacyPolicy)
             }
             // There is no help book, so the default item would only show an error.
@@ -79,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBarItem = MenuBarItem(model: model)
         applyPlacement()
+        #if SPARKLE
+            Updates.controller.startUpdater()
+        #endif
         if !model.settings.hasCompletedOnboarding {
             model.showWelcome()
         } else if !Self.isLoginLaunch(NSAppleEventManager.shared().currentAppleEvent) {

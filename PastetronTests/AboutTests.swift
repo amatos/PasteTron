@@ -23,6 +23,7 @@ extension HistoryPanelTests {
             let appMenu = try #require(NSApp.mainMenu?.items.first?.submenu)
             let menuBarItem = NSApp.windows.lazy.compactMap { $0.contentView.flatMap(menuBarItem) }.first
             for menu in [appMenu, try #require(menuBarItem).makeMenu()] {
+                #expect(!menu.items.contains { $0.title.contains("Updates") })
                 try await expectWindow(WindowID.privacyPolicy, from: menu, item: "Privacy Policy")
             }
         }
@@ -59,10 +60,11 @@ extension HistoryPanelTests {
             #expect(AppInfo.version() != nil)
         }
 
-        @Test func listsThirdPartyLibrariesWithTheirLicenses() throws {
-            let licenses = try #require(AboutView.thirdPartyLicenses)
+        @Test func listsThirdPartyLibrariesWithTheirLicenses() {
+            let licenses = AboutView.thirdPartyLicenses
             #expect(licenses.contains("KeyboardShortcuts"))
             #expect(licenses.contains("MIT License"))
+            #expect(!licenses.contains("Sparkle"))
         }
 
         /// The running app's own menu bar item, found through its button.

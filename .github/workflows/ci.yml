@@ -32,6 +32,7 @@ jobs:
               - '!*.md'
               - '!docs/**'
               - '!LICENSE'
+              - '!site/**'
               - '!PastetroniOS/**'
               - '!PastetroniOSTests/**'
               - '!PastetroniOS.entitlements'
@@ -40,9 +41,13 @@ jobs:
               - '!*.md'
               - '!docs/**'
               - '!LICENSE'
+              - '!site/**'
               - '!Pastetron/**'
               - '!PastetronTests/**'
               - '!Pastetron.entitlements'
+              - '!PastetronFree/**'
+              - '!PastetronFree.entitlements'
+              - '!PastetronFree-Info.plist'
               - '!ExportOptions.plist'
 
   lint:
@@ -69,6 +74,7 @@ jobs:
         with:
           persist-credentials: false
       - run: make build-local
+      - run: make build-free-local
       - run: make test
 
   ios:
