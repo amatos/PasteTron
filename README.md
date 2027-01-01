@@ -163,7 +163,7 @@ Until v1.0.0, releases on GitHub stay drafts, which only people with write acces
 1. Add a section for the version to `RELEASE_NOTES.md` before the build. It becomes the text of the release.
 2. Run `make release-free`.
 3. Tag the commit that the app was built from with its version and its build number, such as `v0.8.1` and `build-20270101.70304`, and push both tags.
-4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` to a new draft release, and stops if the app isn't notarized or the tags are missing or don't match.
+4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` to a new draft release, and stops if the app isn't notarized, the tags are missing or don't match, or the version already has a release.
 
 GitHub adds the source code of the tag by itself.
 

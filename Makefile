@@ -70,6 +70,8 @@ draft-release:
 	xcrun stapler validate $(FREE_APP)
 	test "$$(git rev-parse 'v$(FREE_VERSION)^{commit}')" = "$$(git rev-parse 'build-$(FREE_BUILD)^{commit}')"
 	grep -qxF '## PasteTron $(FREE_VERSION)' RELEASE_NOTES.md
+	# GitHub would accept a second draft for the same tag.
+	! gh release view v$(FREE_VERSION) >/dev/null 2>&1
 	awk '/^## /{on = ($$0 == "## PasteTron $(FREE_VERSION)"); next} on' RELEASE_NOTES.md | \
 		gh release create v$(FREE_VERSION) $(FREE_ZIP) --draft --verify-tag --title 'PasteTron $(FREE_VERSION)' --notes-file -
 
