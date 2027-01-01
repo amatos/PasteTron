@@ -67,10 +67,7 @@ private struct ClearHistoryButton: View {
             Text("PasteTron can't read your history, so nothing was removed.").foregroundStyle(.red)
         }
         // Stays until the next try to save works.
-        if let saveError = store.saveError {
-            Text("PasteTron can't save your history. The latest changes will be lost if you quit now. \(saveError)")
-                .foregroundStyle(.red)
-        }
+        HistoryErrorNotice(readError: nil, saveError: store.saveError)
     }
 
     private func clear() {
