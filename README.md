@@ -152,9 +152,16 @@ Only for the maintainer. These builds use the production iCloud environment, exc
 3. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release with sync can't sync without it.
 4. Run the command. If Xcode says that a certificate or provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
 
-To only build, use `make package-free`, which doesn't notarize, or `make archive-paid`, which doesn't upload.
+To only build, use `make package-free`, which doesn't notarize, or `make archive-paid`, which doesn't upload. `make archive-paid` stops if the Mac app contains anything from Sparkle, which the App Store doesn't allow.
 
 To give both versions the same build number, build them together with `make release-free release-paid`. If the free version fails, nothing is uploaded to App Store Connect.
+
+#### Update feed
+
+The free version updates itself with [Sparkle](https://sparkle-project.org). Where the feed is hosted is [not decided yet](https://github.com/amatos/PasteTron/issues/145). Until then, the app has no feed address, and doesn't show its update menu items and setting.
+
+1. Create the key that signs the updates, once: `build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys`. It stores the private key in the keychain and prints the public one. Back up the private key, and never put it in the repository.
+2. After `make release-free`, run `make appcast`. It writes `build/free/updates/appcast.xml`, with the notes for the version from `RELEASE_NOTES.md`.
 
 #### Draft release on GitHub
 
@@ -174,6 +181,7 @@ The Makefile sets the build number to the date and time in UTC, such as `2026123
 ### Other commands
 
 - `make test` runs the tests of the Mac app, signed locally. Some tests open windows and need the focus, so don't use the Mac until they finish.
+- `make build-free-local` builds the free version of the Mac app with Sparkle, signed locally and without the hardened runtime. The app is in `build/free-local/Pastetron.xcarchive/Products/Applications`. It uses the same history and settings as an installed PasteTron.
 - `make build-ios` and `make test-ios` build and test the iOS app in the simulator. These builds are signed locally, so they can't use iCloud. For that, run the `PastetroniOS` scheme from Xcode on a device. The tests use an iPhone 17 with iOS 27.0. To use another one, add for example `IOS_SIMULATOR='platform=iOS Simulator,name=iPhone Air'`.
 - `make clean` deletes the `build` folder.
 
@@ -191,6 +199,7 @@ pre-commit install
 ## Project layout
 
 - `Pastetron/`: the Mac app (SwiftUI, Swift 6)
+- `PastetronFree/`: updates with Sparkle, only in the free version of the Mac app
 - `PastetroniOS/`: the iOS app
 - `Shared/`: code that belongs to both apps
 - `PRIVACY_POLICY/`: the privacy policy, which both apps include, with one file per language
@@ -204,7 +213,7 @@ Each pull request builds and tests only the apps that it affects, and the two ap
 
 | Changed files | Mac app | iOS app |
 | --- | --- | --- |
-| `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `ExportOptions.plist` | Yes | No |
+| `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `PastetronFree/`, `PastetronFree.entitlements`, `PastetronFree-Info.plist`, `ExportOptions.plist` | Yes | No |
 | `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
 | Markdown files in the top folder, `docs/`, `LICENSE` | No | No |
 | Anything else, such as `Shared/`, `PRIVACY_POLICY/` or the Xcode project | Yes | Yes |
@@ -227,7 +236,7 @@ AI agents are used for some of the research and code review. Code review uses [p
 
 PasteTron is available under the [MIT License](LICENSE).
 
-PasteTron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt).
+PasteTron uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, also under the MIT License. The app includes its [license](Pastetron/ThirdPartyLicenses.txt). The free version also uses [Sparkle](https://sparkle-project.org) to update itself, and includes its [license](PastetronFree/SparkleLicense.txt).
 
 The PasteTron license does not cover the PasteTron name or icon. If you distribute a modified version, give it your own name and icon.
 

@@ -188,6 +188,11 @@ each version changed since v0.6.1. When a decision changes, update it here.
   - **Free, on GitHub:** the Mac app without iCloud sync. It updates itself with Sparkle
     ([issue #89](https://github.com/amatos/Pastetron/issues/89)), which the App Store doesn't allow. Its settings
     say that sync requires the App Store release.
+    It is a separate Xcode target, `PastetronFree`, because a target can't link a package in only some builds.
+    `make archive-paid` checks that the App Store version contains nothing from Sparkle.
+  - Sparkle downloads updates in its own service, so the free version has no network access of its own and previews
+    can't load remote content. It asks on the second launch whether to check automatically, sends no system
+    profile, and never installs without asking.
   - Only the signature decides whether a build has sync, so there is no license check. Anyone with an Apple
     Developer account can build the app with sync in their own iCloud container.
   - Both use the same bundle ID, so that history and settings carry over from the free version. They can't be
@@ -211,7 +216,8 @@ each version changed since v0.6.1. When a decision changes, update it here.
 - The history on iOS uses `FileProtectionType.complete`. Its files are unreadable while the device is locked, so
   there is no sync in the background.
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) for the global shortcut. Its
-  license ships with the app in `ThirdPartyLicenses.txt`.
+  license ships with the app in `ThirdPartyLicenses.txt`. The license of Sparkle is in `PastetronFree/`, so that only
+  the free version contains it.
 - SwiftData stores history on each Mac. `CKSyncEngine` syncs it through the container
   `iCloud.cc.matos.Pastetron` ([issue #37](https://github.com/amatos/Pastetron/issues/37)).
   - The folder with the history file is excluded from backups, so they don't keep items past the age limit

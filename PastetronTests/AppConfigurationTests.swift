@@ -15,4 +15,10 @@ struct AppConfigurationTests {
     @Test func targetsMacOS26() {
         #expect(Bundle.main.object(forInfoDictionaryKey: "LSMinimumSystemVersion") as? String == "26.0")
     }
+
+    /// The App Store doesn't allow apps that update themselves, so only the free version has Sparkle.
+    @Test func containsNothingFromSparkle() {
+        #expect(Bundle.main.infoDictionary?.keys.contains { $0.hasPrefix("SU") } == false)
+        #expect(NSClassFromString("SPUUpdater") == nil)
+    }
 }

@@ -40,6 +40,9 @@ final class MenuBarItem: NSObject {
         menu.addItem(item("Show History", #selector(showHistory)))
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
         menu.addItem(item("About PasteTron", #selector(showAbout)))
+        #if SPARKLE
+            Updates.menuItems.forEach(menu.addItem)
+        #endif
         menu.addItem(item("Privacy Policy", #selector(showPrivacyPolicy)))
         menu.addItem(.separator())
         menu.addItem(item("Quit PasteTron", #selector(quit), key: "q"))

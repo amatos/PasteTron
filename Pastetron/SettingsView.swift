@@ -32,6 +32,9 @@ struct SettingsView: View {
                 }
                 KeyboardShortcuts.Recorder("Show or hide history", name: .showHistory)
                 LaunchAtLoginToggle()
+                #if SPARKLE
+                    AutomaticUpdateChecksToggle()
+                #endif
                 Toggle("Record copies from other devices", isOn: $settings.recordsOtherDevices)
                     .help("Universal Clipboard brings copies from your iPhone, iPad and other Mac computers.")
             }
