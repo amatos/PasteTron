@@ -13,7 +13,7 @@ An open source clipboard manager for macOS. It lives in the menu bar, the Dock o
 - Remove single items, bring the last one back with Command-Z for up to a minute, or clear the whole history in Settings
 - A side panel or a standalone window, whichever you prefer
 - An icon in the menu bar, which is the default, in the Dock, or in both
-- Optional iCloud sync (beta), which keeps the same history on all your devices
+- Optional iCloud sync, which keeps the same history on all your devices
 
 ### Privacy
 
@@ -57,7 +57,7 @@ macOS may ask whether Terminal can access data from other apps. Allow it, or use
 
 ### iCloud sync
 
-Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
+Turn sync on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
 
 - **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item or clearing the history on a Mac removes the items from all your synced devices.
 - **Items show where they came from.** The name and color of the source app sync too, so a Mac without that app can still show and find them. Images sync with a small preview and their dimensions. Items synced by versions before 0.7.0 don't have these details.

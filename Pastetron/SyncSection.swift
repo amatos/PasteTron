@@ -31,7 +31,7 @@ struct SyncSection: View {
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text("iCloud (Beta)")
+            Text("iCloud")
         } footer: {
             Text(
                 "Keeps the same history on all your devices. Removing an item also removes it from your other devices."
@@ -130,7 +130,7 @@ private struct SyncOfferView: View {
             Form {
                 Section("Sync history with iCloud?") {
                     Text(
-                        "Everything in your history is stored in your iCloud account and appears on all your devices that sync. It counts toward your iCloud storage. This feature is in beta."
+                        "Everything in your history is stored in your iCloud account and appears on all your devices that sync. It counts toward your iCloud storage."
                     )
                 }
                 Section {
