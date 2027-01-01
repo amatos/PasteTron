@@ -40,6 +40,25 @@ struct HistorySearchTests {
         #expect(matches.map(\.id) == expected.map { items[$0].id })
     }
 
+    @Test(arguments: ItemType.allCases)
+    func findsEveryType(type: ItemType) {
+        let items = ItemType.allCases.map { Self.item(of: $0) }
+        #expect(items.map(\.itemType) == ItemType.allCases)
+        let matches = HistorySearch(type.name).matches(in: items)
+        #expect(matches.map(\.itemType) == [type])
+    }
+
+    /// The switch makes a new type fail to compile until it has an example here.
+    private static func item(of type: ItemType) -> ClipboardItem {
+        switch type {
+        case .image: item(CapturedContent(image: CapturedImage(data: Data(), type: "public.png")))
+        case .link: item(CapturedContent(text: "a", urlString: "https://example.com"))
+        case .color: item(CapturedContent(text: "#F80"))
+        case .richText: item(CapturedContent(text: "b", rtf: Data("rtf".utf8)))
+        case .text: item(CapturedContent(text: "c"))
+        }
+    }
+
     private static func item(_ content: CapturedContent, from sourceApp: String? = nil, name: String? = nil)
         -> ClipboardItem
     {

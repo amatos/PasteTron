@@ -56,12 +56,17 @@ final class AppModel {
         do {
             return try HistoryDatabase.open()
         } catch {
+            let logger = Logger(subsystem: "Pastetron", category: "history")
+            logger.error("Could not open history: \(error)")
             let alert = NSAlert()
             alert.alertStyle = .critical
             alert.messageText = String(localized: "PasteTron can't open its history")
             let advice = String(
                 localized: "You can start over with an empty history. The current one is kept in “Damaged History”.")
-            alert.informativeText = "\(error.localizedDescription)\n\n\(advice)"
+            let problem =
+                HistoryDatabase.reason(for: error)
+                ?? String(localized: "The history file may be damaged, or PasteTron may not be able to read it.")
+            alert.informativeText = "\(problem)\n\n\(advice)"
             alert.addButton(withTitle: String(localized: "Start with Empty History"))
             alert.addButton(withTitle: String(localized: "Quit"))
             NSApplication.shared.activate()
@@ -69,7 +74,7 @@ final class AppModel {
             do {
                 try HistoryDatabase.moveAside()
             } catch {
-                Logger(subsystem: "Pastetron", category: "history").error("Could not move history aside: \(error)")
+                logger.error("Could not move history aside: \(error)")
             }
             return openHistory()
         }

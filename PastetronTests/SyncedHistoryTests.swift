@@ -34,6 +34,11 @@ struct SyncedHistoryTests {
 
     private func setOffline(_ isOffline: Bool) { cloud.isOffline = isOffline }
 
+    /// Changes each time a record is uploaded.
+    private var recordVersions: [String: Int] {
+        Dictionary(uniqueKeysWithValues: cloud.zones.values.flatMap { $0.records.map { ($0.key, $0.value.version) } })
+    }
+
     /// Both Macs show `texts`, nothing is waiting, and iCloud holds the same content.
     private func expectBoth(_ texts: [String], sourceLocation: SourceLocation = #_sourceLocation) throws {
         for mac in [one, two] {
@@ -133,6 +138,53 @@ struct SyncedHistoryTests {
         #expect(cloud.records.map { $0.allKeys() } == [["deletedAt"]])
     }
 
+    @Test func copiesRemovalsAndLimitsSyncInBothDirections() async throws {
+        try await turnOn()
+        one.copy("from one", at: start)
+        two.copy("from two", at: start + 1)
+        await syncBoth()
+        try expectBoth(["from two", "from one"])
+        try one.remove("from two")
+        await syncBoth()
+        try expectBoth(["from one"])
+        try two.remove("from one")
+        await syncBoth()
+        try expectBoth([])
+
+        let week = HistoryLimits(days: 7, size: 250_000_000)
+        let month = HistoryLimits(days: 30, size: 250_000_000)
+        two.copy("ten days", at: .now.addingTimeInterval(-10 * 24 * 3600))
+        await syncBoth()
+        try await one.sync.changeLimits(to: week)
+        await two.check()
+        #expect(two.settings.historyLimits == week)
+        // The other Mac also removes what the shorter limit leaves out.
+        try await waitUntil { try two.texts().isEmpty }
+        await syncBoth()
+        try expectBoth([])
+
+        try await two.sync.changeLimits(to: month)
+        await one.check()
+        #expect(one.settings.historyLimits == month)
+    }
+
+    /// An open search runs again after each of these, so sync's own saves must not count.
+    @Test func onlyVisibleChangesCountForTheSearch() async throws {
+        try await turnOn()
+        let before = one.store.changeCount
+        one.copy("a", at: start)
+        #expect(cloud.records.count == 1)
+        #expect(one.store.changeCount == before + 1)
+        await syncBoth()
+
+        // The only item stays where it is, but gets another source.
+        let synced = one.store.changeCount
+        two.store.add(CapturedContent(text: "a"), from: "com.apple.finder", at: start + 1)
+        await one.check()
+        #expect(try one.items().map(\.sourceApp) == ["com.apple.finder"])
+        #expect(one.store.changeCount > synced)
+    }
+
     @Test func copyingAgainMovesAnItemUpEverywhere() async throws {
         try await turnOn()
         one.copy("a", at: start)
@@ -208,6 +260,80 @@ struct SyncedHistoryTests {
         await syncBoth()
         try expectBoth(["same"])
         #expect(try one.items().first?.copiedAt == start + 1)
+    }
+
+    @Test func differentChangesMadeOfflineOnBothMacsAreAllMerged() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        one.copy("b", at: start + 1)
+        one.copy("c", at: start + 2)
+        await syncBoth()
+        setOffline(true)
+        one.copy("from one", at: start + 3)
+        two.copy("from two", at: start + 4)
+        try one.remove("a")
+        try one.remove("c")
+        try two.remove("b")
+        try two.remove("c")
+        setOffline(false)
+        await syncBoth()
+        try expectBoth(["from two", "from one"])
+    }
+
+    @Test func aMacWithUnsentChangesKeepsThemWhenAnotherDeletesHistoryFromICloud() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        one.copy("b", at: start + 1)
+        await syncBoth()
+        setOffline(true)
+        two.copy("offline", at: start + 2)
+        try two.remove("a")
+        setOffline(false)
+        try await one.sync.deleteFromCloud()
+        await two.check()
+        #expect(!two.sync.isOn)
+        #expect(two.sync.message?.text.contains("kept its history") == true)
+        #expect(try two.texts() == ["offline", "b"])
+        #expect(try one.texts() == ["b", "a"])
+        #expect(cloud.zones.isEmpty)
+    }
+
+    @Test func afterARestartSyncContinuesWhereItWas() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        two.copy("b", at: start + 1)
+        await syncBoth()
+        let ids = try one.items().map(\.syncID)
+        let versions = recordVersions
+        try one.restart()
+        try two.restart()
+        #expect(one.sync.isOn && two.sync.isOn)
+        await syncBoth()
+        // Nothing is merged or uploaded again.
+        #expect(try one.items().map(\.syncID) == ids)
+        #expect(recordVersions == versions)
+
+        try two.remove("a")
+        one.copy("c", at: start + 2)
+        await syncBoth()
+        try expectBoth(["c", "b"])
+    }
+
+    @Test func aMacThatSleptUntilARemovalWasCleanedUpStillLosesTheItem() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        one.copy("b", at: start + 1)
+        await syncBoth()
+        // The other Mac sleeps from here on. This one first receives its own removal, which would otherwise
+        // renew the date.
+        try one.remove("a")
+        await one.check()
+        let deletion = try #require(try one.store.context.fetch(FetchDescriptor<ItemDeletion>()).first)
+        deletion.date = .now.addingTimeInterval(-31 * 24 * 3600)
+        await one.check()
+        #expect(cloud.records.count == 1)
+        await two.check()
+        try expectBoth(["b"])
     }
 
     @Test func changesMadeBeforeQuittingAreSentLater() async throws {
@@ -303,7 +429,8 @@ struct SyncedHistoryTests {
         #expect(!one.sync.hasUnsentRemovals)
     }
 
-    @Test func anItemCopiedAgainSurvivesARemovalSentAfterSyncWasOff() async throws {
+    @Test(arguments: [false, true])
+    func anItemCopiedAgainSurvivesARemovalSentAfterSyncWasOff(isSameMac: Bool) async throws {
         try await turnOn()
         one.copy("a", at: start)
         await syncBoth()
@@ -311,10 +438,30 @@ struct SyncedHistoryTests {
         try one.remove("a")
         one.sync.turnOff()
         setOffline(false)
-        two.copy("a", at: .now.addingTimeInterval(60))
+        (isSameMac ? one : two).copy("a", at: .now.addingTimeInterval(60))
         try await one.sync.turnOn(limits: one.settings.historyLimits)
         await syncBoth()
         try expectBoth(["a"])
+    }
+
+    /// Decides which text the dialog for turning sync off shows.
+    @Test func removalsCountAsUnsentOnlyUntilTheyAreSent() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        one.copy("b", at: start + 1)
+        await syncBoth()
+        try one.remove("b")
+        #expect(!one.sync.hasUnsentRemovals)
+        setOffline(true)
+        try one.remove("a")
+        #expect(one.sync.hasUnsentRemovals)
+        try one.restart()
+        #expect(one.sync.hasUnsentRemovals)
+        setOffline(false)
+        await one.check()
+        #expect(!one.sync.hasUnsentRemovals)
+        await two.check()
+        try expectBoth([])
     }
 
     @Test func removalsFromAnotherHistoryAreNotSent() async throws {

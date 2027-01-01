@@ -27,6 +27,19 @@ enum HistoryDatabase {
         }
     }
 
+    /// The system's reason why history can't be used, if it tells the user more than that. For most problems,
+    /// such as a damaged file, the system only says that the file "couldn't be opened", even while saving.
+    static func reason(for error: any Error) -> String? {
+        let error = error as NSError
+        let helpful: [CocoaError.Code] = [
+            .fileReadNoPermission, .fileWriteNoPermission, .fileWriteOutOfSpace, .fileWriteVolumeReadOnly,
+        ]
+        guard error.domain == NSCocoaErrorDomain, helpful.contains(CocoaError.Code(rawValue: error.code)) else {
+            return nil
+        }
+        return error.localizedDescription
+    }
+
     static func open(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
             for: ClipboardItem.self, ItemDeletion.self, SyncProgress.self, configurations: configuration)

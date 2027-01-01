@@ -7,8 +7,7 @@ import Testing
 @MainActor
 struct HistoryDatabaseTests {
     @Test func movesHistoryAsideWithItsLargeData() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try makeFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         // Large enough for SwiftData to keep it in a file of its own.
         let rtf = Data(repeating: 1, count: 1_000_000)
@@ -28,6 +27,72 @@ struct HistoryDatabaseTests {
         let movedFile = folder.appending(path: contents[0]).appending(path: HistoryDatabase.fileName)
         let moved = try HistoryDatabase.open(ModelConfiguration(url: movedFile, cloudKitDatabase: .none))
         #expect(try moved.mainContext.fetch(FetchDescriptor<ClipboardItem>()).first?.rtf == rtf)
+    }
+
+    /// A file that isn't a database, as in #111. “Quit” in the alert relies on opening leaving it alone.
+    @Test func aFileThatIsNotHistoryFailsToOpenAndIsLeftAlone() throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: HistoryDatabase.fileName)
+        let text = Data("not a database".utf8)
+        try text.write(to: file)
+
+        let error = #expect(throws: (any Error).self) { try HistoryDatabase.open(folder: folder) }
+
+        #expect(HistoryDatabase.reason(for: try #require(error)) == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [HistoryDatabase.fileName])
+        #expect(try Data(contentsOf: file) == text)
+    }
+
+    @Test func onlyReasonsThatHelpTheUserAreShown() {
+        let full = CocoaError(.fileWriteOutOfSpace)
+        #expect(HistoryDatabase.reason(for: full) == full.localizedDescription)
+        #expect(HistoryDatabase.reason(for: CocoaError(.fileWriteNoPermission)) != nil)
+        #expect(HistoryDatabase.reason(for: CocoaError(.fileReadUnknown)) == nil)
+        #expect(HistoryDatabase.reason(for: NSError(domain: "NSSQLiteErrorDomain", code: 26)) == nil)
+    }
+
+    /// “Start with Empty History” in the alert: the damaged parts are kept, and sync can't continue without them.
+    @Test func startingOverKeepsTheDamagedFilesAndTurnsSyncOff() throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let name = HistoryDatabase.fileName
+        let parts = [name, "\(name)-shm", "\(name)-wal", ".default_SUPPORT"]
+        for part in parts.dropLast() { try Data(part.utf8).write(to: folder.appending(path: part)) }
+        try FileManager.default.createDirectory(
+            at: folder.appending(path: ".default_SUPPORT/_EXTERNAL_DATA"), withIntermediateDirectories: true)
+        try Data().write(to: folder.appending(path: "Unrelated"))
+
+        try HistoryDatabase.moveAside(folder: folder)
+
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        let damaged = try #require(names.first { $0.hasPrefix("Damaged History ") })
+        #expect(Set(names) == [damaged, "Unrelated"])
+        let moved = folder.appending(path: damaged)
+        #expect(try Set(FileManager.default.contentsOfDirectory(atPath: moved.path)) == Set(parts))
+        #expect(try Data(contentsOf: moved.appending(path: name)) == Data(name.utf8))
+        #expect(FileManager.default.fileExists(atPath: moved.appending(path: ".default_SUPPORT/_EXTERNAL_DATA").path))
+
+        let suiteName = UUID().uuidString
+        defer { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+        let settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
+        settings.isSyncOn = true
+        settings.syncedHistoryID = UUID()
+        let store = HistoryStore(container: try HistoryDatabase.open(folder: folder), settings: settings)
+        let sync = SyncController(settings: settings, store: store, cloud: FakeCloud())
+        #expect(!sync.isOn)
+        #expect(settings.syncedHistoryID == nil)
+
+        store.add(CapturedContent(text: "new"))
+        #expect(store.saveError == nil)
+        let reopened = try HistoryDatabase.open(folder: folder)
+        #expect(try reopened.mainContext.fetch(FetchDescriptor<ClipboardItem>()).map(\.text) == ["new"])
+    }
+
+    private func makeFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
     }
 
     /// Checks the attribute that Time Machine reads. `isExcludedFromBackup` reads back false on the CI runner even

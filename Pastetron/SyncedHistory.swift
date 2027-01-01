@@ -187,6 +187,7 @@ final class SyncedHistory {
         for id in removed where id.zoneID == zoneID {
             applyIfReadable { try applyRemoval(of: id.recordName) }
         }
+        if !records.isEmpty { store.changeCount += 1 }
         store.saveQuietly()
         // While history first arrives, this would read every item after each batch. `finishFetching` merges once.
         if progress?.hasFetched == true { store.mergeDuplicates() }

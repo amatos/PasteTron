@@ -1,5 +1,26 @@
 # Release notes
 
+## PasteTron 0.7.5
+
+### Improved
+
+- **Clearer messages when history can't be opened, read or saved.** PasteTron says what is wrong in plain words, and shows the system's text only if it helps, such as for a full disk.
+- **Clearer wording when you turn iCloud sync off.** The dialog now uses the same words as its buttons.
+
+### Requirements
+
+macOS 26 or later
+
+## PasteTron 0.7.4
+
+### Improved
+
+- **Searching a long history is faster.** The arrow keys, Return and Delete no longer repeat the whole search.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.7.3
 
 ### Added

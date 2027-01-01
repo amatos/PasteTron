@@ -6,16 +6,22 @@ import os
 /// Adds and removes history entries, and keeps history within its limits.
 @Observable
 final class HistoryStore {
-    /// Why history could not be read. Stays until the same kind of data can be read again.
+    /// Why history could not be read, empty if the system gives no reason that helps the user. Stays until the
+    /// same kind of data can be read again.
     var readError: String? { readErrors.values.min() }
     private var readErrors: [ObjectIdentifier: String] = [:]
-    /// Why the latest changes are not saved. They are kept in memory, and saved as soon as that works again.
+    /// Why the latest changes are not saved, empty if the system gives no reason that helps the user. They are
+    /// kept in memory, and saved as soon as that works again.
     private(set) var saveError: String?
 
     let container: ModelContainer
     var context: ModelContext { container.mainContext }
     /// Runs after history was changed on this Mac.
     @ObservationIgnored var onChange: () -> Void = {}
+    /// Goes up when items may have changed in a way that search finds, also when they all stay in the same
+    /// order. Sync saves much more often than that. Observed, because a view that shows a kept search result
+    /// reads nothing else that changes.
+    var changeCount = 0
     /// Set while history syncs. Checks that the limits are the ones all Macs share.
     @ObservationIgnored var confirmLimits: (() async -> Bool)?
     @ObservationIgnored private var isConfirmingLimits = false
@@ -167,7 +173,7 @@ final class HistoryStore {
             return models
         } catch {
             logger.error("Could not read history: \(error)")
-            let message = error.localizedDescription
+            let message = HistoryDatabase.reason(for: error) ?? ""
             if readErrors[kind] != message { readErrors[kind] = message }
             throw error
         }
@@ -182,12 +188,13 @@ final class HistoryStore {
             if saveError != nil { saveError = nil }
         } catch {
             logger.error("Could not save history: \(error)")
-            let message = error.localizedDescription
+            let message = HistoryDatabase.reason(for: error) ?? ""
             if saveError != message { saveError = message }
         }
     }
 
     private func save() {
+        changeCount += 1
         saveQuietly()
         onChange()
     }

@@ -13,7 +13,7 @@ struct HistorySearch {
         self.installedAppName = installedAppName
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         self.query = query
-        isTypeQuery = ClipboardItem.typeNames.contains { Self.isSameName($0, query) }
+        isTypeQuery = ItemType.allCases.contains { Self.isSameName($0.name, query) }
     }
 
     /// All items match an empty search.
