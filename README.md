@@ -26,6 +26,34 @@ Clipboard history is sensitive, so the defaults are cautious:
 
 The [privacy policy](PRIVACY_POLICY/POLICY-en.md) says who your data belongs to and where it is stored. The apps include it too.
 
+### If history can't be opened
+
+If PasteTron can't open its history on the Mac, you can start over with an empty history. PasteTron then moves the old history into a folder named "Damaged History", followed by the date and time, and shows you where it is. The history limits don't apply to that folder, so it stays until you delete it. It can hold sensitive things that you copied.
+
+The folder is in `~/Library/Containers/cc.matos.Pastetron/Data/Library/Application Support`. Builds with another bundle ID use their own folder, and the message in PasteTron shows the full path. Deleting the folder can't be undone: once you empty the Trash or run the command, your old history is gone.
+
+**In Finder:**
+
+1. Choose Go > Go to Folder, paste the path above and press Return. While PasteTron's message is open, you can click "Show in Finder" instead.
+2. Move the folder whose name starts with "Damaged History" to the Trash.
+3. Empty the Trash.
+
+**In Terminal:** click "Copy Command" in PasteTron's message, paste the command in Terminal and press Return. Once the message is closed, follow these steps:
+
+1. List the folders:
+
+   ```sh
+   ls -d ~/Library/Containers/cc.matos.Pastetron/Data/Library/Application\ Support/Damaged\ History*
+   ```
+
+2. Delete one, using its full name from the list:
+
+   ```sh
+   rm -r ~/Library/Containers/cc.matos.Pastetron/Data/Library/Application\ Support/"Damaged History <date>"
+   ```
+
+macOS may ask whether Terminal can access data from other apps. Allow it, or use Finder instead.
+
 ### iCloud sync
 
 Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
