@@ -215,6 +215,9 @@ each version changed since v0.6.1. When a decision changes, update it here.
   `iCloud.cc.matos.Pastetron` ([issue #37](https://github.com/amatos/Pastetron/issues/37)).
   - The folder with the history file is excluded from backups, so they don't keep items past the age limit
     ([issue #100](https://github.com/amatos/Pastetron/issues/100)).
+  - If the Mac app can't open the history file, the user can quit or start with an empty history. The old files
+    then move to a "Damaged History" folder next to it, which no limit deletes. A second alert shows where it is
+    and how to delete it in Finder or Terminal ([issue #117](https://github.com/amatos/Pastetron/issues/117)).
   - If the Mac app can't read or save history, a notice above the list says so. It tries again every minute, and
     keeps unsaved changes in memory until then
     ([issue #110](https://github.com/amatos/Pastetron/issues/110)).
