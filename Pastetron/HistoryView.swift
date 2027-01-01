@@ -9,10 +9,11 @@ struct HistoryView: View {
 
     @Query(sort: \ClipboardItem.copiedAt, order: .reverse) private var items: [ClipboardItem]
     @State private var state = HistoryListState()
+    @State private var searchResults = SearchResults(installedAppName: { SourceApp.find($0)?.name })
 
     /// The items that match the search, or all of them if there is none.
     private var matches: [ClipboardItem] {
-        HistorySearch(state.searchText, installedAppName: { SourceApp.find($0)?.name }).matches(in: items)
+        searchResults.matches(for: state.searchText, in: items, saveCount: store.saveCount)
     }
 
     var body: some View {
@@ -21,6 +22,29 @@ struct HistoryView: View {
         HistoryList(
             monitor: monitor, store: store, onChoose: onChoose, items: matches, currentItems: { matches },
             state: state)
+    }
+}
+
+/// Searching a long history takes longer than a frame, too long to repeat for every arrow key. The result
+/// is kept until the search text, the items or anything in history changes.
+final class SearchResults {
+    private let installedAppName: (String) -> String?
+    private var latest: (searchText: String, items: [ClipboardItem], saveCount: Int, matches: [ClipboardItem])?
+
+    init(installedAppName: @escaping (String) -> String?) {
+        self.installedAppName = installedAppName
+    }
+
+    /// `saveCount` is the store's. An item can change without moving, such as when it is copied again from
+    /// another app.
+    func matches(for searchText: String, in items: [ClipboardItem], saveCount: Int) -> [ClipboardItem] {
+        // Comparing the same array is instant, and comparing items does not read their content.
+        if let latest, latest.searchText == searchText, latest.saveCount == saveCount, latest.items == items {
+            return latest.matches
+        }
+        let matches = HistorySearch(searchText, installedAppName: installedAppName).matches(in: items)
+        latest = (searchText, items, saveCount, matches)
+        return matches
     }
 }
 

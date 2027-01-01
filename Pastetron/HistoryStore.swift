@@ -16,6 +16,10 @@ final class HistoryStore {
     var context: ModelContext { container.mainContext }
     /// Runs after history was changed on this Mac.
     @ObservationIgnored var onChange: () -> Void = {}
+    /// Goes up with every save, failed or not. Every change is saved right away, so this tells that items
+    /// may have changed, also when they all stay in the same order. Observed, because a view that shows a
+    /// kept search result reads nothing else that changes.
+    private(set) var saveCount = 0
     /// Set while history syncs. Checks that the limits are the ones all Macs share.
     @ObservationIgnored var confirmLimits: (() async -> Bool)?
     @ObservationIgnored private var isConfirmingLimits = false
@@ -175,6 +179,7 @@ final class HistoryStore {
 
     /// Saves history without announcing a change on this Mac. A failure is shown to the user.
     func saveQuietly() {
+        saveCount += 1
         do {
             // SwiftData would add new items again with each retry, unless something was read since the failure.
             if saveError != nil { _ = try context.fetchCount(FetchDescriptor<SyncProgress>()) }
