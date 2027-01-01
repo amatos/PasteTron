@@ -25,12 +25,17 @@ final class HistoryStore {
     /// Set while history syncs. Checks that the limits are the ones all Macs share.
     @ObservationIgnored var confirmLimits: (() async -> Bool)?
     @ObservationIgnored private var isConfirmingLimits = false
+    /// The last item that the user removed, only in memory because it can be sensitive.
+    @ObservationIgnored private var removed: (content: CapturedContent, source: ItemSource?, copiedAt: Date)?
+    @ObservationIgnored private(set) var forgetTask: Task<Void, Never>?
+    @ObservationIgnored private let undoLifetime: Duration
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let logger = Logger(subsystem: "Pastetron", category: "history")
 
-    init(container: ModelContainer, settings: AppSettings) {
+    init(container: ModelContainer, settings: AppSettings, undoLifetime: Duration = .seconds(60)) {
         self.container = container
         self.settings = settings
+        self.undoLifetime = undoLifetime
         // All changes are saved right away, and `saveQuietly` has to handle every failure.
         container.mainContext.autosaveEnabled = false
     }
@@ -52,13 +57,49 @@ final class HistoryStore {
         enforceLimits()
     }
 
+    /// Removes an item for the user, who can undo this for a short time.
     func remove(_ item: ClipboardItem) {
+        forgetRemoved()
+        removed = (item.content, item.source, item.copiedAt)
+        forgetTask = Task { [weak self, undoLifetime] in
+            try? await Task.sleep(for: undoLifetime)
+            if !Task.isCancelled { self?.forgetRemoved() }
+        }
         delete(item, at: max(.now, item.copiedAt))
         save()
     }
 
+    /// Brings back the last item that the user removed. It gets a new sync ID, so that the deletion of the
+    /// old one, which other devices may already know, stays valid.
+    func undoRemove() {
+        guard let removed else { return }
+        forgetRemoved()
+        // If history can't be read, a duplicate is better than losing the item.
+        if let item = merge((try? duplicates(of: removed.content)) ?? []) {
+            if item.copiedAt < removed.copiedAt {
+                item.copiedAt = removed.copiedAt
+                item.source = removed.source
+                item.needsUpload = true
+            }
+        } else {
+            let item = ClipboardItem(
+                content: removed.content, sourceApp: removed.source?.app, copiedAt: removed.copiedAt)
+            item.source = removed.source
+            context.insert(item)
+        }
+        save()
+        enforceLimits()
+    }
+
+    private func forgetRemoved() {
+        removed = nil
+        forgetTask?.cancel()
+        forgetTask = nil
+    }
+
     /// Deletes everything from this Mac only.
     func removeAll() throws {
+        forgetRemoved()
         defer { save() }
         try read(FetchDescriptor<ClipboardItem>()).forEach(context.delete)
         try read(FetchDescriptor<ItemDeletion>()).forEach(context.delete)

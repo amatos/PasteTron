@@ -487,6 +487,43 @@ struct SyncedHistoryTests {
         #expect(!one.sync.hasUnsentRemovals)
     }
 
+    @Test(arguments: [true, false])
+    func anItemBroughtBackArrivesOnTheOtherMacAgain(isDeletionSentFirst: Bool) async throws {
+        try await turnOn()
+        one.store.add(CapturedContent(text: "a"), from: "com.apple.finder", at: start)
+        await syncBoth()
+        let id = try one.items().first?.syncID
+        setOffline(!isDeletionSentFirst)
+        try one.remove("a")
+        if isDeletionSentFirst {
+            await syncBoth()
+            try expectBoth([])
+        } else {
+            #expect(one.sync.hasUnsentRemovals)
+        }
+        one.store.undoRemove()
+        setOffline(false)
+        await syncBoth()
+        try expectBoth(["a"])
+        let item = try #require(try two.items().first)
+        #expect(item.syncID != id)
+        #expect(item.copiedAt == start)
+        #expect(item.sourceApp == "com.apple.finder")
+    }
+
+    @Test func anItemBroughtBackMergesWithACopyFromTheOtherMac() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        await syncBoth()
+        try one.remove("a")
+        await syncBoth()
+        two.copy("a", at: start + 60)
+        one.store.undoRemove()
+        await syncBoth()
+        try expectBoth(["a"])
+        #expect(try one.items().first?.copiedAt == start + 60)
+    }
+
     @Test func aRecordMissingInICloudIsCreatedAgain() async throws {
         let history = SyncedHistory(historyID: UUID(), store: one.store)
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

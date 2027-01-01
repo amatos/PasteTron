@@ -56,6 +56,14 @@ each version changed since v0.6.1. When a decision changes, update it here.
    to allow it in System Settings.
 8. **Remove an item.** Users can remove a single item from history, with the Delete key or the
    item's context menu, in both the side panel and the window.
+   - On the Mac, Command-Z in the history brings back the last item that the user removed
+     ([issue #92](https://github.com/amatos/Pastetron/issues/92)). Only one item, and not what PasteTron or
+     another device removed. While the search field has the focus, Command-Z undoes typing first.
+   - The removed item is kept in memory only, and forgotten after a minute or when the app quits.
+   - The item comes back with its original date and source, but a new sync ID, so the deletion that other
+     devices may already know stays valid. If the same content was copied again, no duplicate is made and the
+     newest date stays. The limits still apply.
+   - The iOS app has no undo, because it may hold only a preview of the item.
 9. **Launch at login.** An opt-in setting, off by default.
    - When macOS starts the app at login, it starts silently, without opening a window.
    - When the user opens the app, it shows the history, whether or not it was already running.

@@ -15,6 +15,72 @@ struct HistoryStoreTests {
         #expect(try environment.items().map(\.text) == ["keep"])
     }
 
+    @Test func undoBringsBackOnlyTheLastRemovedItem() throws {
+        let environment = try TestEnvironment()
+        let date = Date.now.addingTimeInterval(-3600)
+        let content = CapturedContent(text: "last", rtf: Data("rtf".utf8))
+        environment.store.add(CapturedContent(text: "first"), at: date - 1)
+        environment.store.add(content, from: "com.apple.finder", at: date)
+        let id = try #require(try environment.items().first?.syncID)
+        let source = try environment.items().first?.source
+        for text in ["first", "last"] {
+            environment.store.remove(try #require(try environment.items().first { $0.text == text }))
+        }
+
+        environment.store.undoRemove()
+        environment.store.undoRemove()
+        let items = try environment.items()
+        #expect(items.map(\.content) == [content])
+        #expect(items.first?.copiedAt == date)
+        #expect(items.first?.source == source)
+        #expect(items.first?.syncID != id)
+    }
+
+    @Test func undoExpires() async throws {
+        let environment = try TestEnvironment()
+        let store = HistoryStore(
+            container: environment.container, settings: environment.settings, undoLifetime: .milliseconds(10))
+        store.add(CapturedContent(text: "secret"))
+        store.remove(try #require(try environment.items().first))
+        await store.forgetTask?.value
+        store.undoRemove()
+        #expect(try environment.items().isEmpty)
+    }
+
+    @Test(arguments: [-60.0, 60])
+    func undoMakesNoDuplicateAndKeepsTheNewestDate(secondsLater: TimeInterval) throws {
+        let environment = try TestEnvironment()
+        let date = Date.now.addingTimeInterval(-3600)
+        environment.store.add(CapturedContent(text: "a"), from: "removed", at: date)
+        environment.store.remove(try #require(try environment.items().first))
+        environment.store.add(CapturedContent(text: "a"), from: "copied", at: date + secondsLater)
+        environment.store.undoRemove()
+        let items = try environment.items()
+        #expect(items.map(\.copiedAt) == [max(date, date + secondsLater)])
+        #expect(items.first?.sourceApp == (secondsLater > 0 ? "copied" : "removed"))
+    }
+
+    @Test func undoRespectsTheLimitsAndDoesNotUndoThem() throws {
+        let environment = try TestEnvironment()
+        environment.settings.historyLimits.days = 30
+        environment.store.add(CapturedContent(text: "old"), at: .now.addingTimeInterval(-2 * 24 * 3600))
+        environment.store.add(CapturedContent(text: "older"), at: .now.addingTimeInterval(-3 * 24 * 3600))
+        environment.store.remove(try #require(try environment.items().first))
+        environment.settings.historyLimits.days = 1
+        environment.store.enforceLimits()
+        environment.store.undoRemove()
+        #expect(try environment.items().isEmpty)
+    }
+
+    @Test func deletingEverythingForgetsTheRemovedItem() throws {
+        let environment = try TestEnvironment()
+        environment.store.add(CapturedContent(text: "a"))
+        environment.store.remove(try #require(try environment.items().first))
+        try environment.store.removeAll()
+        environment.store.undoRemove()
+        #expect(try environment.items().isEmpty)
+    }
+
     @Test func removesItemsOlderThan24Hours() throws {
         let environment = try TestEnvironment()
         let now = Date.now
