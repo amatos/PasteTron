@@ -1,14 +1,20 @@
 # Release notes
 
+## PasteTron 0.7.4
+
+### Improved
+
+- **Searching a long history is faster.** The arrow keys, Return and Delete no longer repeat the whole search.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.7.3
 
 ### Added
 
 - **Share copies from an iPhone or iPad.** A new setting in the iPhone and iPad app lets what you copy in PasteTron reach your other devices through Universal Clipboard. It is off by default.
-
-### Improved
-
-- **Searching a long history is faster.** The arrow keys, Return and Delete no longer repeat the whole search.
 
 ### Requirements
 
