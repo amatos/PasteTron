@@ -62,6 +62,10 @@ private struct ClearHistoryButton: View {
                     Text(
                         "This removes all items from this Mac, from iCloud and from all your other devices. Sync stays on. You can't undo this."
                     )
+                } else if sync.isPaused {
+                    Text(
+                        "This removes all items from this Mac. They will also be removed from iCloud and from all your other devices when you open the App Store release again. You can't undo this."
+                    )
                 } else {
                     Text("This removes all items from this Mac only. You can't undo this.")
                 }

@@ -187,7 +187,9 @@ each version changed since v0.6.1. When a decision changes, update it here.
   - **Paid, on the App Store:** the Mac app with iCloud sync, and the iOS app. One purchase covers both.
   - **Free, on GitHub:** the Mac app without iCloud sync. It updates itself with Sparkle
     ([issue #89](https://github.com/amatos/Pastetron/issues/89)), which the App Store doesn't allow. Its settings
-    say that sync requires the App Store release.
+    say that sync requires the App Store release. If sync was on there, it is paused: items that the free version
+    removes because of the limits stay on the other devices, and the settings warn about what happens when sync
+    continues.
     It is a separate Xcode target, `PastetronFree`, because a target can't link a package in only some builds.
     `make archive-paid` checks that the App Store version contains nothing from Sparkle.
   - Sparkle downloads updates in its own service, so the free version has no network access of its own and previews

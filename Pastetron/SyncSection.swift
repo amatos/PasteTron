@@ -29,6 +29,12 @@ struct SyncSection: View {
             } else {
                 Text("iCloud sync requires the App Store release of PasteTron.")
                     .foregroundStyle(.secondary)
+                if sync.isPaused {
+                    Label(
+                        "Sync is paused, because it was on in the App Store release. When you open that release again, items that you removed here are also removed from your other devices, and the shared limits apply again. This can delete items from this Mac.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                }
             }
         } header: {
             Text("iCloud")

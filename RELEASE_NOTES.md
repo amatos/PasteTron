@@ -1,5 +1,19 @@
 # Release notes
 
+## PasteTron 0.8.2
+
+### Improved
+
+- **The free version says when sync is paused.** If iCloud sync was on in the App Store release, the settings of the free version now explain what happens when you go back. "Clear History" also says that the items will be removed from your other devices then.
+
+### Fixed
+
+- **Switching to the free version no longer removes items from your other devices.** If iCloud sync was on, old items that the free version removed because of its limits also disappeared from your other devices once you opened the App Store release again. Now they stay there.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.8.1
 
 ### Improved
