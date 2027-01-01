@@ -60,6 +60,27 @@ struct HistoryErrorTests {
         #expect(try mac.texts() == ["c", "b", "a"])
     }
 
+    @Test func clearingFailsIfHistoryCannotBeRead() throws {
+        mac.copy("a")
+        try breakReading()
+        #expect(throws: (any Error).self) { try mac.store.clear() }
+        try repairReading()
+        #expect(try mac.texts() == ["a"])
+    }
+
+    @Test func clearingThatCannotBeSavedIsReportedAndTriedAgain() throws {
+        mac.copy("a")
+        try execute("CREATE TRIGGER fail BEFORE DELETE ON ZCLIPBOARDITEM BEGIN INSERT INTO MISSING VALUES (1); END")
+        try mac.store.clear()
+        #expect(mac.store.saveError != nil)
+
+        try execute("DROP TRIGGER fail")
+        mac.store.enforceLimits()
+        #expect(mac.store.saveError == nil)
+        try mac.restart()
+        #expect(try mac.texts().isEmpty)
+    }
+
     @Test func copiesMadeWhileHistoryCannotBeReadAreKeptOnce() throws {
         mac.copy("a", at: .now - 1)
         try breakReading()
