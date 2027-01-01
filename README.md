@@ -144,7 +144,7 @@ Run only one of these commands at a time. `make release release-free` would skip
 
 ### Build number
 
-The Makefile sets the build number to the date and time in UTC, such as `20261230.002145`. Builds made directly in Xcode show the number in the project instead.
+The Makefile sets the build number to the date and time in UTC, such as `20261230.142145`. Zeros at the start of the time are left out, because App Store Connect drops them too: 00:21:45 becomes `2145`. Builds made directly in Xcode show the number in the project instead.
 
 ### Other commands
 

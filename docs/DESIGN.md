@@ -203,8 +203,9 @@ each version changed since v0.6.1. When a decision changes, update it here.
   - **Breaking change in v0.6.1:** the ID was `cc.matos.macOS.Pastetron` in v0.5.0, so macOS treats
     v0.6.1 as a new app. History, settings and permissions start fresh, and the old app has to be
     deleted by hand. There are no other users yet, so the release notes don't mention it.
-- The build number is the date and time of the build in UTC, as `YYYYMMDD.HHmmss`. The Makefile sets it. It
-  must only go up, also across versions.
+- The build number is the date and time of the build in UTC, as `YYYYMMDD.HHmmss`, without zeros at the
+  start of the time, because App Store Connect drops them. The Makefile sets it. It must only go up, also
+  across versions.
 - The iOS app doesn't use `CKSyncEngine`, which can't leave out fields and would download every full image. It
   fetches changes with `CKDatabase.recordZoneChanges`, and stores the change token together with the items.
 - The history on iOS uses `FileProtectionType.complete`. Its files are unreadable while the device is locked, so
