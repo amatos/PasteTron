@@ -10,6 +10,7 @@ An open source clipboard manager for macOS. It lives in the menu bar, the Dock o
 
 - Local history of copied text, rich text, links, colors and images, without duplicates
 - Search, and a global shortcut to open the history
+- Remove single items, bring the last one back with Command-Z for up to a minute, or clear the whole history in Settings
 - A side panel or a standalone window, whichever you prefer
 - An icon in the menu bar, which is the default, in the Dock, or in both
 - Optional iCloud sync (beta), which keeps the same history on all your devices
@@ -26,11 +27,39 @@ Clipboard history is sensitive, so the defaults are cautious:
 
 The [privacy policy](PRIVACY_POLICY/POLICY-en.md) says who your data belongs to and where it is stored. The apps include it too.
 
+### If history can't be opened
+
+If PasteTron can't open its history on the Mac, you can start over with an empty history. PasteTron then moves the old history into a folder named "Damaged History", followed by the date and time, and shows you where it is. The history limits don't apply to that folder, so it stays until you delete it. It can hold sensitive things that you copied.
+
+The folder is in `~/Library/Containers/cc.matos.Pastetron/Data/Library/Application Support`. Builds with another bundle ID use their own folder, and the message in PasteTron shows the full path. Deleting the folder can't be undone: once you empty the Trash or run the command, your old history is gone.
+
+**In Finder:**
+
+1. Choose Go > Go to Folder, paste the path above and press Return. While PasteTron's message is open, you can click "Show in Finder" instead.
+2. Move the folder whose name starts with "Damaged History" to the Trash.
+3. Empty the Trash.
+
+**In Terminal:** click "Copy Command" in PasteTron's message, paste the command in Terminal and press Return. Once the message is closed, follow these steps:
+
+1. List the folders:
+
+   ```sh
+   ls -d ~/Library/Containers/cc.matos.Pastetron/Data/Library/Application\ Support/Damaged\ History*
+   ```
+
+2. Delete one, using its full name from the list:
+
+   ```sh
+   rm -r ~/Library/Containers/cc.matos.Pastetron/Data/Library/Application\ Support/"Damaged History <date>"
+   ```
+
+macOS may ask whether Terminal can access data from other apps. Allow it, or use Finder instead.
+
 ### iCloud sync
 
 Sync is in beta, and has not been tested between two physical Mac computers yet. Turn it on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
 
-- **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item removes it from all your synced devices.
+- **Everything syncs.** Your whole history is stored in your iCloud account, and counts toward your iCloud storage. Removing an item or clearing the history on a Mac removes the items from all your synced devices.
 - **Items show where they came from.** The name and color of the source app sync too, so a Mac without that app can still show and find them. Images sync with a small preview and their dimensions. Items synced by versions before 0.7.0 don't have these details.
 - **The limits are shared.** All synced Mac computers keep history for the same time and up to the same total size. If a Mac joins with different limits, you choose which ones to use. Items over the limits are deleted only while iCloud can be reached.
 - **Other settings stay separate.** This includes the ignored apps list, so check it on each Mac.
@@ -96,13 +125,22 @@ Git ignores `Local.xcconfig`, and Xcode uses its values too.
 
 ### Release build
 
-Only for the maintainer. This build installs on any Mac and uses the production iCloud environment.
+Only for the maintainer. These builds use the production iCloud environment, except for the free version, which has no iCloud access. None of them publishes anything by itself.
 
-1. Store the credentials for notarization in the keychain, once: `xcrun notarytool store-credentials Pastetron`. Never put them in the repository.
-2. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release without it can't sync.
-3. Run `make release`. If Xcode says that a provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
+| Command | Builds | Result |
+| --- | --- | --- |
+| `make release-free` | The free Mac app for GitHub, notarized | `build/free/Pastetron.zip` |
+| `make release-paid` | The Mac and iOS apps for the App Store | Uploaded to App Store Connect, but not submitted for review |
+| `make release` | The Mac app with iCloud sync, notarized. It will be removed once `make release-paid` works | `build/Pastetron.zip` |
 
-The notarized app is in `build/Pastetron.zip`. `make package` does the same without notarizing.
+1. For `make release-free` and `make release`, store the credentials for notarization in the keychain, once: `xcrun notarytool store-credentials Pastetron`. Never put them in the repository.
+2. For `make release-paid`, sign in to Xcode with an account that can upload to App Store Connect. The app also needs a record there, for both platforms.
+3. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release with sync can't sync without it.
+4. Run the command. If Xcode says that a certificate or provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
+
+To only build, use `make package-free` or `make package`, which don't notarize, or `make archive-paid`, which doesn't upload.
+
+Run only one of these commands at a time. `make release release-free` would skip the second build without an error, because both use the same steps.
 
 ### Build number
 

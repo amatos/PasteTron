@@ -63,6 +63,13 @@ final class SearchFieldFocus {
         field?.window?.makeFirstResponder(field)
     }
 
+    /// Returns false if the field doesn't have the focus, or has no typing to undo.
+    func undoTyping() -> Bool {
+        guard let undoManager = field?.currentEditor()?.undoManager, undoManager.canUndo else { return false }
+        undoManager.undo()
+        return true
+    }
+
     /// Continues in the field with text that was typed elsewhere.
     func request(typing text: String) {
         request()

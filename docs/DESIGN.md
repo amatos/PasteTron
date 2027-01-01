@@ -56,6 +56,20 @@ each version changed since v0.6.1. When a decision changes, update it here.
    to allow it in System Settings.
 8. **Remove an item.** Users can remove a single item from history, with the Delete key or the
    item's context menu, in both the side panel and the window.
+   - On the Mac, Command-Z in the history brings back the last item that the user removed
+     ([issue #92](https://github.com/amatos/Pastetron/issues/92)). Only one item, and not what PasteTron or
+     another device removed. While the search field has the focus, Command-Z undoes typing first.
+   - The removed item is kept in memory only, and forgotten after a minute or when the app quits.
+   - The item comes back with its original date and source, but a new sync ID, so the deletion that other
+     devices may already know stays valid. If the same content was copied again, no duplicate is made and the
+     newest date stays. The limits still apply.
+   - The iOS app has no undo, because it may hold only a preview of the item.
+   - A button in the history settings of the Mac app clears the whole history, after a confirmation
+     ([issue #84](https://github.com/amatos/Pastetron/issues/84)). It can't be undone, and also forgets the item
+     that Command-Z would bring back. New copies are recorded as before.
+   - While history syncs, clearing also removes the items from iCloud and all other devices, and the confirmation
+     says so. Each item is removed like a single one, so this also works without a connection, and items that
+     another device adds in the meantime stay. Sync stays on, unlike after "Delete Data from iCloud".
 9. **Launch at login.** An opt-in setting, off by default.
    - When macOS starts the app at login, it starts silently, without opening a window.
    - When the user opens the app, it shows the history, whether or not it was already running.
@@ -201,6 +215,9 @@ each version changed since v0.6.1. When a decision changes, update it here.
   `iCloud.cc.matos.Pastetron` ([issue #37](https://github.com/amatos/Pastetron/issues/37)).
   - The folder with the history file is excluded from backups, so they don't keep items past the age limit
     ([issue #100](https://github.com/amatos/Pastetron/issues/100)).
+  - If the Mac app can't open the history file, the user can quit or start with an empty history. The old files
+    then move to a "Damaged History" folder next to it, which no limit deletes. A second alert shows where it is
+    and how to delete it in Finder or Terminal ([issue #117](https://github.com/amatos/Pastetron/issues/117)).
   - If the Mac app can't read or save history, a notice above the list says so. It tries again every minute, and
     keeps unsaved changes in memory until then
     ([issue #110](https://github.com/amatos/Pastetron/issues/110)).

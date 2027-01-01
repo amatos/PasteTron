@@ -208,6 +208,46 @@ struct HistoryPanelTests {
         #expect(try environment.items().count == 2)
     }
 
+    @Test func commandZBringsTheRemovedItemBack() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        post([(.delete, 51)], in: controller.panel)
+        try await waitUntil { try environment.items().map(\.text) == ["one"] }
+        post([("z", 6)], modifiers: .command, in: controller.panel)
+        try await waitUntil { try environment.items().map(\.text) == ["two", "one"] }
+    }
+
+    @Test func commandZUndoesTypingBeforeARemoval() async throws {
+        let (environment, controller) = try await showPanel()
+        defer { controller.close() }
+        try await checkThatTypingIsUndoneFirst(environment, in: controller.panel)
+    }
+
+    @Test func commandZWorksInTheWindow() async throws {
+        let environment = try TestEnvironment()
+        environment.store.add(CapturedContent(text: "one"), at: .now.addingTimeInterval(-60))
+        environment.store.add(CapturedContent(text: "two"))
+        let id = "undo-test"
+        let scene = historyScene(environment, id: id)
+        NSApp.addSceneRepresentation(scene)
+        defer { scene.environment.dismissWindow(id: id) }
+        scene.environment.openWindow(id: id)
+        try await checkThatTypingIsUndoneFirst(environment, in: try await shownWindow(id: id))
+    }
+
+    private func checkThatTypingIsUndoneFirst(_ environment: TestEnvironment, in window: NSWindow) async throws {
+        post([(.delete, 51)], in: window)
+        try await waitUntil { try environment.items().map(\.text) == ["one"] }
+        post([("o", 31)], in: window)
+        try await waitUntil { searchText(in: window) == "o" }
+        #expect(pressCommand("z", code: 6, in: window))
+        try await waitUntil { searchText(in: window) == "" }
+        #expect(try environment.items().map(\.text) == ["one"])
+        #expect(pressCommand("z", code: 6, in: window))
+        try await waitUntil { try environment.items().map(\.text) == ["two", "one"] }
+        try await waitForResults(2, in: window)
+    }
+
     @Test func escapeKeyClosesThePanelFromTheSearchField() async throws {
         let (_, controller) = try await showPanel()
         defer { controller.close() }
@@ -228,25 +268,13 @@ struct HistoryPanelTests {
         let environment = try TestEnvironment()
         environment.store.add(CapturedContent(text: "one"), at: .now.addingTimeInterval(-60))
         environment.store.add(CapturedContent(text: "two"))
-        // A scene of its own keeps the test away from the user's history.
         let id = "history-test"
-        let scene = NSHostingSceneRepresentation {
-            Window("Test", id: id) {
-                HistoryView(monitor: environment.monitor, store: environment.store, onChoose: {})
-                    .modelContainer(environment.container)
-            }
-            .defaultLaunchBehavior(.suppressed)
-            .restorationBehavior(.disabled)
-        }
+        let scene = historyScene(environment, id: id)
         NSApp.addSceneRepresentation(scene)
         defer { scene.environment.dismissWindow(id: id) }
         func openWindow() async throws -> NSWindow {
             scene.environment.openWindow(id: id)
-            try await waitUntil { NSApp.windows.contains { $0.identifier?.rawValue == id && $0.isVisible } }
-            let window = try #require(NSApp.windows.first { $0.identifier?.rawValue == id && $0.isVisible })
-            window.makeKeyAndOrderFront(nil)
-            try await waitUntil { window.firstResponder is NSTableView }
-            return window
+            return try await shownWindow(id: id)
         }
 
         let window = try await openWindow()
@@ -259,6 +287,28 @@ struct HistoryPanelTests {
         let reopened = try await openWindow()
         try await waitForResults(2, in: reopened)
         #expect(reopened.contentView?.first(NSSearchField.self)?.stringValue == "")
+    }
+
+    /// A scene of its own keeps the test away from the user's history.
+    private func historyScene(
+        _ environment: TestEnvironment, id: String
+    ) -> NSHostingSceneRepresentation<some Scene> {
+        NSHostingSceneRepresentation {
+            Window("Test", id: id) {
+                HistoryView(monitor: environment.monitor, store: environment.store, onChoose: {})
+                    .modelContainer(environment.container)
+            }
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+        }
+    }
+
+    private func shownWindow(id: String) async throws -> NSWindow {
+        try await waitUntil { NSApp.windows.contains { $0.identifier?.rawValue == id && $0.isVisible } }
+        let window = try #require(NSApp.windows.first { $0.identifier?.rawValue == id && $0.isVisible })
+        window.makeKeyAndOrderFront(nil)
+        try await waitUntil { window.firstResponder is NSTableView }
+        return window
     }
 
     private func showPanel(
@@ -301,10 +351,12 @@ struct HistoryPanelTests {
     }
 
     /// Queues keys like real ones, which pass through the app before they reach the window.
-    private func post(_ keys: [(key: Character, code: UInt16)], in window: NSWindow) {
+    private func post(
+        _ keys: [(key: Character, code: UInt16)], modifiers: NSEvent.ModifierFlags = [], in window: NSWindow
+    ) {
         for (key, code) in keys {
             for type in [NSEvent.EventType.keyDown, .keyUp] {
-                NSApp.postEvent(event(type, key, code: code, in: window), atStart: false)
+                NSApp.postEvent(event(type, key, code: code, modifiers: modifiers, in: window), atStart: false)
             }
         }
     }

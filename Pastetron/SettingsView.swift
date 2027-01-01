@@ -20,6 +20,7 @@ struct SettingsView: View {
                         Text("Right").tag(PanelEdge.right)
                     }
                 }
+                ClearHistoryButton(store: store, sync: sync)
             }
             HistoryLimitsSection(settings: settings, store: store, sync: sync)
             SyncSection(settings: settings, store: store, sync: sync)
@@ -39,6 +40,43 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .frame(minHeight: 460)
+    }
+}
+
+private struct ClearHistoryButton: View {
+    let store: HistoryStore
+    let sync: SyncController
+
+    @State private var isConfirming = false
+    @State private var hasFailed = false
+
+    var body: some View {
+        Button("Clear History…", role: .destructive) { isConfirming = true }
+            .confirmationDialog("Clear your whole history?", isPresented: $isConfirming) {
+                Button("Clear History", role: .destructive, action: clear)
+            } message: {
+                if sync.isOn {
+                    Text(
+                        "This removes all items from this Mac, from iCloud and from all your other devices. Sync stays on. You can't undo this."
+                    )
+                } else {
+                    Text("This removes all items from this Mac only. You can't undo this.")
+                }
+            }
+        if hasFailed {
+            Text("PasteTron can't read your history, so nothing was removed.").foregroundStyle(.red)
+        }
+        // Stays until the next try to save works.
+        HistoryErrorNotice(readError: nil, saveError: store.saveError)
+    }
+
+    private func clear() {
+        do {
+            try store.clear()
+            hasFailed = false
+        } catch {
+            hasFailed = true
+        }
     }
 }
 

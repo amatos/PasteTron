@@ -45,7 +45,7 @@ extension HistoryPanelTests {
 }
 
 extension NSView {
-    fileprivate func views<View: NSView>(_ type: View.Type) -> [View] {
+    func views<View: NSView>(_ type: View.Type) -> [View] {
         ((self as? View).map { [$0] } ?? []) + subviews.flatMap { $0.views(type) }
     }
 }

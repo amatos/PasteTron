@@ -1,5 +1,17 @@
 # Release notes
 
+## PasteTron 0.8.0
+
+### Added
+
+- **Undo removing an item.** Press Command-Z in the history on the Mac to bring back the last item you removed, for up to a minute.
+- **Clear the whole history.** A new button in the Mac settings removes all items. With iCloud sync on, this also removes them from iCloud and your other devices.
+- **Help with deleting an old history.** If PasteTron can't open its history and you start with an empty one, it now shows where the old history is and how to delete it.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.7.5
 
 ### Improved

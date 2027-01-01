@@ -159,6 +159,9 @@ private struct HistoryList: View {
             }
             Button("Search") { searchFocus.request() }
                 .keyboardShortcut("f")
+            // This gets the key before the Edit menu does, so it also has to undo typing.
+            Button("Undo") { if !searchFocus.undoTyping() { store.undoRemove() } }
+                .keyboardShortcut("z")
         }
         .hidden()
     }

@@ -18,13 +18,12 @@ struct HistoryDatabaseTests {
             try container.mainContext.save()
         }
 
-        try HistoryDatabase.moveAside(folder: folder)
+        let damaged = try #require(try HistoryDatabase.moveAside(folder: folder))
 
-        let contents = try FileManager.default.contentsOfDirectory(atPath: folder.path)
-        #expect(contents.count == 1)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [damaged.lastPathComponent])
         let empty = try HistoryDatabase.open(folder: folder)
         #expect(try empty.mainContext.fetchCount(FetchDescriptor<ClipboardItem>()) == 0)
-        let movedFile = folder.appending(path: contents[0]).appending(path: HistoryDatabase.fileName)
+        let movedFile = damaged.appending(path: HistoryDatabase.fileName)
         let moved = try HistoryDatabase.open(ModelConfiguration(url: movedFile, cloudKitDatabase: .none))
         #expect(try moved.mainContext.fetch(FetchDescriptor<ClipboardItem>()).first?.rtf == rtf)
     }
@@ -63,12 +62,11 @@ struct HistoryDatabaseTests {
             at: folder.appending(path: ".default_SUPPORT/_EXTERNAL_DATA"), withIntermediateDirectories: true)
         try Data().write(to: folder.appending(path: "Unrelated"))
 
-        try HistoryDatabase.moveAside(folder: folder)
+        let moved = try #require(try HistoryDatabase.moveAside(folder: folder))
 
+        #expect(moved.lastPathComponent.hasPrefix("Damaged History "))
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
-        let damaged = try #require(names.first { $0.hasPrefix("Damaged History ") })
-        #expect(Set(names) == [damaged, "Unrelated"])
-        let moved = folder.appending(path: damaged)
+        #expect(Set(names) == [moved.lastPathComponent, "Unrelated"])
         #expect(try Set(FileManager.default.contentsOfDirectory(atPath: moved.path)) == Set(parts))
         #expect(try Data(contentsOf: moved.appending(path: name)) == Data(name.utf8))
         #expect(FileManager.default.fileExists(atPath: moved.appending(path: ".default_SUPPORT/_EXTERNAL_DATA").path))
@@ -87,6 +85,39 @@ struct HistoryDatabaseTests {
         #expect(store.saveError == nil)
         let reopened = try HistoryDatabase.open(folder: folder)
         #expect(try reopened.mainContext.fetch(FetchDescriptor<ClipboardItem>()).map(\.text) == ["new"])
+    }
+
+    /// The alert after “Start with Empty History” must not point to a folder when nothing was moved.
+    @Test func nothingToMoveCreatesNoFolder() throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data().write(to: folder.appending(path: "Unrelated"))
+
+        #expect(try HistoryDatabase.moveAside(folder: folder) == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["Unrelated"])
+    }
+
+    /// Terminal uses zsh. The name has spaces, and a quote that a home folder name could have.
+    @Test func theDeleteCommandDeletesOnlyTheDamagedFolder() throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let damaged = folder.appending(path: "Bob's Mac/Damaged History 2026-05-01T101500Z")
+        let sibling = folder.appending(path: "Bob's Mac/Damaged History 2026-05-01T101500Z copy")
+        for url in [damaged, sibling] {
+            try FileManager.default.createDirectory(
+                at: url.appending(path: ".default_SUPPORT"), withIntermediateDirectories: true)
+            try Data().write(to: url.appending(path: HistoryDatabase.fileName))
+        }
+
+        let command = HistoryDatabase.deleteCommand(for: damaged)
+
+        let path = folder.path(percentEncoded: false)
+        #expect(command == #"rm -r '\#(path)/Bob'\''s Mac/Damaged History 2026-05-01T101500Z'"#)
+        let zsh = try Process.run(URL(filePath: "/bin/zsh"), arguments: ["-c", command])
+        zsh.waitUntilExit()
+        #expect(zsh.terminationStatus == 0)
+        #expect(!FileManager.default.fileExists(atPath: damaged.path))
+        #expect(FileManager.default.fileExists(atPath: sibling.path))
     }
 
     private func makeFolder() throws -> URL {
