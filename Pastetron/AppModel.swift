@@ -72,11 +72,51 @@ final class AppModel {
             NSApplication.shared.activate()
             guard alert.runModal() == .alertFirstButtonReturn else { exit(1) }
             do {
-                try HistoryDatabase.moveAside()
+                if let folder = try HistoryDatabase.moveAside() { showWhereOldHistoryIs(folder) }
             } catch {
                 logger.error("Could not move history aside: \(error)")
             }
             return openHistory()
+        }
+    }
+
+    /// The old history can hold sensitive copies, and no limit removes it, so the user learns how to delete it.
+    /// What the user copies here comes before the clipboard monitor starts, so it isn't recorded.
+    private static func showWhereOldHistoryIs(_ folder: URL) {
+        let path = folder.path(percentEncoded: false)
+        let command = HistoryDatabase.deleteCommand(for: folder)
+        func copy(_ text: String) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        }
+        while true {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Your old history is still on this Mac")
+            alert.informativeText = String(
+                localized: """
+                    PasteTron moved it to this folder:
+                    \(path)
+
+                    The folder stays until you delete it, and it can hold sensitive things that you copied.
+
+                    To delete it in Finder, click Show in Finder, move the folder to the Trash, then empty the Trash.
+
+                    To delete it in Terminal, click Copy Command, paste the command in Terminal, then press Return:
+                    \(command)
+
+                    Deleting can't be undone. Once you empty the Trash or run the command, your old history is gone.
+                    """)
+            alert.addButton(withTitle: String(localized: "OK"))
+            alert.addButton(withTitle: String(localized: "Show in Finder"))
+            alert.addButton(withTitle: String(localized: "Copy Path"))
+            alert.addButton(withTitle: String(localized: "Copy Command"))
+            // The alert shows again after each button except OK, so the steps stay in view.
+            switch alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue {
+            case 1: NSWorkspace.shared.activateFileViewerSelecting([folder])
+            case 2: copy(path)
+            case 3: copy(command)
+            default: return
+            }
         }
     }
 
