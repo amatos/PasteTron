@@ -134,28 +134,38 @@ You need a paid [Apple Developer Program](https://developer.apple.com/programs/)
 3. Register an App ID with the bundle ID from `APP_BUNDLE_IDENTIFIER`. Turn on Push Notifications and iCloud with CloudKit support for it, and assign the container to it.
 4. Sign in to Xcode with your developer account. Open `Pastetron.xcodeproj`, choose the `Pastetron` scheme and My Mac, then build once. Xcode then creates the provisioning profile. If it asks to register your Mac, allow it.
 5. Run `make build`, and open the app from `build/Build/Products/Release`.
-6. Turn on "Sync history with iCloud" in the settings of PasteTron. If they say that this copy was built without iCloud access, the app was signed without it, for example with `make build-local`.
+6. Turn on "Sync history with iCloud" in the settings of PasteTron. If they say that iCloud sync requires the App Store release, the app was signed without iCloud access, for example with `make build-local`.
 
 To sync several Mac computers, repeat steps 4 to 6 on each one with the same `Local.xcconfig` and the same iCloud account. These builds use the development environment of your container, so you don't have to deploy a schema.
 
 ### Release build
 
-Only for the maintainer. These builds use the production iCloud environment, except for the free version, which has no iCloud access. None of them publishes anything by itself.
+Only for the maintainer. These builds use the production iCloud environment, except for the free version, which has no iCloud access. None of these commands makes anything public.
 
 | Command | Builds | Result |
 | --- | --- | --- |
 | `make release-free` | The free Mac app for GitHub, notarized | `build/free/Pastetron.zip` |
 | `make release-paid` | The Mac and iOS apps for the App Store | Uploaded to App Store Connect, but not submitted for review |
-| `make release` | The Mac app with iCloud sync, notarized. It will be removed once `make release-paid` works | `build/Pastetron.zip` |
 
-1. For `make release-free` and `make release`, store the credentials for notarization in the keychain, once: `xcrun notarytool store-credentials Pastetron`. Never put them in the repository.
+1. For `make release-free`, store the credentials for notarization in the keychain, once: `xcrun notarytool store-credentials Pastetron`. Never put them in the repository.
 2. For `make release-paid`, sign in to Xcode with an account that can upload to App Store Connect. The app also needs a record there, for both platforms.
 3. If the iCloud schema changed, compare the development and production schemas with `xcrun cktool export-schema`, then deploy it in the CloudKit Console. **This can't be undone**, and a release with sync can't sync without it.
 4. Run the command. If Xcode says that a certificate or provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
 
-To only build, use `make package-free` or `make package`, which don't notarize, or `make archive-paid`, which doesn't upload.
+To only build, use `make package-free`, which doesn't notarize, or `make archive-paid`, which doesn't upload.
 
-Run only one of these commands at a time. `make release release-free` would skip the second build without an error, because both use the same steps.
+To give both versions the same build number, build them together with `make release-free release-paid`. If the free version fails, nothing is uploaded to App Store Connect.
+
+#### Draft release on GitHub
+
+Until v1.0.0, releases on GitHub stay drafts, which only people with write access to the repository can see. This needs the [GitHub CLI](https://cli.github.com).
+
+1. Add a section for the version to `RELEASE_NOTES.md` before the build. It becomes the text of the release.
+2. Run `make release-free`.
+3. Tag the commit that the app was built from with its version and its build number, such as `v0.8.1` and `build-20270101.70304`, and push both tags.
+4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` to a new draft release, and stops if the app isn't notarized or the tags are missing or don't match.
+
+GitHub adds the source code of the tag by itself.
 
 ### Build number
 
