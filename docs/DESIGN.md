@@ -195,6 +195,10 @@ each version changed since v0.6.1. When a decision changes, update it here.
   - Sparkle downloads updates in its own service, so the free version has no network access of its own and previews
     can't load remote content. It asks on the second launch whether to check automatically, sends no system
     profile, and never installs without asking.
+  - The update feed is at `https://pastetron.matos.cc/appcast.xml`, on GitHub Pages
+    ([issue #145](https://github.com/amatos/PasteTron/issues/145)). Installed copies keep this address, and with an own
+    subdomain the feed can move without an app update. Each release has its feed attached, and a workflow publishes it.
+    Sparkle refuses updates that aren't signed with the private key, even if someone else controls the feed.
   - Only the signature decides whether a build has sync, so there is no license check. Anyone with an Apple
     Developer account can build the app with sync in their own iCloud container.
   - Both use the same bundle ID, so that history and settings carry over from the free version. They can't be

@@ -90,14 +90,12 @@ appcast:
 
 # Uploads what `make release-free` built to a draft release, which only people with write access can see.
 # The version tag must be on GitHub, and on the commit that the app was built from.
-draft-release:
-	xcrun stapler validate $(FREE_APP)
+draft-release: appcast
 	test "$$(git rev-parse 'v$(FREE_VERSION)^{commit}')" = "$$(git rev-parse 'build-$(FREE_BUILD)^{commit}')"
-	grep -qxF '## PasteTron $(FREE_VERSION)' RELEASE_NOTES.md
 	# GitHub would accept a second draft for the same tag.
 	! gh release view v$(FREE_VERSION) >/dev/null 2>&1
 	$(FREE_NOTES) | \
-		gh release create v$(FREE_VERSION) $(FREE_ZIP) --draft --verify-tag --title 'PasteTron $(FREE_VERSION)' --notes-file -
+		gh release create v$(FREE_VERSION) $(FREE_ZIP) $(FREE_UPDATES)/appcast.xml --draft --verify-tag --title 'PasteTron $(FREE_VERSION)' --notes-file -
 
 # The Mac and iOS apps for the App Store, with iCloud access.
 archive-paid:

@@ -8,6 +8,8 @@
 	<true/>
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
+	<key>SUFeedURL</key>
+	<string>https://pastetron.matos.cc/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>fCciBHqtaTtnqb0mPXJz8g2mKji94O9M1iq/Z7goJ2g=</string>
 </dict>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Served until the first release is public. After that, the Pages workflow replaces it with the feed of the release. -->
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>PasteTron</title>
+    </channel>
+</rss>

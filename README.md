@@ -159,10 +159,10 @@ To give both versions the same build number, build them together with `make rele
 
 #### Update feed
 
-The free version updates itself with [Sparkle](https://sparkle-project.org). Where the feed is hosted is [not decided yet](https://github.com/amatos/PasteTron/issues/145). Until then, the app has no feed address, and doesn't show its update menu items and setting.
+The free version updates itself with [Sparkle](https://sparkle-project.org). The feed is at <https://pastetron.matos.cc/appcast.xml>, on GitHub Pages. When a release is published, the `Pages` workflow copies the `appcast.xml` of the latest release there. Until the first one, it serves the empty feed in `site/`.
 
 1. Create the key that signs the updates, once: `build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys`. It stores the private key in the keychain and prints the public one. Back up the private key, and never put it in the repository.
-2. After `make release-free`, run `make appcast`. It writes `build/free/updates/appcast.xml`, with the notes for the version from `RELEASE_NOTES.md`.
+2. `make draft-release` creates the feed and attaches it to the release. To only create it, run `make appcast` after `make release-free`. It writes `build/free/updates/appcast.xml`, with the notes for the version from `RELEASE_NOTES.md`.
 
 #### Draft release on GitHub
 
@@ -171,7 +171,7 @@ Until v1.0.0, releases on GitHub stay drafts, which only people with write acces
 1. Add a section for the version to `RELEASE_NOTES.md` before the build. It becomes the text of the release.
 2. Run `make release-free`.
 3. Tag the commit that the app was built from with its version and its build number, such as `v0.8.1` and `build-20270101.70304`, and push both tags.
-4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` to a new draft release, and stops if the app isn't notarized, the tags are missing or don't match, or the version already has a release.
+4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` and the update feed to a new draft release, and stops if the app isn't notarized, the tags are missing or don't match, or the version already has a release.
 
 GitHub adds the source code of the tag by itself.
 
@@ -203,10 +203,11 @@ pre-commit install
 - `PastetronFree/`: updates with Sparkle, only in the free version of the Mac app
 - `PastetroniOS/`: the iOS app
 - `Shared/`: code that belongs to both apps
+- `site/`: the files on <https://pastetron.matos.cc>
 - `PRIVACY_POLICY/`: the privacy policy, which both apps include, with one file per language
 - `PastetronTests/` and `PastetroniOSTests/`: unit tests (Swift Testing). The Mac tests also cover `Shared/`.
 
-All folders are synchronized with the Xcode project, so files added on disk join the matching target automatically.
+All folders except `site/` are synchronized with the Xcode project, so files added on disk join the matching target automatically.
 
 ## Continuous integration
 
@@ -216,7 +217,7 @@ Each pull request builds and tests only the apps that it affects, and the two ap
 | --- | --- | --- |
 | `Pastetron/`, `PastetronTests/`, `Pastetron.entitlements`, `PastetronFree/`, `PastetronFree.entitlements`, `PastetronFree-Info.plist`, `ExportOptions.plist` | Yes | No |
 | `PastetroniOS/`, `PastetroniOSTests/`, `PastetroniOS.entitlements` | No | Yes |
-| Markdown files in the top folder, `docs/`, `LICENSE` | No | No |
+| Markdown files in the top folder, `docs/`, `site/`, `LICENSE` | No | No |
 | Anything else, such as `Shared/`, `PRIVACY_POLICY/` or the Xcode project | Yes | Yes |
 
 The `Lint` job always runs the [commit checks](#commit-checks), except for the search for secrets, which GitHub does itself.

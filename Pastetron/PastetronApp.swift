@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBarItem = MenuBarItem(model: model)
         applyPlacement()
         #if SPARKLE
-            Updates.controller?.startUpdater()
+            Updates.controller.startUpdater()
         #endif
         if !model.settings.hasCompletedOnboarding {
             model.showWelcome()
