@@ -99,7 +99,7 @@ Git ignores `Local.xcconfig`, and Xcode uses its values too.
 Only for the maintainer. These builds use the production iCloud environment, except for the free version, which has no iCloud access. None of them publishes anything by itself.
 
 | Command | Builds | Result |
-|---|---|---|
+| --- | --- | --- |
 | `make release-free` | The free Mac app for GitHub, notarized | `build/free/Pastetron.zip` |
 | `make release-paid` | The Mac and iOS apps for the App Store | Uploaded to App Store Connect, but not submitted for review |
 | `make release` | The Mac app with iCloud sync, notarized. It will be removed once `make release-paid` works | `build/Pastetron.zip` |
@@ -110,6 +110,8 @@ Only for the maintainer. These builds use the production iCloud environment, exc
 4. Run the command. If Xcode says that a certificate or provisioning profile is missing, add `EXPORT_FLAGS=-allowProvisioningUpdates`.
 
 To only build, use `make package-free` or `make package`, which don't notarize, or `make archive-paid`, which doesn't upload.
+
+Run only one of these commands at a time. `make release release-free` would skip the second build without an error, because both use the same steps.
 
 ### Build number
 
