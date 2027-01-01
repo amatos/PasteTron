@@ -75,18 +75,29 @@ final class ClipboardItem {
     /// The color, if the whole text is a color code. It is worked out from the text on each device, not synced.
     var colorCode: ColorCode? { imageType == nil && urlString == nil ? ColorCode(text) : nil }
 
-    /// Every name `typeName` can return.
-    static let typeNames = [
-        String(localized: "Image"), String(localized: "Link"), String(localized: "Color"),
-        String(localized: "Rich Text"), String(localized: "Text"),
-    ]
-
-    var typeName: String {
-        if imageType != nil { return String(localized: "Image") }
-        if urlString != nil { return String(localized: "Link") }
-        if colorCode != nil { return String(localized: "Color") }
+    var itemType: ItemType {
+        if imageType != nil { return .image }
+        if urlString != nil { return .link }
+        if colorCode != nil { return .color }
         // An iPhone may not have downloaded the formatting yet.
         let isFormatted = rtf != nil || html != nil || size > text.utf8.count
-        return isFormatted ? String(localized: "Rich Text") : String(localized: "Text")
+        return isFormatted ? .richText : .text
+    }
+
+    var typeName: String { itemType.name }
+}
+
+/// What kind of content an item has, as shown to the user and found by search.
+nonisolated enum ItemType: CaseIterable {
+    case image, link, color, richText, text
+
+    var name: String {
+        switch self {
+        case .image: String(localized: "Image")
+        case .link: String(localized: "Link")
+        case .color: String(localized: "Color")
+        case .richText: String(localized: "Rich Text")
+        case .text: String(localized: "Text")
+        }
     }
 }
