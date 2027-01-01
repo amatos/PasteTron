@@ -16,9 +16,12 @@ struct SearchResultsTests {
         store.add(CapturedContent(text: "banana"), from: "com.example.editor", at: start + 2)
         // Each search looks up the source apps once.
         var searchCount = 0
-        let results = SearchResults(installedAppName: { searchCount += 1; return SourceApp.find($0)?.name })
+        let results = SearchResults(installedAppName: {
+            searchCount += 1
+            return SourceApp.find($0)?.name
+        })
         func matches(_ text: String) throws -> [String] {
-            try results.matches(for: text, in: environment.items(), saveCount: store.saveCount).map(\.text)
+            try results.matches(for: text, in: environment.items(), changeCount: store.changeCount).map(\.text)
         }
 
         #expect(try matches("apple") == ["apple tart", "apple pie"])
@@ -46,11 +49,11 @@ struct SearchResultsTests {
         store.add(CapturedContent(text: "apple"), from: "com.example.editor")
         let items = try store.context.fetch(FetchDescriptor<ClipboardItem>())
         let results = SearchResults(installedAppName: { _ in nil })
-        _ = results.matches(for: "apple", in: items, saveCount: store.saveCount)
+        _ = results.matches(for: "apple", in: items, changeCount: store.changeCount)
 
         nonisolated(unsafe) var hasNoticed = false
         withObservationTracking {
-            _ = results.matches(for: "apple", in: items, saveCount: store.saveCount)
+            _ = results.matches(for: "apple", in: items, changeCount: store.changeCount)
         } onChange: {
             hasNoticed = true
         }

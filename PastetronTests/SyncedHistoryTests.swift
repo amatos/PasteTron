@@ -168,6 +168,23 @@ struct SyncedHistoryTests {
         #expect(one.settings.historyLimits == month)
     }
 
+    /// An open search runs again after each of these, so sync's own saves must not count.
+    @Test func onlyVisibleChangesCountForTheSearch() async throws {
+        try await turnOn()
+        let before = one.store.changeCount
+        one.copy("a", at: start)
+        #expect(cloud.records.count == 1)
+        #expect(one.store.changeCount == before + 1)
+        await syncBoth()
+
+        // The only item stays where it is, but gets another source.
+        let synced = one.store.changeCount
+        two.store.add(CapturedContent(text: "a"), from: "com.apple.finder", at: start + 1)
+        await one.check()
+        #expect(try one.items().map(\.sourceApp) == ["com.apple.finder"])
+        #expect(one.store.changeCount > synced)
+    }
+
     @Test func copyingAgainMovesAnItemUpEverywhere() async throws {
         try await turnOn()
         one.copy("a", at: start)
@@ -412,7 +429,8 @@ struct SyncedHistoryTests {
         #expect(!one.sync.hasUnsentRemovals)
     }
 
-    @Test func anItemCopiedAgainSurvivesARemovalSentAfterSyncWasOff() async throws {
+    @Test(arguments: [false, true])
+    func anItemCopiedAgainSurvivesARemovalSentAfterSyncWasOff(isSameMac: Bool) async throws {
         try await turnOn()
         one.copy("a", at: start)
         await syncBoth()
@@ -420,7 +438,7 @@ struct SyncedHistoryTests {
         try one.remove("a")
         one.sync.turnOff()
         setOffline(false)
-        two.copy("a", at: .now.addingTimeInterval(60))
+        (isSameMac ? one : two).copy("a", at: .now.addingTimeInterval(60))
         try await one.sync.turnOn(limits: one.settings.historyLimits)
         await syncBoth()
         try expectBoth(["a"])
@@ -444,20 +462,6 @@ struct SyncedHistoryTests {
         #expect(!one.sync.hasUnsentRemovals)
         await two.check()
         try expectBoth([])
-    }
-
-    @Test func anItemCopiedAgainWhileSyncWasOffSurvivesARemovalSentLater() async throws {
-        try await turnOn()
-        one.copy("a", at: start)
-        await syncBoth()
-        setOffline(true)
-        try one.remove("a")
-        one.sync.turnOff()
-        setOffline(false)
-        one.copy("a", at: .now.addingTimeInterval(60))
-        try await one.sync.turnOn(limits: one.settings.historyLimits)
-        await syncBoth()
-        try expectBoth(["a"])
     }
 
     @Test func removalsFromAnotherHistoryAreNotSent() async throws {

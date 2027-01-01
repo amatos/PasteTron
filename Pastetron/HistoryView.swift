@@ -13,7 +13,7 @@ struct HistoryView: View {
 
     /// The items that match the search, or all of them if there is none.
     private var matches: [ClipboardItem] {
-        searchResults.matches(for: state.searchText, in: items, saveCount: store.saveCount)
+        searchResults.matches(for: state.searchText, in: items, changeCount: store.changeCount)
     }
 
     var body: some View {
@@ -29,21 +29,21 @@ struct HistoryView: View {
 /// is kept until the search text, the items or anything in history changes.
 final class SearchResults {
     private let installedAppName: (String) -> String?
-    private var latest: (searchText: String, items: [ClipboardItem], saveCount: Int, matches: [ClipboardItem])?
+    private var latest: (searchText: String, items: [ClipboardItem], changeCount: Int, matches: [ClipboardItem])?
 
     init(installedAppName: @escaping (String) -> String?) {
         self.installedAppName = installedAppName
     }
 
-    /// `saveCount` is the store's. An item can change without moving, such as when it is copied again from
+    /// `changeCount` is the store's. An item can change without moving, such as when it is copied again from
     /// another app.
-    func matches(for searchText: String, in items: [ClipboardItem], saveCount: Int) -> [ClipboardItem] {
+    func matches(for searchText: String, in items: [ClipboardItem], changeCount: Int) -> [ClipboardItem] {
         // Comparing the same array is instant, and comparing items does not read their content.
-        if let latest, latest.searchText == searchText, latest.saveCount == saveCount, latest.items == items {
+        if let latest, latest.searchText == searchText, latest.changeCount == changeCount, latest.items == items {
             return latest.matches
         }
         let matches = HistorySearch(searchText, installedAppName: installedAppName).matches(in: items)
-        latest = (searchText, items, saveCount, matches)
+        latest = (searchText, items, changeCount, matches)
         return matches
     }
 }

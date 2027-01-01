@@ -7,8 +7,7 @@ import Testing
 @MainActor
 struct HistoryDatabaseTests {
     @Test func movesHistoryAsideWithItsLargeData() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = try makeFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         // Large enough for SwiftData to keep it in a file of its own.
         let rtf = Data(repeating: 1, count: 1_000_000)
