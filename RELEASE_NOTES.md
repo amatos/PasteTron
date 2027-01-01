@@ -1,5 +1,17 @@
 # Release notes
 
+## PasteTron 0.8.3
+
+This is the first public release of the free version.
+
+### Added
+
+- **Updates in the free version.** PasteTron can now update itself. Choose "Check for Updates…" from its menu, or turn on automatic checks in Settings. It never installs an update without asking.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.8.2
 
 ### Improved

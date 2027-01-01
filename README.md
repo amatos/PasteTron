@@ -4,7 +4,7 @@
 
 An open source clipboard manager for macOS. It lives in the menu bar, the Dock or both, and keeps a searchable history of what you copy.
 
-**Status:** early development. PasteTron records text, rich text, links, colors and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [docs/DESIGN.md](docs/DESIGN.md) for the full requirements and technical decisions, and the [milestones](https://github.com/amatos/Pastetron/milestones) for what comes next.
+**Status:** early development. The free version for the Mac is on the [releases page](https://github.com/amatos/PasteTron/releases/latest). PasteTron records text, rich text, links, colors and images, and shows them in a searchable side panel or window. A global shortcut, Control-Command-V by default, opens it from any app. See [docs/DESIGN.md](docs/DESIGN.md) for the full requirements and technical decisions, and the [milestones](https://github.com/amatos/Pastetron/milestones) for what comes next.
 
 ## Features
 
@@ -57,7 +57,7 @@ macOS may ask whether Terminal can access data from other apps. Allow it, or use
 
 ### iCloud sync
 
-iCloud sync is part of the App Store release of PasteTron, which is not released yet. The free version on GitHub will not include it. If you build PasteTron yourself, you can [enable sync in your own build](#enable-icloud-sync-in-your-build), which needs a paid Apple Developer Program membership.
+iCloud sync is part of the App Store release of PasteTron, which is not released yet. The free version on GitHub does not include it. If you build PasteTron yourself, you can [enable sync in your own build](#enable-icloud-sync-in-your-build), which needs a paid Apple Developer Program membership.
 
 Turn sync on in Settings on each Mac. An iOS app that shows the synced history is [in development](https://github.com/amatos/Pastetron/issues/46).
 
@@ -141,7 +141,7 @@ To sync several Mac computers, repeat steps 4 to 6 on each one with the same `Lo
 
 ### Release build
 
-Only for the maintainer. These builds use the production iCloud environment, except for the free version, which has no iCloud access. None of these commands makes anything public.
+Only for the maintainer. These builds use the production iCloud environment, except for the free version, which has no iCloud access. None of these commands makes anything public. Publishing the draft release does.
 
 | Command | Builds | Result |
 | --- | --- | --- |
@@ -164,14 +164,15 @@ The free version updates itself with [Sparkle](https://sparkle-project.org). The
 1. Create the key that signs the updates, once: `build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys`. It stores the private key in the keychain and prints the public one. Back up the private key, and never put it in the repository.
 2. `make draft-release` creates the feed and attaches it to the release. To only create it, run `make appcast` after `make release-free`. It writes `build/free/updates/appcast.xml`, with the notes for the version from `RELEASE_NOTES.md`.
 
-#### Draft release on GitHub
+#### Release on GitHub
 
-Until v1.0.0, releases on GitHub stay drafts, which only people with write access to the repository can see. This needs the [GitHub CLI](https://cli.github.com).
+A release starts as a draft, which only people with write access to the repository can see. This needs the [GitHub CLI](https://cli.github.com).
 
 1. Add a section for the version to `RELEASE_NOTES.md` before the build. It becomes the text of the release.
 2. Run `make release-free`.
 3. Tag the commit that the app was built from with its version and its build number, such as `v0.8.1` and `build-20270101.70304`, and push both tags.
 4. Run `make draft-release`. It attaches `build/free/Pastetron.zip` and the update feed to a new draft release, and stops if the app isn't notarized, the tags are missing or don't match, or the version already has a release.
+5. Check the draft, then publish it with `gh release edit v0.8.3 --draft=false --latest`, using its own version. This makes the app public and updates the feed, so installed copies offer the new version.
 
 GitHub adds the source code of the tag by itself.
 

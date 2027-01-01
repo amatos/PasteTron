@@ -182,8 +182,8 @@ each version changed since v0.6.1. When a decision changes, update it here.
     `NSHostingSceneRepresentation`, which needs macOS 26.
 - The iOS app ([issue #29](https://github.com/amatos/Pastetron/issues/29)) is in the same Xcode project and needs
   iOS 27. `Shared/` holds the code that belongs to both apps.
-- Two versions of the Mac app from v1.0.0 on ([issue #57](https://github.com/amatos/Pastetron/issues/57)). Until
-  then, releases on GitHub stay drafts, so no zip file with the app is public.
+- Two versions of the Mac app ([issue #57](https://github.com/amatos/Pastetron/issues/57)). The free one is public
+  from v0.8.3 on. The paid one is only on TestFlight until v1.0.0.
   - **Paid, on the App Store:** the Mac app with iCloud sync, and the iOS app. One purchase covers both.
   - **Free, on GitHub:** the Mac app without iCloud sync. It updates itself with Sparkle
     ([issue #89](https://github.com/amatos/Pastetron/issues/89)), which the App Store doesn't allow. Its settings
