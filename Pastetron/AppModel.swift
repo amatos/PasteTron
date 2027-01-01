@@ -94,10 +94,7 @@ final class AppModel {
             alert.messageText = String(localized: "Your old history is still on this Mac")
             alert.informativeText = String(
                 localized: """
-                    PasteTron moved it to this folder:
-                    \(path)
-
-                    The folder stays until you delete it, and it can hold sensitive things that you copied.
+                    PasteTron moved it to the folder below. The folder stays until you delete it, and it can hold sensitive things that you copied.
 
                     To delete it in Finder, click Show in Finder, move the folder to the Trash, then empty the Trash.
 
@@ -106,6 +103,12 @@ final class AppModel {
 
                     Deleting can't be undone. Once you empty the Trash or run the command, your old history is gone.
                     """)
+            // The text of an alert can't contain links.
+            let link = NSHostingView(
+                rootView: Link(destination: folder) { Text(path).multilineTextAlignment(.leading) }
+                    .frame(width: 300, alignment: .leading))
+            link.frame.size = link.fittingSize
+            alert.accessoryView = link
             alert.addButton(withTitle: String(localized: "OK"))
             alert.addButton(withTitle: String(localized: "Show in Finder"))
             alert.addButton(withTitle: String(localized: "Copy Path"))
