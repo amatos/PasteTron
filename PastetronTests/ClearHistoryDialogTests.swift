@@ -9,11 +9,14 @@ extension HistoryPanelTests {
     /// Clears history in the real settings, and reads what the dialog says.
     @MainActor
     struct ClearHistoryDialogTests {
-        @Test(arguments: [false, true])
-        func saysWhereHistoryIsRemovedAndRemovesItOnlyAfterConfirmation(isSyncOn: Bool) async throws {
+        enum Sync { case off, on, paused }
+
+        @Test(arguments: [Sync.off, .on, .paused])
+        func saysWhereHistoryIsRemovedAndRemovesItOnlyAfterConfirmation(state: Sync) async throws {
             let mac = try FakeMac()
             mac.copy("a")
-            if isSyncOn { try await mac.sync.turnOn(limits: mac.settings.historyLimits) }
+            if state != .off { try await mac.sync.turnOn(limits: mac.settings.historyLimits) }
+            if state == .paused { try mac.restart(asFreeVersion: true) }
             let window = NSWindow(
                 contentViewController: NSHostingController(
                     rootView: SettingsView(settings: mac.settings, store: mac.store, sync: mac.sync)))
@@ -37,11 +40,15 @@ extension HistoryPanelTests {
                 try await waitUntil { window.attachedSheet != nil }
                 let dialog = try #require(window.attachedSheet?.contentView)
                 let texts = dialog.views(NSTextField.self).map(\.stringValue)
-                #expect(
-                    texts.contains(
-                        isSyncOn
-                            ? "This removes all items from this Mac, from iCloud and from all your other devices. Sync stays on. You can't undo this."
-                            : "This removes all items from this Mac only. You can't undo this."))
+                let expected =
+                    switch state {
+                    case .off: "This removes all items from this Mac only. You can't undo this."
+                    case .on:
+                        "This removes all items from this Mac, from iCloud and from all your other devices. Sync stays on. You can't undo this."
+                    case .paused:
+                        "This removes all items from this Mac. They will also be removed from iCloud and from all your other devices when you open the App Store release again. You can't undo this."
+                    }
+                #expect(texts.contains(expected))
                 #expect(try mac.texts() == ["a"])
                 try #require(dialog.views(NSButton.self).first { $0.title == title }).performClick(nil)
                 try await waitUntil { window.attachedSheet == nil }
@@ -52,7 +59,11 @@ extension HistoryPanelTests {
             #expect(try mac.texts() == ["a"])
             try await answer("Clear History")
             try await waitUntil { try mac.texts().isEmpty }
-            #expect(mac.sync.isOn == isSyncOn)
+            #expect(mac.sync.isOn == (state == .on))
+            if state == .paused {
+                try mac.restart()
+                await mac.check()
+            }
             #expect(mac.cloud.records.compactMap(HistoryRecord.content).isEmpty)
         }
     }

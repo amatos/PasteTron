@@ -66,6 +66,10 @@ final class AppSettings {
     var isCloudDeletionPending: Bool {
         didSet { defaults.set(isCloudDeletionPending, forKey: Key.isCloudDeletionPending) }
     }
+    /// Whether the free version removed items that iCloud may still have. They are fetched once sync continues.
+    var isFullFetchPending: Bool {
+        didSet { defaults.set(isFullFetchPending, forKey: Key.isFullFetchPending) }
+    }
     /// Bundle IDs of apps whose copies are never recorded.
     private(set) var ignoredApps: [String] {
         didSet { defaults.set(ignoredApps, forKey: Key.ignoredApps) }
@@ -85,6 +89,7 @@ final class AppSettings {
         static let isSyncOn = "isSyncOn"
         static let syncedHistoryID = "syncedHistoryID"
         static let isCloudDeletionPending = "isCloudDeletionPending"
+        static let isFullFetchPending = "isFullFetchPending"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -103,6 +108,7 @@ final class AppSettings {
         isSyncOn = defaults.bool(forKey: Key.isSyncOn)
         syncedHistoryID = defaults.string(forKey: Key.syncedHistoryID).flatMap(UUID.init)
         isCloudDeletionPending = defaults.bool(forKey: Key.isCloudDeletionPending)
+        isFullFetchPending = defaults.bool(forKey: Key.isFullFetchPending)
         ignoredApps = defaults.stringArray(forKey: Key.ignoredApps) ?? Self.defaultIgnoredApps
     }
 

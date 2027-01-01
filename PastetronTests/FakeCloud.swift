@@ -156,7 +156,8 @@ private final class FakeEngine: SyncEngine {
             return
         }
         guard let zone = cloud.zones[history.zoneID] else {
-            onEvent(.historyDeleted(cloud.deletionReason))
+            // iCloud only tells what was deleted since the last fetch.
+            if state.fetched > 0 { onEvent(.historyDeleted(cloud.deletionReason)) }
             return
         }
         let changed = zone.records.filter { $0.value.version > state.fetched }
@@ -256,11 +257,12 @@ final class FakeMac {
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
     }
 
-    /// Quits and opens Pastetron again.
-    func restart() throws {
+    /// Quits and opens Pastetron again. The free version has no iCloud access.
+    func restart(asFreeVersion isFree: Bool = false) throws {
         settings = AppSettings(defaults: UserDefaults(suiteName: suiteName)!)
         store = HistoryStore(container: try HistoryDatabase.open(folder: folder), settings: settings)
-        sync = SyncController(settings: settings, store: store, cloud: cloud, deletionRetryInterval: .milliseconds(10))
+        sync = SyncController(
+            settings: settings, store: store, cloud: isFree ? nil : cloud, deletionRetryInterval: .milliseconds(10))
     }
 
     /// Lets five minutes pass.
