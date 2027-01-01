@@ -6,10 +6,12 @@ import os
 /// Adds and removes history entries, and keeps history within its limits.
 @Observable
 final class HistoryStore {
-    /// Why history could not be read. Stays until the same kind of data can be read again.
+    /// Why history could not be read, empty if the system gives no reason that helps the user. Stays until the
+    /// same kind of data can be read again.
     var readError: String? { readErrors.values.min() }
     private var readErrors: [ObjectIdentifier: String] = [:]
-    /// Why the latest changes are not saved. They are kept in memory, and saved as soon as that works again.
+    /// Why the latest changes are not saved, empty if the system gives no reason that helps the user. They are
+    /// kept in memory, and saved as soon as that works again.
     private(set) var saveError: String?
 
     let container: ModelContainer
@@ -171,7 +173,7 @@ final class HistoryStore {
             return models
         } catch {
             logger.error("Could not read history: \(error)")
-            let message = error.localizedDescription
+            let message = HistoryDatabase.reason(for: error) ?? ""
             if readErrors[kind] != message { readErrors[kind] = message }
             throw error
         }
@@ -186,7 +188,7 @@ final class HistoryStore {
             if saveError != nil { saveError = nil }
         } catch {
             logger.error("Could not save history: \(error)")
-            let message = error.localizedDescription
+            let message = HistoryDatabase.reason(for: error) ?? ""
             if saveError != message { saveError = message }
         }
     }

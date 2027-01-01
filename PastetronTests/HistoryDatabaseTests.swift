@@ -37,10 +37,19 @@ struct HistoryDatabaseTests {
         let text = Data("not a database".utf8)
         try text.write(to: file)
 
-        #expect(throws: (any Error).self) { try HistoryDatabase.open(folder: folder) }
+        let error = #expect(throws: (any Error).self) { try HistoryDatabase.open(folder: folder) }
 
+        #expect(HistoryDatabase.reason(for: try #require(error)) == nil)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [HistoryDatabase.fileName])
         #expect(try Data(contentsOf: file) == text)
+    }
+
+    @Test func onlyReasonsThatHelpTheUserAreShown() {
+        let full = CocoaError(.fileWriteOutOfSpace)
+        #expect(HistoryDatabase.reason(for: full) == full.localizedDescription)
+        #expect(HistoryDatabase.reason(for: CocoaError(.fileWriteNoPermission)) != nil)
+        #expect(HistoryDatabase.reason(for: CocoaError(.fileReadUnknown)) == nil)
+        #expect(HistoryDatabase.reason(for: NSError(domain: "NSSQLiteErrorDomain", code: 26)) == nil)
     }
 
     /// “Start with Empty History” in the alert: the damaged parts are kept, and sync can't continue without them.

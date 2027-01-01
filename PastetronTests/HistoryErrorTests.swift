@@ -30,7 +30,8 @@ struct HistoryErrorTests {
         mac.settings.historyLimits.days = 1
         try breakReading()
         mac.store.enforceLimits()
-        #expect(mac.store.readError != nil)
+        // The system only says that the file couldn't be opened, which tells the user nothing.
+        #expect(mac.store.readError == "")
         #expect(throws: (any Error).self) { try mac.store.items(outside: mac.settings.historyLimits) }
 
         try repairReading()
@@ -49,7 +50,7 @@ struct HistoryErrorTests {
         mac.copy("b", at: start + 1)
         mac.copy("c", at: start + 2)
         mac.store.enforceLimits()
-        #expect(mac.store.saveError != nil)
+        #expect(mac.store.saveError == "")
         #expect(mac.store.readError == nil)
 
         try execute("DROP TRIGGER fail")
