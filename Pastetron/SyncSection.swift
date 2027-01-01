@@ -27,7 +27,7 @@ struct SyncSection: View {
                 Button("Delete Data from iCloud…", role: .destructive) { isDeleting = true }
                     .disabled(isWorking)
             } else {
-                Text("This copy of PasteTron was built without iCloud access.")
+                Text("iCloud sync requires the App Store release of PasteTron.")
                     .foregroundStyle(.secondary)
             }
         } header: {
