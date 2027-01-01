@@ -20,6 +20,9 @@ extension HistoryPanelTests {
             window.isReleasedWhenClosed = false
             window.makeKeyAndOrderFront(nil)
             defer { window.close() }
+            // Earlier tests can leave the app inactive, and SwiftUI ignores clicks then.
+            NSApp.activate(ignoringOtherApps: true)
+            try await waitUntil { NSApp.isActive && window.isKeyWindow }
 
             func answer(_ title: String) async throws {
                 // SwiftUI draws the button itself, above the first switch, which gets its place at the right side
