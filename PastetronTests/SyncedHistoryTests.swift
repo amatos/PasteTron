@@ -524,6 +524,28 @@ struct SyncedHistoryTests {
         #expect(try one.items().first?.copiedAt == start + 60)
     }
 
+    @Test func clearingOfflineIsSentLaterAndKeepsWhatTheOtherMacAdded() async throws {
+        try await turnOn()
+        one.copy("a", at: start)
+        two.copy("b", at: start + 1)
+        await syncBoth()
+        setOffline(true)
+        try one.store.clear()
+        two.copy("from two", at: start + 2)
+        #expect(try one.texts().isEmpty)
+        #expect(one.sync.hasUnsentRemovals)
+        try one.restart()
+        setOffline(false)
+        await syncBoth()
+        try expectBoth(["from two"])
+        #expect(one.sync.isOn && two.sync.isOn)
+
+        one.store.undoRemove()
+        one.copy("new", at: start + 3)
+        await syncBoth()
+        try expectBoth(["new", "from two"])
+    }
+
     @Test func aRecordMissingInICloudIsCreatedAgain() async throws {
         let history = SyncedHistory(historyID: UUID(), store: one.store)
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

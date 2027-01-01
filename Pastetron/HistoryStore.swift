@@ -97,6 +97,15 @@ final class HistoryStore {
         forgetTask = nil
     }
 
+    /// Removes every item for the user, who can't undo this. While history syncs, other devices remove the
+    /// same items too, but keep what they added in the meantime.
+    func clear() throws {
+        let items = try read(FetchDescriptor<ClipboardItem>())
+        forgetRemoved()
+        for item in items { delete(item, at: max(.now, item.copiedAt)) }
+        save()
+    }
+
     /// Deletes everything from this Mac only.
     func removeAll() throws {
         forgetRemoved()

@@ -72,6 +72,17 @@ struct HistoryStoreTests {
         #expect(try environment.items().isEmpty)
     }
 
+    @Test func clearingRemovesEverythingAndCannotBeUndone() throws {
+        let environment = try TestEnvironment()
+        for text in ["a", "b", "c"] { environment.store.add(CapturedContent(text: text)) }
+        environment.store.remove(try #require(try environment.items().first))
+        try environment.store.clear()
+        environment.store.undoRemove()
+        #expect(try environment.items().isEmpty)
+        environment.store.add(CapturedContent(text: "new"))
+        #expect(try environment.items().map(\.text) == ["new"])
+    }
+
     @Test func deletingEverythingForgetsTheRemovedItem() throws {
         let environment = try TestEnvironment()
         environment.store.add(CapturedContent(text: "a"))

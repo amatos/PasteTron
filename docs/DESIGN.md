@@ -64,6 +64,12 @@ each version changed since v0.6.1. When a decision changes, update it here.
      devices may already know stays valid. If the same content was copied again, no duplicate is made and the
      newest date stays. The limits still apply.
    - The iOS app has no undo, because it may hold only a preview of the item.
+   - A button in the history settings of the Mac app clears the whole history, after a confirmation
+     ([issue #84](https://github.com/amatos/Pastetron/issues/84)). It can't be undone, and also forgets the item
+     that Command-Z would bring back. New copies are recorded as before.
+   - While history syncs, clearing also removes the items from iCloud and all other devices, and the confirmation
+     says so. Each item is removed like a single one, so this also works without a connection, and items that
+     another device adds in the meantime stay. Sync stays on, unlike after "Delete Data from iCloud".
 9. **Launch at login.** An opt-in setting, off by default.
    - When macOS starts the app at login, it starts silently, without opening a window.
    - When the user opens the app, it shows the history, whether or not it was already running.
