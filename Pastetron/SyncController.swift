@@ -157,7 +157,7 @@ final class SyncController {
         let isRetry = problems[.state] != nil || problems[.fetch] != nil
         if !isRetry, let lastCheck, now - lastCheck < interval { return }
         lastCheck = now
-        guard await refresh(), let engine, let history else { return }
+        guard await refresh(), var engine, let history else { return }
         do {
             try await engine.fetch()
             // Sync can have been turned off in the meantime.
@@ -168,14 +168,16 @@ final class SyncController {
                 history.engineState = nil
                 settings.isFullFetchPending = false
                 startEngine(for: history)
-                try await self.engine?.fetch()
-                guard history === self.history else { return }
+                guard let restarted = self.engine else { return }
+                engine = restarted
+                try await engine.fetch()
+                guard engine === self.engine else { return }
             }
             problems[.fetch] = nil
             history.finishFetching()
-            self.engine?.send()
+            engine.send()
         } catch {
-            if history === self.history { report(error, in: .fetch) }
+            if engine === self.engine { report(error, in: .fetch) }
         }
     }
 
