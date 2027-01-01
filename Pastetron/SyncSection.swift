@@ -50,11 +50,11 @@ struct SyncSection: View {
         } message: {
             if hasUnsentRemovals {
                 Text(
-                    "Some items that you removed are still in iCloud, because this Mac could not reach it. If you keep the iCloud data, they stay there and on your other devices until you turn sync on again on this Mac.\n\nThis Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
+                    "Some items that you removed are still in iCloud, because this Mac could not reach it. If you keep the iCloud data, they stay there and on your other devices until you turn sync on again on this Mac.\n\nThis Mac keeps its history either way. Removing iCloud data also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
                 )
             } else {
                 Text(
-                    "This Mac keeps its history either way. Deleting it from iCloud also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
+                    "This Mac keeps its history either way. Removing iCloud data also turns sync off on your other devices. Mac computers keep their own copies, while iPhone and iPad devices erase theirs."
                 )
             }
         }

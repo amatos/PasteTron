@@ -35,6 +35,7 @@ extension HistoryPanelTests {
             let dialog = try #require(window.attachedSheet?.contentView)
             let text = dialog.views(NSTextField.self).map(\.stringValue).joined(separator: "\n")
             #expect(text.contains("This Mac keeps its history either way."))
+            #expect(text.contains("Removing iCloud data also turns sync off on your other devices."))
             #expect(text.contains("Some items that you removed are still in iCloud") == isRemovedOffline)
             try #require(dialog.views(NSButton.self).first { $0.title == "Cancel" }).performClick(nil)
             try await waitUntil { window.attachedSheet == nil }
