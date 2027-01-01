@@ -8,6 +8,10 @@
 - **Clear the whole history.** A new button in the Mac settings removes all items. With iCloud sync on, this also removes them from iCloud and your other devices.
 - **Help with deleting an old history.** If PasteTron can't open its history and you start with an empty one, it now shows where the old history is and how to delete it.
 
+### Improved
+
+- **iCloud sync is out of beta.**
+
 ### Requirements
 
 macOS 26 or later
