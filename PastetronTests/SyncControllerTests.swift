@@ -359,6 +359,25 @@ struct SyncControllerTests {
         #expect(try mac.texts() == ["new", "old"])
     }
 
+    @Test func dataDeletedInSystemSettingsIsDeletedAfterTheFreeVersionRemovedItems() async throws {
+        let mac = try FakeMac()
+        try await mac.sync.turnOn(limits: week)
+        mac.copy("old", at: .now.addingTimeInterval(-5 * 24 * 3600))
+        mac.copy("new")
+        await mac.check()
+        try mac.restart(asFreeVersion: true)
+        mac.store.enforceLimits(now: .now.addingTimeInterval(3 * 24 * 3600))
+        #expect(try mac.texts() == ["new"])
+
+        mac.cloud.state = nil
+        mac.cloud.zones = [:]
+        mac.cloud.deletionReason = .byUser
+        try mac.restart()
+        await mac.check()
+        #expect(!mac.sync.isOn)
+        #expect(try mac.texts().isEmpty)
+    }
+
     @Test func syncWithoutProgressInHistoryIsTurnedOff() throws {
         let mac = try FakeMac(cloud: FakeCloud(state: CloudState(historyID: UUID(), limits: month)))
         mac.copy("text")

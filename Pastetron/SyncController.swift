@@ -162,11 +162,20 @@ final class SyncController {
             try await engine.fetch()
             // Sync can have been turned off in the meantime.
             guard engine === self.engine else { return }
+            if settings.isFullFetchPending {
+                // Only now, because without its state the engine can't tell what was deleted from iCloud.
+                engine.stop()
+                history.engineState = nil
+                settings.isFullFetchPending = false
+                startEngine(for: history)
+                try await self.engine?.fetch()
+                guard history === self.history else { return }
+            }
             problems[.fetch] = nil
             history.finishFetching()
-            engine.send()
+            self.engine?.send()
         } catch {
-            if engine === self.engine { report(error, in: .fetch) }
+            if history === self.history { report(error, in: .fetch) }
         }
     }
 
@@ -268,6 +277,7 @@ final class SyncController {
     private func forgetSync() {
         settings.isSyncOn = false
         settings.syncedHistoryID = nil
+        settings.isFullFetchPending = false
         do {
             try history?.stop()
         } catch {

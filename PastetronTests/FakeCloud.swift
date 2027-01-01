@@ -156,7 +156,8 @@ private final class FakeEngine: SyncEngine {
             return
         }
         guard let zone = cloud.zones[history.zoneID] else {
-            onEvent(.historyDeleted(cloud.deletionReason))
+            // iCloud only tells what was deleted since the last fetch.
+            if state.fetched > 0 { onEvent(.historyDeleted(cloud.deletionReason)) }
             return
         }
         let changed = zone.records.filter { $0.value.version > state.fetched }

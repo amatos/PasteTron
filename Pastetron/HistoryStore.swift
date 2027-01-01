@@ -129,8 +129,8 @@ final class HistoryStore {
         guard let confirmLimits else {
             // The free version can't confirm the limits while sync is paused, so other Macs must keep these items.
             outside.forEach(context.delete)
-            // Once sync continues, this fetches everything again, also what the shared limits still allow.
-            (try? read(FetchDescriptor<SyncProgress>()))?.first?.engineState = nil
+            // Once sync continues, those that the shared limits still allow come back.
+            if settings.isSyncOn { settings.isFullFetchPending = true }
             save()
             return
         }
