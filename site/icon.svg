@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#c22636"/><stop offset="1" stop-color="#660a1a"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <rect x="395" y="145" width="430" height="560" rx="72" fill="#fff" opacity=".3"/>
+  <rect x="300" y="190" width="460" height="600" rx="76" fill="#fff" opacity=".5"/>
+  <rect x="205" y="235" width="490" height="630" rx="80" fill="#fff"/>
+  <g fill="none" stroke="#c98d1f" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="38" d="M450 500V770"/>
+    <path stroke-width="20" d="M450 524L384 462M450 524L516 456M450 500V446"/>
+    <path stroke-width="22" d="M446 762C430 798 368 768 284 792M454 762C470 798 532 768 616 792M448 772C436 812 396 806 356 828M452 772C464 812 504 806 544 828M450 772V830"/>
+  </g>
+  <path fill="#12723d" d="M262 384C290 352 336 366 362 370C390 344 432 350 454 372C486 346 536 354 562 370C598 350 650 358 668 392C686 432 660 464 620 470C600 492 556 498 528 494C500 514 440 516 408 498C376 506 330 496 304 474C254 472 218 428 262 384Z"/>
+  <rect x="325" y="170" width="250" height="125" rx="54" fill="#e8ae35"/>
+</svg>

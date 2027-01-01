@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PasteTron: clipboard manager for macOS</title>
+<meta name="description" content="An open source clipboard manager for macOS, with a searchable history of what you copy.">
+<link rel="canonical" href="https://pastetron.matos.cc/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pastetron.matos.cc/">
+<meta property="og:title" content="PasteTron">
+<meta property="og:description" content="An open source clipboard manager for macOS, with a searchable history of what you copy.">
+<meta property="og:image" content="https://pastetron.matos.cc/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The PasteTron icon and name next to the side panel of the app">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#fff, #1a0a0e); --ink: light-dark(#2a1015, #f6e9eb); --link: light-dark(#a51c2c, #ff9aa5); --line: light-dark(#ead9dc, #43242b); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, sans-serif; }
+a { color: var(--link); }
+a:focus-visible { outline: 3px solid #e8ae35; outline-offset: 3px; }
+header, main, footer { padding: clamp(32px, 6vw, 80px) max(5vw, 20px, (100% - 1160px) / 2); }
+h1, h2, h3, p, ul { margin: 0; }
+h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; letter-spacing: -.02em; }
+h2 { font-size: 30px; line-height: 1.15; margin-bottom: 24px; }
+h3 { font-size: 19px; }
+header { overflow: hidden; background: linear-gradient(#b92333, #660a1a); color: #fff; }
+header > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 48px; align-items: center; }
+.icon { display: block; width: 112px; height: 112px; margin-bottom: 24px; border-radius: 25px; box-shadow: 0 8px 24px #0006; }
+.lead { font-size: 20px; margin: 20px 0 28px; max-width: 34em; }
+.button { display: inline-block; padding: 12px 22px; border-radius: 10px; background: #e8ae35; color: #2a1015; font-weight: 600; text-decoration: none; }
+.button:hover { background: #f3c25a; }
+.status { margin-top: 20px; }
+.shot { justify-self: center; }
+.shot img, img.shot { display: block; max-width: 100%; height: auto; }
+.shot img { filter: drop-shadow(0 16px 32px #0007); }
+img.shot { border-radius: 12px; box-shadow: 0 0 0 1px #0002, 0 12px 32px #0004; }
+.search { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 32px 48px; align-items: center; margin-bottom: 64px; }
+.search h2 { margin-bottom: 12px; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px 40px; margin-bottom: 64px; }
+.features div { border-top: 1px solid var(--line); padding-top: 16px; }
+.privacy { padding-left: 1.2em; max-width: 42em; }
+.privacy li { margin-bottom: 10px; }
+.privacy + p { margin-top: 20px; }
+footer { border-top: 1px solid var(--line); padding-block: 28px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div>
+      <img class="icon" src="icon.svg" alt="" width="112" height="112">
+      <h1>PasteTron</h1>
+      <p class="lead">A clipboard manager for macOS that keeps a searchable history of what you copy. It is open source.</p>
+      <a class="button" href="https://github.com/amatos/PasteTron">View on GitHub</a>
+      <p class="status">In development, with no public release yet. Needs macOS 26 or later.</p>
+    </div>
+    <picture class="shot">
+      <source srcset="panel-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="panel-light.png" width="340" height="640" alt="The side panel of PasteTron with a search field and copied texts, a link, an image and a color, each with its type, age and source app">
+    </picture>
+  </div>
+</header>
+<main>
+  <h2>Features</h2>
+  <div class="features">
+    <div><h3>More than text</h3><p>Keeps text, rich text, links, colors and images, without duplicates.</p></div>
+    <div><h3>Open it from any app</h3><p>Press Control-Command-V, or choose your own shortcut, then search for what you need.</p></div>
+    <div><h3>Fits your desktop</h3><p>Use a side panel or a window, with an icon in the menu bar, the Dock or both.</p></div>
+  </div>
+  <div class="search">
+    <div>
+      <h2>Find it again</h2>
+      <p>Search for what you copied, its type or the app it came from. Here, “notes” finds a text that contains the word and a recipe copied from Notes.</p>
+    </div>
+    <img class="shot" src="window-search.png" width="420" height="332" alt="The history window of PasteTron with a search for “notes” and two results">
+  </div>
+  <h2>Private by default</h2>
+  <ul class="privacy">
+    <li>No ads, analytics or tracking.</li>
+    <li>History is kept for 24 hours, unless you choose to keep it longer.</li>
+    <li>Items that apps mark as concealed or transient, as password managers can do, are never recorded.</li>
+    <li>You can choose apps to ignore. The built-in macOS password apps are ignored from the start.</li>
+    <li>The free version keeps your history on your Mac. The App Store version, not released yet, adds optional iCloud sync.</li>
+  </ul>
+  <p><a href="https://github.com/amatos/PasteTron/blob/main/PRIVACY_POLICY/POLICY-en.md">Read the privacy policy</a></p>
+</main>
+<footer>
+  <a href="https://github.com/amatos/PasteTron">Source code</a>
+  <a href="https://github.com/amatos/PasteTron/issues">Report a problem</a>
+  <a href="https://github.com/amatos/PasteTron/blob/main/LICENSE">MIT License</a>
+</footer>
+</body>
+</html>
