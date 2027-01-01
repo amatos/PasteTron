@@ -1,6 +1,7 @@
 BUILD_DIR := build
-# The date and time in UTC, so that every build gets a higher number.
-BUILD_NUMBER := $(shell date -u +%Y%m%d.%H%M%S)
+# The date and time in UTC, so that every build gets a higher number. App Store Connect drops zeros at the
+# start of the time, so they are left out here too. Otherwise the number would not match the Git tag.
+BUILD_NUMBER := $(shell date -u +%Y%m%d.%H%M%S | sed -E 's/\.0+([0-9])/.\1/')
 BUILD_OPTIONS = -project Pastetron.xcodeproj -derivedDataPath $(BUILD_DIR) CURRENT_PROJECT_VERSION=$(BUILD_NUMBER)
 XCODEBUILD := xcodebuild -scheme Pastetron $(BUILD_OPTIONS)
 XCODEBUILD_IOS := xcodebuild -scheme PastetroniOS $(BUILD_OPTIONS)
