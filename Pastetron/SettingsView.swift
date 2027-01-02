@@ -55,6 +55,7 @@ private struct ClearHistoryButton: View {
 
     var body: some View {
         Button("\(title)…", role: .destructive) { isConfirming = true }
+            .disabled(sync.isMissingItems)
             .confirmationDialog("Clear your whole history?", isPresented: $isConfirming) {
                 Button(title, role: .destructive, action: clear)
             } message: {
@@ -70,6 +71,9 @@ private struct ClearHistoryButton: View {
                     Text("This removes all items from this Mac only. You can't undo this.")
                 }
             }
+        if sync.isMissingItems {
+            Text("You can clear the history once all items from iCloud have arrived.").foregroundStyle(.secondary)
+        }
         if hasFailed {
             Text("PasteTron can't read your history, so nothing was removed.").foregroundStyle(.red)
         }

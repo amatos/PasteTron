@@ -381,6 +381,57 @@ struct SyncControllerTests {
         #expect(try other.texts() == ["after clearing", "keep"])
     }
 
+    @Test func clearingEverywhereWaitsForTheItemsThatTheFreeVersionCleared() async throws {
+        let mac = try FakeMac()
+        let other = try FakeMac(cloud: mac.cloud)
+        try await mac.sync.turnOn(limits: month)
+        try await other.sync.turnOn(limits: month)
+        #expect(!mac.sync.isMissingItems)
+        mac.copy("secret")
+        await other.check()
+        try mac.restart(asFreeVersion: true)
+        try mac.store.clear()
+        #expect(!mac.sync.isMissingItems)
+
+        mac.cloud.isNetworkDown = true
+        try mac.restart()
+        await mac.check()
+        #expect(mac.sync.isMissingItems)
+        mac.cloud.isNetworkDown = false
+        await mac.check()
+        #expect(!mac.sync.isMissingItems)
+        #expect(try mac.texts() == ["secret"])
+        try mac.store.clear()
+        await mac.check()
+        await other.check()
+        #expect(try mac.texts().isEmpty)
+        #expect(try other.texts().isEmpty)
+    }
+
+    /// The settings can stay open in the meantime.
+    @Test func viewsNoticeWhenAllItemsHaveArrived() async throws {
+        let mac = try FakeMac()
+        var loadCount = 0
+        mac.cloud.duringLoad = { [cloud = mac.cloud] in
+            loadCount += 1
+            // Sync is on by then, and nothing has been fetched yet.
+            if loadCount == 2 { cloud.isNetworkDown = true }
+        }
+        try await mac.sync.turnOn(limits: month)
+        #expect(mac.sync.isMissingItems)
+        try await confirmation { hasChanged in
+            withObservationTracking {
+                _ = mac.sync.isMissingItems
+            } onChange: {
+                hasChanged()
+            }
+            try await Task.sleep(for: .milliseconds(50))
+            mac.cloud.isNetworkDown = false
+            await mac.check()
+        }
+        #expect(!mac.sync.isMissingItems)
+    }
+
     @Test func historyFromTheFreeVersionIsUploadedOnceSyncIsOn() async throws {
         let mac = try FakeMac()
         try mac.restart(asFreeVersion: true)

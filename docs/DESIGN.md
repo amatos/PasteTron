@@ -70,7 +70,8 @@ each version changed since v0.6.1. When a decision changes, update it here.
      that Command-Z would bring back. New copies are recorded as before.
    - While history syncs, clearing also removes the items from iCloud and all other devices, and the confirmation
      says so. Each item is removed like a single one, so this also works without a connection, and items that
-     another device adds in the meantime stay. Sync stays on, unlike after "Delete Data from iCloud".
+     another device adds in the meantime stay. Sync stays on, unlike after "Delete Data from iCloud". The button
+     is off until everything from iCloud has arrived, because clearing would miss the rest.
    - While sync is paused in the free version, clearing only affects that Mac, because the free version can't reach
      iCloud. The items come back once sync continues, and the confirmation says so
      ([issue #144](https://github.com/amatos/Pastetron/issues/144)).
