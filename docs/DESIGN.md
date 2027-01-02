@@ -194,7 +194,9 @@ each version changed since v0.6.1. When a decision changes, update it here.
     `make archive-paid` checks that the App Store version contains nothing from Sparkle.
   - Sparkle downloads updates in its own service, so the free version has no network access of its own and previews
     can't load remote content. It asks on the second launch whether to check automatically, sends no system
-    profile, and never installs without asking.
+    profile, and never installs without asking. In the menu bar, the window of an update found in the background
+    opens behind other windows, so the icon gets a dot until the user has seen it. A notification would need
+    permission.
   - The update feed is at `https://pastetron.matos.cc/appcast.xml`, on GitHub Pages
     ([issue #145](https://github.com/amatos/PasteTron/issues/145)). Installed copies keep this address, and with an own
     subdomain the feed can move without an app update. Each release has its feed attached, and a workflow publishes it.

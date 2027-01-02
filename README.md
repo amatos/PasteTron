@@ -14,6 +14,7 @@ An open source clipboard manager for macOS. It lives in the menu bar, the Dock o
 - A side panel or a standalone window, whichever you prefer
 - An icon in the menu bar, which is the default, in the Dock, or in both
 - Optional iCloud sync in the App Store release, which keeps the same history on all your devices
+- Automatic update checks in the free version, if you turn them on. A dot on the menu bar icon shows that an update is waiting, and nothing is installed without asking.
 
 ### Privacy
 

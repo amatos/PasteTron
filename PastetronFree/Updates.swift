@@ -4,8 +4,10 @@ import SwiftUI
 
 /// Updates with Sparkle, which only the free version contains.
 enum Updates {
+    /// Sparkle doesn't keep its delegate alive.
+    static let reminder = UpdateReminder()
     static let controller = SPUStandardUpdaterController(
-        startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+        startingUpdater: false, updaterDelegate: nil, userDriverDelegate: reminder)
 
     /// For the menu of the menu bar icon. Sparkle turns it off while it is busy.
     static var menuItem: NSMenuItem {
@@ -13,8 +15,28 @@ enum Updates {
             title: String(localized: "Check for Updates…"),
             action: #selector(SPUStandardUpdaterController.checkForUpdates), keyEquivalent: "")
         item.target = controller
+        item.badge = reminder.isWaiting ? .updates(count: 1) : nil
         return item
     }
+}
+
+/// Knows whether an update found in the background still waits for the user to see it.
+final class UpdateReminder: NSObject, SPUStandardUserDriverDelegate {
+    var onChange: (Bool) -> Void = { _ in }
+    private(set) var isWaiting = false {
+        didSet { onChange(isWaiting) }
+    }
+
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverWillHandleShowingUpdate(
+        _ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
+    ) {
+        isWaiting = !state.userInitiated
+    }
+
+    func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) { isWaiting = false }
+    func standardUserDriverWillFinishUpdateSession() { isWaiting = false }
 }
 
 /// The item in the app menu.

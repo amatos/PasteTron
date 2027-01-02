@@ -5,6 +5,10 @@ import AppKit
 final class MenuBarItem: NSObject {
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let model: AppModel
+    /// Marks the icon, because the window of an update found in the background opens behind other windows.
+    var hasUpdate = false {
+        didSet { updateIcon() }
+    }
     private lazy var focusLoss = FocusLossTracker(
         tracks: { [model] in model.isHistory($0) },
         isIconPressed: { [statusItem] in
@@ -18,11 +22,33 @@ final class MenuBarItem: NSObject {
         super.init()
         _ = focusLoss
         let button = statusItem.button
-        button?.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "PasteTron")
-        button?.toolTip = "PasteTron"
+        updateIcon()
         button?.target = self
         button?.action = #selector(handleClick)
         button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+    }
+
+    private func updateIcon() {
+        let label = hasUpdate ? String(localized: "PasteTron, update available") : "PasteTron"
+        let icon = NSImage(systemSymbolName: "clipboard", accessibilityDescription: label)
+        statusItem.button?.image = hasUpdate ? icon.map(Self.addDot) : icon
+        statusItem.button?.toolTip = label
+    }
+
+    private static func addDot(to icon: NSImage) -> NSImage {
+        let image = NSImage(size: icon.size, flipped: false) { rect in
+            icon.draw(at: .zero, from: .zero, operation: .sourceOver, fraction: 1)
+            let dot = NSRect(x: rect.maxX - 6, y: rect.minY, width: 6, height: 6)
+            // The gap around the dot keeps it apart from the outline of the clipboard.
+            NSGraphicsContext.current?.compositingOperation = .clear
+            NSBezierPath(ovalIn: dot.insetBy(dx: -1.5, dy: -1.5)).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            NSBezierPath(ovalIn: dot).fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = icon.accessibilityDescription
+        return image
     }
 
     static func opensMenu(for event: NSEvent?) -> Bool {
