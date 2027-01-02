@@ -54,9 +54,9 @@ private struct ClearHistoryButton: View {
     @State private var hasFailed = false
 
     var body: some View {
-        Button("Clear History…", role: .destructive) { isConfirming = true }
+        Button("\(title)…", role: .destructive) { isConfirming = true }
             .confirmationDialog("Clear your whole history?", isPresented: $isConfirming) {
-                Button("Clear History", role: .destructive, action: clear)
+                Button(title, role: .destructive, action: clear)
             } message: {
                 if sync.isOn {
                     Text(
@@ -64,7 +64,7 @@ private struct ClearHistoryButton: View {
                     )
                 } else if sync.isPaused {
                     Text(
-                        "This removes all items from this Mac. They will also be removed from iCloud and from all your other devices when you open the App Store release again. You can't undo this."
+                        "This removes all items from this Mac only. Items in iCloud and on your other devices stay there, and come back to this Mac when you open the App Store release again. To delete them from iCloud, you need the App Store release. You can't undo this."
                     )
                 } else {
                     Text("This removes all items from this Mac only. You can't undo this.")
@@ -75,6 +75,13 @@ private struct ClearHistoryButton: View {
         }
         // Stays until the next try to save works.
         HistoryErrorNotice(readError: nil, saveError: store.saveError)
+    }
+
+    private var title: String {
+        if sync.isOn { return String(localized: "Clear History on All Devices") }
+        // Without iCloud, there is nothing to tell apart.
+        if !sync.isAvailable, !sync.isPaused { return String(localized: "Clear History") }
+        return String(localized: "Clear Local History")
     }
 
     private func clear() {

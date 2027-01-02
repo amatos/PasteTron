@@ -359,6 +359,68 @@ struct SyncControllerTests {
         #expect(try mac.texts() == ["new", "old"])
     }
 
+    @Test func clearingInTheFreeVersionOnlyAffectsThisMac() async throws {
+        let mac = try FakeMac()
+        let other = try FakeMac(cloud: mac.cloud)
+        try await mac.sync.turnOn(limits: month)
+        try await other.sync.turnOn(limits: month)
+        mac.copy("keep")
+        mac.copy("remove")
+        await other.check()
+        try mac.restart(asFreeVersion: true)
+        try mac.remove("remove")
+        mac.copy("never synced")
+        try mac.store.clear()
+        #expect(try mac.texts().isEmpty)
+        mac.copy("after clearing")
+
+        try mac.restart()
+        await mac.check()
+        await other.check()
+        #expect(try mac.texts() == ["after clearing", "keep"])
+        #expect(try other.texts() == ["after clearing", "keep"])
+    }
+
+    @Test func historyFromTheFreeVersionIsUploadedOnceSyncIsOn() async throws {
+        let mac = try FakeMac()
+        try mac.restart(asFreeVersion: true)
+        mac.settings.historyLimits = month
+        mac.copy("old", at: .now.addingTimeInterval(-10 * 24 * 3600))
+        mac.copy("new")
+        try mac.restart()
+        #expect(mac.sync.isAvailable && !mac.sync.isOn)
+        #expect(mac.settings.historyLimits == month)
+        #expect(try mac.texts() == ["new", "old"])
+
+        try await mac.sync.turnOn(limits: month)
+        let other = try FakeMac(cloud: mac.cloud)
+        try await other.sync.turnOn(limits: month)
+        #expect(try other.texts() == ["new", "old"])
+    }
+
+    @Test func noItemIsLostIfSyncWasOffInTheFreeVersion() async throws {
+        let mac = try FakeMac()
+        let other = try FakeMac(cloud: mac.cloud)
+        try await mac.sync.turnOn(limits: month)
+        try await other.sync.turnOn(limits: month)
+        mac.copy("old", at: .now.addingTimeInterval(-10 * 24 * 3600))
+        mac.copy("keep")
+        await other.check()
+        mac.sync.turnOff()
+        try mac.restart(asFreeVersion: true)
+        try await mac.sync.changeLimits(to: week)
+        mac.store.enforceLimits()
+        mac.copy("from the free version")
+        other.copy("from the other Mac")
+        #expect(!mac.settings.isFullFetchPending)
+        try mac.restart()
+        try await mac.sync.turnOn(limits: month)
+        await mac.check()
+        await other.check()
+        #expect(Set(try mac.texts()) == ["from the other Mac", "from the free version", "keep", "old"])
+        #expect(try mac.texts() == other.texts())
+    }
+
     @Test func dataDeletedInSystemSettingsIsDeletedAfterTheFreeVersionRemovedItems() async throws {
         let mac = try FakeMac()
         try await mac.sync.turnOn(limits: week)
