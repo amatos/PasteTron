@@ -14,15 +14,14 @@ extension HistoryPanelTests {
         }
 
         @Test func menuBarIconMenuOpensTheAboutWindow() async throws {
-            let menuBarItem = NSApp.windows.lazy.compactMap { $0.contentView.flatMap(menuBarItem) }.first
-            try await expectWindow(
-                WindowID.about, from: #require(menuBarItem).makeMenu(), item: "About PasteTron")
+            let menuBarItem = try MenuBarItemTests.running()
+            try await expectWindow(WindowID.about, from: menuBarItem.makeMenu(), item: "About PasteTron")
         }
 
         @Test func bothMenusOpenThePrivacyPolicy() async throws {
             let appMenu = try #require(NSApp.mainMenu?.items.first?.submenu)
-            let menuBarItem = NSApp.windows.lazy.compactMap { $0.contentView.flatMap(menuBarItem) }.first
-            for menu in [appMenu, try #require(menuBarItem).makeMenu()] {
+            let menuBarItem = try MenuBarItemTests.running()
+            for menu in [appMenu, menuBarItem.makeMenu()] {
                 #expect(!menu.items.contains { $0.title.contains("Updates") })
                 try await expectWindow(WindowID.privacyPolicy, from: menu, item: "Privacy Policy")
             }
@@ -65,12 +64,6 @@ extension HistoryPanelTests {
             #expect(licenses.contains("KeyboardShortcuts"))
             #expect(licenses.contains("MIT License"))
             #expect(!licenses.contains("Sparkle"))
-        }
-
-        /// The running app's own menu bar item, found through its button.
-        private func menuBarItem(in view: NSView) -> MenuBarItem? {
-            (view as? NSStatusBarButton)?.target as? MenuBarItem
-                ?? view.subviews.lazy.compactMap(menuBarItem).first
         }
 
         private func expectWindow(_ id: String, from menu: NSMenu, item: String) async throws {

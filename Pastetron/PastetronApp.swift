@@ -83,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBarItem = MenuBarItem(model: model)
         applyPlacement()
         #if SPARKLE
+            Updates.reminder.onChange = { [weak self] in self?.menuBarItem?.hasUpdate = $0 }
             Updates.controller.startUpdater()
         #endif
         if !model.settings.hasCompletedOnboarding {
