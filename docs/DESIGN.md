@@ -38,9 +38,10 @@ each version changed since v0.6.1. When a decision changes, update it here.
    - A color is text that contains only a color code ([issue #58](https://github.com/amatos/Pastetron/issues/58)).
      The item shows a swatch next to the text, which stays as it is. Color objects, which hold no text, are not
      recorded for now ([issue #97](https://github.com/amatos/Pastetron/issues/97)).
-   - These codes count: hex with 6 or 8 digits, hex with 3 digits if at least one is a letter, `rgb(…)`, `rgba(…)`,
-     `hsl(…)`, `hsla(…)` and `oklch(…)`. With 8 digits, the opacity comes last, as in CSS. The rule for 3 digits
-     will be reviewed after real use ([issue #71](https://github.com/amatos/Pastetron/issues/71)).
+   - These codes count: hex with 6 or 8 digits, hex with 3 digits if at least one is a letter or all are the same,
+     `rgb(…)`, `rgba(…)`, `hsl(…)`, `hsla(…)` and `oklch(…)`. With 8 digits, the opacity comes last, as in CSS.
+     Grays such as `#333` count, but `#123` does not, because it is more likely an issue number
+     ([issue #71](https://github.com/amatos/Pastetron/issues/71)).
    - Colors sync as text, without a new iCloud field. Each device works out the swatch itself.
 5. **Age limit.** History is kept for 24 hours by default. Keeping it longer is opt-in, because
    clipboard history is sensitive. Configurable in the settings window.
