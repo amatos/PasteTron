@@ -1,5 +1,15 @@
 # Release notes
 
+## PasteTron 0.8.4
+
+### Improved
+
+- **Updates are easier to notice in the free version.** When PasteTron finds an update in the background, its menu bar icon now shows a dot, and "Check for Updates…" has a badge. Before, the update window could open behind other windows, where it was easy to miss.
+
+### Requirements
+
+macOS 26 or later
+
 ## PasteTron 0.8.3
 
 This is the first public release of the free version.
